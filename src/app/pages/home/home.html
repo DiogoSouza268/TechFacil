@@ -499,12 +499,12 @@
 
       <div class="facilito-apresentacao">
 
-        <img
-          [src]="facilitoFalando
-            ? '/img/projeto/facilito-animado.svg'
-            : '/img/projeto/facilito.svg'"
-          [alt]="facilitoFalando ? 'Facilito falando' : 'Facilito Mascote'"
-          class="facilito-mascote">
+        <div class="facilito-mascote">
+          <app-facilito-mascote
+            [falando]="facilitoFalando"
+            [pensando]="facilitoCarregando">
+          </app-facilito-mascote>
+        </div>
 
         @if (mensagemFacilitoAtual) {
           <p class="facilito-fala" aria-live="polite">

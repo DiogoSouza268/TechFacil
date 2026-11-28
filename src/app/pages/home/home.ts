@@ -20,7 +20,7 @@ import {
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito
 } from '../../services/facilito.service';
-
+import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
 export interface Specs {
   armazenamento: string;
   ram: string;
@@ -80,7 +80,8 @@ type CampoEspecificacao = EspecificacaoFacilito;
     CommonModule,
     AlterarInfoComponent,
     FormsModule,
-    AvisoLogin
+    AvisoLogin,
+    FacilitoMascote,
   ],
   templateUrl: './home.html',
   styleUrl: './home.css'
