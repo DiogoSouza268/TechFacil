@@ -99,14 +99,16 @@ export class Home implements OnInit, OnDestroy {
   celularSelecionado: Celular | null = null;
   mensagemBusca = '';
 
-  // Resultado do Facilito.AI.
+// Resultado do Facilito.AI.
   resultadoFacilito: ResultadoFacilito | null = null;
 
   facilitoCarregando = false;
+  facilitoFalando = false;
   erroFacilito = '';
   mensagemFacilitoAtual = '';
 
-  private intervaloMensagensFacilito: ReturnType<typeof setInterval> | null = null;
+  private intervaloDigitacao: ReturnType<typeof setInterval> | null = null;
+  private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
   private readonly mensagensFacilito: string[] = [
@@ -316,31 +318,82 @@ export class Home implements OnInit, OnDestroy {
     this.facilitoCarregando = false;
   }
 
-  private iniciarMensagensFacilito(): void {
-    this.pararMensagensFacilito();
-
-    this.indiceMensagemFacilito = 0;
-    this.mensagemFacilitoAtual = this.mensagensFacilito[0];
-
-    this.intervaloMensagensFacilito = setInterval(() => {
-      this.indiceMensagemFacilito =
-        (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
-
-      this.mensagemFacilitoAtual =
-        this.mensagensFacilito[this.indiceMensagemFacilito];
-    }, 3000);
-  }
-
-  private pararMensagensFacilito(): void {
-    if (this.intervaloMensagensFacilito !== null) {
-      clearInterval(this.intervaloMensagensFacilito);
-      this.intervaloMensagensFacilito = null;
-    }
+private digitarFalaFacilito(
+    texto: string,
+    aoTerminar?: () => void
+  ): void {
+    this.pararDigitacao();
 
     this.mensagemFacilitoAtual = '';
-    this.indiceMensagemFacilito = 0;
+    this.facilitoFalando = true;
+
+    // Array.from evita quebrar emojis (como 😊) no meio da digitação
+    const caracteres = Array.from(texto);
+    let indice = 0;
+
+    this.intervaloDigitacao = setInterval(() => {
+      if (indice < caracteres.length) {
+        this.mensagemFacilitoAtual += caracteres[indice];
+        indice++;
+      } else {
+        this.pararDigitacao();
+        aoTerminar?.();
+      }
+    }, 35); // velocidade estilo Ace Attorney (menor = mais rápido)
   }
 
+  private iniciarMensagensFacilito(): void {
+    this.pararMensagensFacilito();
+    this.indiceMensagemFacilito = 0;
+    this.reproduzirProximaMensagemCarregamento();
+  }
+
+  private reproduzirProximaMensagemCarregamento(): void {
+    if (!this.facilitoCarregando) {
+      return;
+    }
+
+    const frase = this.mensagensFacilito[this.indiceMensagemFacilito];
+
+    this.digitarFalaFacilito(frase, () => {
+      if (!this.facilitoCarregando) {
+        return;
+      }
+
+      this.timeoutProximaFala = setTimeout(() => {
+        this.indiceMensagemFacilito =
+          (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
+        this.reproduzirProximaMensagemCarregamento();
+      }, 2200);
+    });
+  }
+
+  private pararDigitacao(): void {
+    if (this.intervaloDigitacao !== null) {
+      clearInterval(this.intervaloDigitacao);
+      this.intervaloDigitacao = null;
+    }
+    this.facilitoFalando = false;
+  }
+
+  private pararRotacaoMensagens(): void {
+    if (this.timeoutProximaFala !== null) {
+      clearTimeout(this.timeoutProximaFala);
+      this.timeoutProximaFala = null;
+    }
+  }
+
+  private pararMensagensFacilito(limparTexto = true): void {
+    this.pararDigitacao();
+    this.pararRotacaoMensagens();
+
+    if (limparTexto) {
+      this.mensagemFacilitoAtual = '';
+    }
+
+    this.indiceMensagemFacilito = 0;
+  }
+ 
   ngOnDestroy(): void {
     this.versaoComparacao++;
     this.pararMensagensFacilito();
@@ -825,10 +878,16 @@ export class Home implements OnInit, OnDestroy {
 
       this.resultadoFacilito = resultado;
       this.assinaturaUltimaComparacao = assinaturaSolicitacao;
+
+      this.facilitoCarregando = false;
+      this.pararMensagensFacilito(false);
+      this.digitarFalaFacilito('Já fiz minha análise, aproveite!');
     } catch (erro: unknown) {
       if (versaoSolicitacao !== this.versaoComparacao) {
         return;
       }
+
+      this.pararMensagensFacilito(true);
 
       const erroHttp = erro as {
         error?: { error?: unknown; message?: unknown };
@@ -850,7 +909,7 @@ export class Home implements OnInit, OnDestroy {
     } finally {
       if (versaoSolicitacao === this.versaoComparacao) {
         this.facilitoCarregando = false;
-        this.pararMensagensFacilito();
+        this.pararRotacaoMensagens();
       }
     }
   }

@@ -500,17 +500,17 @@
       <div class="facilito-apresentacao">
 
         <img
-          [src]="facilitoCarregando
+          [src]="facilitoFalando
             ? '/img/projeto/facilito-animado.svg'
             : '/img/projeto/facilito.svg'"
-          [alt]="facilitoCarregando ? 'Facilito falando' : 'Facilito Mascote'"
+          [alt]="facilitoFalando ? 'Facilito falando' : 'Facilito Mascote'"
           class="facilito-mascote">
 
-        @if (facilitoCarregando) {
+        @if (mensagemFacilitoAtual) {
           <p class="facilito-fala" aria-live="polite">
             {{ mensagemFacilitoAtual }}
           </p>
-        }
+        }        
 
         <h2>Oi! Eu sou o Facilito!</h2>
 
