@@ -145,17 +145,26 @@
             @let detalhesTela = celular.detalhesTecnicos?.tela ?? [];
             @let detalhesCamera = celular.detalhesTecnicos?.camera ?? [];
 
-            @if (resultadoFacilito?.status === 'concluida') {
-              @if (celularEstaEmpatado(celular.id)) {
-                <span class="badge-empate">
-                  Empate técnico
-                </span>
-              } @else if (obterPosicaoFacilito(celular.id) === 1) {
-                <span class="badge-vencedor">
-                  1º lugar
+             @if (resultadoFacilito?.status === 'concluida') {
+              @if (obterPosicaoFacilito(celular.id); as posicao) {
+                <span
+                  class="badge-vencedor badge-posicao"
+                  [class.posicao-1]="posicao === 1"
+                  [class.posicao-2]="posicao === 2"
+                  [class.posicao-3]="posicao === 3"
+                  [class.badge-empate]="celularEstaEmpatado(celular.id)">
+                  <img
+                    class="icone-medalha"
+                    [src]="'/img/projeto/lugar-' + posicao + '.svg'"
+                    alt=""
+                    aria-hidden="true">
+
+                  <span>
+                    {{ posicao }}º lugar@if (celularEstaEmpatado(celular.id)) { • Empate }
+                  </span>
                 </span>
               }
-            }
+            }          
 
             <button
               type="button"
@@ -576,8 +585,18 @@
 
           @for (posicao of resultado.classificacao; track posicao.celularId) {
             <article class="resultado-celular">
-              <span class="posicao-celular">
-                {{ posicao.posicao }}º lugar
+              <span
+                class="posicao-celular badge-posicao"
+                [class.posicao-1]="posicao.posicao === 1"
+                [class.posicao-2]="posicao.posicao === 2"
+                [class.posicao-3]="posicao.posicao === 3">
+                <img
+                  class="icone-medalha"
+                  [src]="'/img/projeto/lugar-' + posicao.posicao + '.svg'"
+                  alt=""
+                  aria-hidden="true">
+
+                <span>{{ posicao.posicao }}º lugar</span>
               </span>
 
               <h4>

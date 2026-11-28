@@ -1655,6 +1655,81 @@ main.main-content {
     padding: 9px 6px;
     font-size: 0.78rem;
   }
+ 
+}
 
-  
+.badge-posicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icone-medalha {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* 1º lugar - Ouro */
+.badge-posicao.posicao-1 {
+  background-color: #fff6d6;
+  color: #8a5a00;
+  border: 1px solid #f0c343;
+}
+.badge-posicao.posicao-1 .icone-medalha {
+  color: #e0a800;
+}
+
+/* 2º lugar - Prata */
+.badge-posicao.posicao-2 {
+  background-color: #f1f4f8;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+.badge-posicao.posicao-2 .icone-medalha {
+  color: #94a3b8;
+}
+
+/* 3º lugar - Bronze */
+.badge-posicao.posicao-3 {
+  background-color: #fdf0e6;
+  color: #8c4516;
+  border: 1px solid #e2a77b;
+}
+.badge-posicao.posicao-3 .icone-medalha {
+  color: #cd7f32;
+}
+
+.badge-posicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icone-medalha {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* 1º lugar - Ouro */
+.badge-posicao.posicao-1 {
+  background-color: #fff6d6;
+  color: #8a5a00;
+  border: 1px solid #f0c343;
+}
+
+/* 2º lugar - Prata */
+.badge-posicao.posicao-2 {
+  background-color: #f1f4f8;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+/* 3º lugar - Bronze */
+.badge-posicao.posicao-3 {
+  background-color: #fdf0e6;
+  color: #8c4516;
+  border: 1px solid #e2a77b;
 }
