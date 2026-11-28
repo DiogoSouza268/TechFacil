@@ -302,8 +302,11 @@ export class Home implements OnInit, OnDestroy {
 
   private obterAssinaturaComparacao(): string {
     return this.listaComparacao
-      .map(celular => celular.id)
-      .sort((a, b) => a - b)
+      .map(
+        celular =>
+          `${celular.id}:${celular.specs.armazenamento}:${celular.specs.ram}`
+      )
+      .sort()
       .join('|');
   }
 
@@ -844,13 +847,17 @@ private digitarFalaFacilito(
       if (
         !resultado ||
         resultado.status !== 'concluida' ||
-        typeof resultado.resumo !== 'string' ||
-        !Array.isArray(resultado.classificacao) ||
-        !Array.isArray(resultado.observacoes) ||
-        !Array.isArray(resultado.fontes)
+        !Array.isArray(resultado.classificacao)
       ) {
         throw new Error('O resultado recebido não possui o formato esperado.');
       }
+
+      resultado.observacoes = Array.isArray(resultado.observacoes)
+        ? resultado.observacoes
+        : [];
+      resultado.fontes = Array.isArray(resultado.fontes)
+        ? resultado.fontes
+        : [];      
 
       const idsSelecionados = this.listaComparacao.map(celular => celular.id);
       const classificacao = resultado.classificacao;
