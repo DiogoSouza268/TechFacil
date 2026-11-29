@@ -50,12 +50,36 @@ export interface ResultadoFacilito {
   fontes: FonteFacilito[];
 }
 
+export interface EstadoComparacaoHome<TCelular = unknown> {
+  listaComparacao: TCelular[];
+  resultadoFacilito: ResultadoFacilito | null;
+  assinaturaUltimaComparacao: string | null;
+  mensagemFacilitoAtual: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FacilitoService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/facilito/comparar`;
 
+  private estadoAtual: EstadoComparacaoHome<any> | null = null;
+
   comparar(pedido: PedidoFacilito): Observable<ResultadoFacilito> {
     return this.http.post<ResultadoFacilito>(this.url, pedido);
   }
+
+  salvarEstado<TCelular>(estado: EstadoComparacaoHome<TCelular>): void {
+    this.estadoAtual = structuredClone(estado);
+  }
+
+  obterEstado<TCelular>(): EstadoComparacaoHome<TCelular> | null {
+    return this.estadoAtual
+      ? structuredClone(this.estadoAtual as EstadoComparacaoHome<TCelular>)
+      : null;
+  }
+
+  limparEstado(): void {
+    this.estadoAtual = null;
+  }
+  
 }

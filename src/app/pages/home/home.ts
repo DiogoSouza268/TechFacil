@@ -318,6 +318,7 @@ export class Home implements OnInit, OnDestroy {
     this.pararMensagensFacilito();
     this.versaoComparacao++;
     this.resultadoFacilito = null;
+    this.assinaturaUltimaComparacao = null;
     this.erroFacilito = '';
     this.facilitoCarregando = false;
   }
@@ -400,11 +401,31 @@ private digitarFalaFacilito(
  
   ngOnDestroy(): void {
     this.versaoComparacao++;
-    this.pararMensagensFacilito();
+    this.pararMensagensFacilito(false);
+
+    this.facilitoService.salvarEstado<Celular>({
+      listaComparacao: this.listaComparacao,
+      resultadoFacilito: this.resultadoFacilito,
+      assinaturaUltimaComparacao: this.assinaturaUltimaComparacao,
+      mensagemFacilitoAtual:
+        this.resultadoFacilito?.status === 'concluida'
+          ? 'Já fiz minha análise, aproveite!'
+          : ''
+    });
   }
 
   ngOnInit(): void {
     this.carregarCelulares();
+
+    const estado = this.facilitoService.obterEstado<Celular>();
+    if (estado) {
+      this.listaComparacao = estado.listaComparacao.map(celular =>
+        this.prepararCelular(celular)
+      );
+      this.resultadoFacilito = estado.resultadoFacilito;
+      this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
+      this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+    }
   }
 
   // --------------------------------------------------
