@@ -218,7 +218,15 @@ header.header-home {
   padding: 14px;
   border-radius: 10px;
   background: var(--verde-menta);
-  color: var(--cor-texto);
+  color: black;
+  font-size: 15px;
+}
+
+#obs{
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 20px;
 }
 
 .observacoes-salvas ul {
@@ -360,6 +368,46 @@ header.header-home {
   transition: background-color 0.2s;
 }
 
+.badge-podio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.icone-podio {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* 1º lugar - Amarelo / Ouro */
+.badge-podio.ouro {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #f59e0b;
+}
+
+/* 2º lugar - Prata */
+.badge-podio.prata {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #94a3b8;
+}
+
+/* 3º lugar - Bronze */
+.badge-podio.bronze {
+  background-color: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #ea580c;
+}
+
 .btn-excluir:hover {
   background-color: #fee2e2;
 }
@@ -420,7 +468,7 @@ header.header-home {
 .motivos {
   margin: 8px 0 0 0;
   font-size: 0.8rem;
-  color: var(--verde-secundario);
+  color: black;
   line-height: 1.4;
 }
 

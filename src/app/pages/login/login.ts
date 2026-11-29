@@ -25,7 +25,7 @@ export class Login implements OnInit {
     this.route.queryParams.subscribe(params => {
       this.mensagemAviso =
         params['aviso'] === 'necessario-login'
-          ? '🔒 Você precisa entrar ou criar uma conta para acessar essa página!'
+          ? 'Você precisa entrar ou criar uma conta para acessar essa página!'
           : '';
     });
   }

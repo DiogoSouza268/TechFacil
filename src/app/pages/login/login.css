@@ -87,7 +87,7 @@ form{
   width: 100%;
   gap: 10px;
   display: flex;
-  margin-top: 20px;
+  margin: 10px 0px 30px 0px;
   flex-direction: column;
 }
 
@@ -164,6 +164,11 @@ button:hover {
   font-size: 12px;
 }
 
+#div2 > span{
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
 .linha-com-texto {
   display: none;
   align-items: center;      

@@ -60,7 +60,7 @@ export class Perfil implements OnInit {
   }
 
   excluirConta(): void {
-    if (confirm('⚠️ TEM CERTEZA? Sua conta e todas as suas comparações salvas serão apagadas para sempre!')) {
+    if (confirm('TEM CERTEZA? Sua conta e todas as suas comparações salvas serão apagadas para sempre!')) {
       const usuario = this.authService.getUsuario();
       
       if (usuario) {
