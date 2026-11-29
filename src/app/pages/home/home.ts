@@ -278,6 +278,10 @@ export class Home implements OnInit, OnDestroy {
   // VALIDAÇÕES DA COMPARAÇÃO
   // --------------------------------------------------
 
+  get apelidoUsuario(): string | null {
+    return this.authService.getUsuario()?.nome?.trim() || null;
+  }
+  
   get quantidadeCelularesValida(): boolean {
     return (
       this.listaComparacao.length >= 2 &&

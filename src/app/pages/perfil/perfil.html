@@ -54,13 +54,13 @@
 
   <!--Section do formulario-->
   <section id="formulario">
-    <form autocomplete="off">
+    <form autocomplete="off" (ngSubmit)="atualizarDados()">
 
         <div class="campo">
-            <label for="nome-completo">Nome Completo</label>
+            <label for="nome-completo">Apelido</label>
             <div class="inputes">
                 <span>&#128100;</span>
-                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite seu nome completo">
+                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome">
             </div>
         </div>
 

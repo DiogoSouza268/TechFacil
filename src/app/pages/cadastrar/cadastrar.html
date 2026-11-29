@@ -63,10 +63,10 @@
     <form (ngSubmit)="cadastrar()" autocomplete="off">
 
         <div class="campo">
-            <label for="nome-completo" style="padding-top: 15px;">Nome Completo</label>
+            <label for="nome-completo" style="padding-top: 15px;">Como quer ser Chamado?</label>
             <div class="inputes">
                 <span>&#128100;</span>
-                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite seu nome completo">
+                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome" maxlength="20">
             </div>
         </div>
 

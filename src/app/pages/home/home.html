@@ -15,11 +15,15 @@
         Comparações Salvas
       </a>
 
-      <div class="user-avatar" title="Perfil do Usuário">
-        <a routerLink="/perfil">
-          <img src="/img/projeto/pessoa.svg" alt="Perfil do usuário">
+      @if (apelidoUsuario) {
+        <a routerLink="/perfil" class="saudacao-usuario" title="Ir para o perfil">
+          Bem-vindo, <strong>{{ apelidoUsuario }}</strong>
         </a>
-      </div>
+      } @else {
+        <a routerLink="/login" class="saudacao-usuario">
+          Entrar
+        </a>
+      }
     </div>
   </header>
 
