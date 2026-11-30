@@ -22,38 +22,83 @@ export class Cadastrar {
   senha: string = '';
   confirmarSenha: string = '';
   aceitouTermos: boolean = false;
+  mostrarSenha: boolean = false;
+  mostrarConfirmarSenha: boolean = false;
+  erroEmail: string = '';
+  erroSenha: string = '';
+  erroConfirmarSenha: string = '';
+  mensagem: string = '';
+  tipoMensagem: 'sucesso' | 'erro' | '' = '';
+  private timerMensagem: ReturnType<typeof setTimeout> | null = null;
 
   voltar(): void {
     this.location.back();
   }
 
+  emailValido(email: string): boolean {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email.trim());
+  }
+
+  private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
+    this.mensagem = texto;
+    this.tipoMensagem = tipo;
+
+    if (this.timerMensagem) {
+      clearTimeout(this.timerMensagem);
+    }
+
+    this.timerMensagem = setTimeout(() => {
+      this.mensagem = '';
+      this.tipoMensagem = '';
+    }, 4000);
+  }
+
   cadastrar(): void {
+    this.erroEmail = '';
+    this.erroSenha = '';
+    this.erroConfirmarSenha = '';
+    this.mensagem = '';
+    this.tipoMensagem = '';
+
     if (!this.nome.trim() || !this.email.trim() || !this.senha.trim() || !this.confirmarSenha.trim()) {
-      alert('Por favor, preencha todos os campos!');
+      this.exibirMensagem('Por favor, preencha todos os campos.', 'erro');
+      return;
+    }
+
+    if (!this.emailValido(this.email)) {
+      this.erroEmail = 'Digite um e-mail válido.';
+      return;
+    }
+
+    if (this.senha.length < 6 || this.senha.length > 10) {
+      this.erroSenha = 'A senha deve ter entre 6 e 10 caracteres.';
       return;
     }
 
     if (this.senha !== this.confirmarSenha) {
-      alert('As senhas não coincidem!');
+      this.erroConfirmarSenha = 'As senhas não coincidem.';
       return;
     }
 
     if (!this.aceitouTermos) {
-      alert('Você precisa aceitar os Termos e Condições para criar sua conta.');
+      this.exibirMensagem('Você precisa aceitar os Termos e Condições para criar sua conta.', 'erro');
       return;
     }
 
     const cadastradoComSucesso = this.authService.cadastrar({
-      nome: this.nome,
-      email: this.email,
+      nome: this.nome.trim(),
+      email: this.email.trim(),
       senha: this.senha
     });
 
     if (cadastradoComSucesso) {
-      alert('Conta criada com sucesso! Seja bem-vindo(a).');
-      this.router.navigate(['/home']);
+      this.exibirMensagem('Conta criada com sucesso! Seja bem-vindo(a).', 'sucesso');
+      setTimeout(() => {
+        this.router.navigate(['/home']);
+      }, 1000);
     } else {
-      alert('Este e-mail já está cadastrado!');
+      this.exibirMensagem('Este e-mail já está cadastrado.', 'erro');
     }
   }
 }

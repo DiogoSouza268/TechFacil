@@ -60,40 +60,117 @@
 
   <!--Section do formulario-->
   <section id="formulario">
-    <form (ngSubmit)="cadastrar()" autocomplete="off">
+    <form (ngSubmit)="cadastrar()" autocomplete="off" novalidate>
 
         <div class="campo">
             <label for="nome-completo" style="padding-top: 15px;">Como quer ser Chamado?</label>
             <div class="inputes">
-                <span>&#128100;</span>
+                <span><img src="/img/projeto/pessoa.svg" alt="pessoa"></span>
                 <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome" maxlength="20">
             </div>
         </div>
 
-        <div class="campo">
+<div class="campo">
             <label for="email" style="padding-top: 15px;">E-mail</label>
             <div class="inputes">
                 <span><img src="/img/projeto/email.svg" alt="email"></span>
-                <input type="email" id="email" name="email" [(ngModel)]="email" required placeholder="Digite seu email">
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  autocomplete="email"
+                  [(ngModel)]="email"
+                  (ngModelChange)="erroEmail = ''"
+                  required
+                  placeholder="Digite seu email">
             </div>
+            @if (erroEmail) {
+              <span class="erro-campo">{{ erroEmail }}</span>
+            }
         </div>
         
         <div class="campo">
             <label for="password" style="padding-top: 15px;">Senha</label>
             <div class="inputes">
                 <span><img src="/img/projeto/cadeado.svg" alt="cadeado"></span>
-                <input type="password" id="password" maxlength="8" name="password" [(ngModel)]="senha" required placeholder="Digite sua senha">
+                <input
+                  [type]="mostrarSenha ? 'text' : 'password'"
+                  id="password"
+                  minlength="6"
+                  maxlength="10"
+                  name="password"
+                  autocomplete="new-password"
+                  [(ngModel)]="senha"
+                  (ngModelChange)="erroSenha = ''"
+                  required
+                  placeholder="Digite sua senha">
+
+                <button
+                  type="button"
+                  class="btn-olho"
+                  (click)="mostrarSenha = !mostrarSenha"
+                  [attr.aria-label]="mostrarSenha ? 'Ocultar senha' : 'Ver senha'">
+                  @if (mostrarSenha) {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  }
+                </button>
             </div>
+            @if (erroSenha) {
+              <span class="erro-campo">{{ erroSenha }}</span>
+            }
         </div>
 
         <div class="campo">
             <label for="repete-password" style="padding-top: 15px;">Confirmar Senha</label>
             <div class="inputes">
                 <span><img src="/img/projeto/cadeado.svg" alt="cadeado"></span>
-                <input type="password" id="repete-password" maxlength="8" name="repetePassword" [(ngModel)]="confirmarSenha" required placeholder="Confirme sua senha">
-            </div>
-        </div>
+                <input
+                  [type]="mostrarConfirmarSenha ? 'text' : 'password'"
+                  id="repete-password"
+                  minlength="6"
+                  maxlength="10"
+                  name="repetePassword"
+                  autocomplete="new-password"
+                  [(ngModel)]="confirmarSenha"
+                  (ngModelChange)="erroConfirmarSenha = ''"
+                  required
+                  placeholder="Confirme sua senha">
 
+                <button
+                  type="button"
+                  class="btn-olho"
+                  (click)="mostrarConfirmarSenha = !mostrarConfirmarSenha"
+                  [attr.aria-label]="mostrarConfirmarSenha ? 'Ocultar confirmação de senha' : 'Ver confirmação de senha'">
+                  @if (mostrarConfirmarSenha) {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  }
+                </button>
+            </div>
+            @if (erroConfirmarSenha) {
+              <span class="erro-campo">{{ erroConfirmarSenha }}</span>
+            }
+        </div>
+        
         <section id="Termos">
             <input type="checkbox" id="termos" name="aceitouTermos" [(ngModel)]="aceitouTermos" required>
             <p>
@@ -101,6 +178,12 @@
                 <a routerLink="/lgpd" target="_blank">Ler termos</a>
             </p>
         </section>
+
+        @if (mensagem) {
+          <div class="feedback" [class.sucesso]="tipoMensagem === 'sucesso'" [class.erro]="tipoMensagem === 'erro'" role="alert">
+            {{ mensagem }}
+          </div>
+        }
 
         <button type="submit">Criar Conta &#x2192;</button>
     </form>
