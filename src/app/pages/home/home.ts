@@ -7,8 +7,6 @@ import {
   Carrosel
 } from '../../componentes/carrosel/carrosel';
 import { CommonModule } from '@angular/common';
-import { AlterarInfoComponent } from '../../componentes/alterar-info/alterar-info';
-import { AvisoLogin } from '../../componentes/aviso-login/aviso-login';
 import { Auth } from '../../services/auth';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -78,9 +76,7 @@ type CampoEspecificacao = EspecificacaoFacilito;
     Menu,
     Carrosel,
     CommonModule,
-    AlterarInfoComponent,
     FormsModule,
-    AvisoLogin,
     FacilitoMascote,
   ],
   templateUrl: './home.html',
@@ -99,6 +95,12 @@ export class Home implements OnInit, OnDestroy {
   termoBusca = '';
   celularSelecionado: Celular | null = null;
   mensagemBusca = '';
+  tipoAvisoBusca: 'info' | 'erro' = 'info';
+  private timerBusca: ReturnType<typeof setTimeout> | null = null;
+
+  mensagemSalvar = '';
+  tipoMensagemSalvar: 'sucesso' | 'erro' | '' = '';
+  private timerSalvar: ReturnType<typeof setTimeout> | null = null;
 
 // Resultado do Facilito.AI.
   resultadoFacilito: ResultadoFacilito | null = null;
@@ -406,6 +408,8 @@ private digitarFalaFacilito(
   ngOnDestroy(): void {
     this.versaoComparacao++;
     this.pararMensagensFacilito(false);
+    if (this.timerBusca) clearTimeout(this.timerBusca);
+    if (this.timerSalvar) clearTimeout(this.timerSalvar);
 
     this.facilitoService.salvarEstado<Celular>({
       listaComparacao: this.listaComparacao,
@@ -550,6 +554,16 @@ private digitarFalaFacilito(
   // BUSCA E ADIÇÃO DE CELULARES DO CATÁLOGO
   // --------------------------------------------------
 
+  private limparAvisoBusca(): void {
+    if (this.timerBusca) {
+      clearTimeout(this.timerBusca);
+      this.timerBusca = null;
+    }
+
+    this.mensagemBusca = '';
+    this.tipoAvisoBusca = 'info';
+  }
+
   aoAlterarBusca(): void {
     const termoAtual = this.termoBusca.trim();
 
@@ -560,7 +574,37 @@ private digitarFalaFacilito(
       this.celularSelecionado = null;
     }
 
-    this.mensagemBusca = '';
+    this.limparAvisoBusca();
+  }
+
+  private exibirAvisoBusca(texto: string, tipo: 'info' | 'erro' = 'erro'): void {
+    this.mensagemBusca = texto;
+    this.tipoAvisoBusca = tipo;
+
+    if (this.timerBusca) {
+      clearTimeout(this.timerBusca);
+    }
+
+    this.timerBusca = setTimeout(() => {
+      this.mensagemBusca = '';
+      this.tipoAvisoBusca = 'info';
+      this.timerBusca = null;
+    }, 4000);
+  }
+
+  private exibirMensagemSalvar(texto: string, tipo: 'sucesso' | 'erro'): void {
+    this.mensagemSalvar = texto;
+    this.tipoMensagemSalvar = tipo;
+
+    if (this.timerSalvar) {
+      clearTimeout(this.timerSalvar);
+    }
+
+    this.timerSalvar = setTimeout(() => {
+      this.mensagemSalvar = '';
+      this.tipoMensagemSalvar = '';
+      this.timerSalvar = null;
+    }, 4000);
   }
 
   get sugestoesBusca(): Celular[] {
@@ -576,24 +620,27 @@ private digitarFalaFacilito(
   }
 
   selecionarSugestao(celular: Celular): void {
+    this.limparAvisoBusca();
+
     this.termoBusca = celular.nome;
 
     this.celularSelecionado = this.prepararCelular(
       structuredClone(celular)
     );
 
+    this.tipoAvisoBusca = 'info';
     this.mensagemBusca =
       'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
   }
 
   adicionarAComparacao(): void {
     if (!this.celularSelecionado) {
-      alert('Por favor, selecione um celular da lista de sugestões.');
+      this.exibirAvisoBusca('Por favor, selecione um celular da lista de sugestões.', 'erro');
       return;
     }
 
     if (this.listaComparacao.length >= 3) {
-      alert('Você já atingiu o limite de 3 celulares para comparar.');
+      this.exibirAvisoBusca('Você já atingiu o limite de 3 celulares para comparar.', 'erro');
       return;
     }
 
@@ -602,7 +649,7 @@ private digitarFalaFacilito(
     );
 
     if (jaExiste) {
-      alert('Este celular já está na sua lista de comparação.');
+      this.exibirAvisoBusca('Este celular já está na sua lista de comparação.', 'erro');
       return;
     }
 
@@ -615,7 +662,7 @@ private digitarFalaFacilito(
 
     this.termoBusca = '';
     this.celularSelecionado = null;
-    this.mensagemBusca = '';
+    this.limparAvisoBusca();
   }
 
   removerDaComparacao(index: number): void {
@@ -629,7 +676,7 @@ private digitarFalaFacilito(
 
   irParaCelular(index: number): void {
     if (!this.listaComparacao[index]) {
-      alert(`O slot ${index + 1} ainda está vazio! Adicione um celular primeiro.`);
+      this.exibirAvisoBusca(`O slot ${index + 1} ainda está vazio! Adicione um celular primeiro.`, 'erro');
       return;
     }
 
@@ -953,12 +1000,12 @@ private digitarFalaFacilito(
 
   salvarComparacao(): void {
     if (!this.quantidadeCelularesValida) {
-      alert('Adicione dois ou três celulares antes de salvar.');
+      this.exibirMensagemSalvar('Adicione dois ou três celulares antes de salvar.', 'erro');
       return;
     }
 
     if (this.resultadoFacilito?.status !== 'concluida') {
-      alert('Faça uma comparação concluída com o Facilito.AI antes de salvar.');
+      this.exibirMensagemSalvar('Faça uma comparação concluída com o Facilito.AI antes de salvar.', 'erro');
       return;
     }
 
@@ -986,7 +1033,7 @@ private digitarFalaFacilito(
       }
     } catch (erro) {
       console.error('Erro ao ler as comparações salvas:', erro);
-      alert('Não foi possível acessar suas comparações salvas.');
+      this.exibirMensagemSalvar('Não foi possível acessar suas comparações salvas.', 'erro');
       return;
     }
 
@@ -1001,10 +1048,10 @@ private digitarFalaFacilito(
 
     try {
       localStorage.setItem(chave, JSON.stringify(salvosAnteriores));
-      alert('Comparação salva com sucesso!');
+      this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
       console.error('Erro ao salvar a comparação:', erro);
-      alert('Não foi possível salvar a comparação. Tente novamente.');
+      this.exibirMensagemSalvar('Não foi possível salvar a comparação. Tente novamente.', 'erro');
     }
   }
 

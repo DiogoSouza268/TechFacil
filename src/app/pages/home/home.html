@@ -81,9 +81,10 @@
         @if (mensagemBusca) {
           <div
             class="aviso-resultado-busca"
+            [class.erro]="tipoAvisoBusca === 'erro'"
             role="status"
             aria-live="polite">
-            <strong>Celular selecionado</strong>
+            <strong>{{ tipoAvisoBusca === 'erro' ? 'Atenção' : 'Celular selecionado' }}</strong>
             <p>{{ mensagemBusca }}</p>
           </div>
         }
@@ -221,14 +222,27 @@
                     </select>
                   </div>
                 } @else {
-                  <app-alterar-info
-                    label="Armazenamento"
-                    [valor]="celular.specs.armazenamento"
-                    [editavel]="false"
-                    tipoInput="texto"
-                    (infoClick)="abrirDicionario('armazenamento')">
-                  </app-alterar-info>
-                }
+                  <section class="grupo-detalhes-tecnicos">
+                    <div class="cabecalho-detalhes-tecnicos">
+                      <strong>Armazenamento</strong>
+
+                      <button
+                        type="button"
+                        class="botao-info-especificacao"
+                        aria-label="Entenda o armazenamento"
+                        (click)="abrirDicionario('armazenamento')">
+                        <img src="/img/projeto/help.svg" alt="help-icon">
+                      </button>
+                    </div>
+
+                    <div class="lista-detalhes-tecnicos">
+                      <div class="linha-detalhe-tecnico">
+                        <span>Capacidade</span>
+                        <strong>{{ celular.specs.armazenamento }}</strong>
+                      </div>
+                    </div>
+                  </section> 
+                  }
               </div>
 
               <!-- MEMÓRIA RAM -->
@@ -263,50 +277,60 @@
                     </select>
                   </div>
                 } @else {
-                  <app-alterar-info
-                    label="Memória RAM"
-                    [valor]="celular.specs.ram"
-                    [editavel]="false"
-                    tipoInput="texto"
-                    (infoClick)="abrirDicionario('ram')">
-                  </app-alterar-info>
-                }
-              </div>
-
-              <!-- PROCESSADOR -->
-              <div class="todas-infos">
-                @if (detalhesProcessador.length) {
                   <section class="grupo-detalhes-tecnicos">
                     <div class="cabecalho-detalhes-tecnicos">
-                      <strong>Processador</strong>
+                      <strong>Memória RAM</strong>
 
                       <button
                         type="button"
                         class="botao-info-especificacao"
-                        aria-label="Entenda o processador"
-                        (click)="abrirDicionario('processador')">
+                        aria-label="Entenda a memória RAM"
+                        (click)="abrirDicionario('ram')">
                         <img src="/img/projeto/help.svg" alt="help-icon">
                       </button>
                     </div>
 
                     <div class="lista-detalhes-tecnicos">
+                      <div class="linha-detalhe-tecnico">
+                        <span>Capacidade</span>
+                        <strong>{{ celular.specs.ram }}</strong>
+                      </div>
+                    </div>
+                  </section>
+                }
+              </div>
+
+              <!-- PROCESSADOR -->
+              <div class="todas-infos">
+                <section class="grupo-detalhes-tecnicos">
+                  <div class="cabecalho-detalhes-tecnicos">
+                    <strong>Processador</strong>
+
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda o processador"
+                      (click)="abrirDicionario('processador')">
+                      <img src="/img/projeto/help.svg" alt="help-icon">
+                    </button>
+                  </div>
+
+                  <div class="lista-detalhes-tecnicos">
+                    @if (detalhesProcessador.length) {
                       @for (detalhe of detalhesProcessador; track detalhe.rotulo) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
                         </div>
                       }
-                    </div>
-                  </section>
-                } @else {
-                  <app-alterar-info
-                    label="Processador"
-                    [valor]="celular.specs.processador"
-                    [editavel]="false"
-                    tipoInput="texto"
-                    (infoClick)="abrirDicionario('processador')">
-                  </app-alterar-info>
-                }
+                    } @else {
+                      <div class="linha-detalhe-tecnico">
+                        <span>Resumo</span>
+                        <strong>{{ celular.specs.processador }}</strong>
+                      </div>
+                    }
+                  </div>
+                </section>
               </div>
 
               <!-- GPU -->
@@ -335,38 +359,35 @@
 
               <!-- BATERIA -->
               <div class="todas-infos">
-                @if (detalhesBateria.length) {
-                  <section class="grupo-detalhes-tecnicos">
-                    <div class="cabecalho-detalhes-tecnicos">
-                      <strong>Bateria</strong>
+                <section class="grupo-detalhes-tecnicos">
+                  <div class="cabecalho-detalhes-tecnicos">
+                    <strong>Bateria</strong>
 
-                      <button
-                        type="button"
-                        class="botao-info-especificacao"
-                        aria-label="Entenda a bateria"
-                        (click)="abrirDicionario('bateria')">
-                        <img src="/img/projeto/help.svg" alt="help-icon">
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda a bateria"
+                      (click)="abrirDicionario('bateria')">
+                      <img src="/img/projeto/help.svg" alt="help-icon">
+                    </button>
+                  </div>
 
-                    <div class="lista-detalhes-tecnicos">
+                  <div class="lista-detalhes-tecnicos">
+                    @if (detalhesBateria.length) {
                       @for (detalhe of detalhesBateria; track detalhe.rotulo) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
                         </div>
                       }
-                    </div>
-                  </section>
-                } @else {
-                  <app-alterar-info
-                    label="Bateria"
-                    [valor]="celular.specs.bateria"
-                    [editavel]="false"
-                    tipoInput="texto"
-                    (infoClick)="abrirDicionario('bateria')">
-                  </app-alterar-info>
-                }
+                    } @else {
+                      <div class="linha-detalhe-tecnico">
+                        <span>Resumo</span>
+                        <strong>{{ celular.specs.bateria }}</strong>
+                      </div>
+                    }
+                  </div>
+                </section>
               </div>
 
               <!-- TELA -->
@@ -404,38 +425,35 @@
 
               <!-- CÂMERAS -->
               <div class="todas-infos">
-                @if (detalhesCamera.length) {
-                  <section class="grupo-detalhes-tecnicos">
-                    <div class="cabecalho-detalhes-tecnicos">
-                      <strong>Câmeras</strong>
+                <section class="grupo-detalhes-tecnicos">
+                  <div class="cabecalho-detalhes-tecnicos">
+                    <strong>Câmeras</strong>
 
-                      <button
-                        type="button"
-                        class="botao-info-especificacao"
-                        aria-label="Entenda as câmeras"
-                        (click)="abrirDicionario('camera')">
-                        <img src="/img/projeto/help.svg" alt="help-icon">
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda as câmeras"
+                      (click)="abrirDicionario('camera')">
+                      <img src="/img/projeto/help.svg" alt="help-icon">
+                    </button>
+                  </div>
 
-                    <div class="lista-detalhes-tecnicos">
+                  <div class="lista-detalhes-tecnicos">
+                    @if (detalhesCamera.length) {
                       @for (detalhe of detalhesCamera; track detalhe.rotulo) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
                         </div>
                       }
-                    </div>
-                  </section>
-                } @else {
-                  <app-alterar-info
-                    label="Câmeras"
-                    [valor]="celular.specs.camera"
-                    [editavel]="false"
-                    tipoInput="texto"
-                    (infoClick)="abrirDicionario('camera')">
-                  </app-alterar-info>
-                }
+                    } @else {
+                      <div class="linha-detalhe-tecnico">
+                        <span>Resumo</span>
+                        <strong>{{ celular.specs.camera }}</strong>
+                      </div>
+                    }
+                  </div>
+                </section>
               </div>
 
               <!-- Seção de compras -->
@@ -630,6 +648,16 @@
 
       </div>
 
+      @if (mensagemSalvar) {
+        <div
+          class="feedback-salvar"
+          [class.sucesso]="tipoMensagemSalvar === 'sucesso'"
+          [class.erro]="tipoMensagemSalvar === 'erro'"
+          role="alert">
+          {{ mensagemSalvar }}
+        </div>
+      }
+
       <!-- SALVAR COMPARAÇÃO -->
       <button
         id="salvarCompa"
@@ -647,10 +675,19 @@
               type="button"
               class="btn-fechar"
               (click)="fecharModal()">
-              ✕
+              <img src="/img/projeto/close.svg" alt="close">
             </button>
 
-            <app-aviso-login></app-aviso-login>
+            <div class="aviso-card">
+              <span class="icone"><img src="/img/projeto/cadeado.svg" alt="cadeado"></span>
+              <h2>Acesse sua conta</h2>
+              <p>Para salvar e gerenciar suas comparações, faça login ou crie uma conta no TechFácil.</p>
+
+              <div class="botoes">
+                <a routerLink="/login" class="btn-primary">Fazer Login / Cadastrar</a>
+              </div>
+            </div>
+
           </div>
         </div>
       }
