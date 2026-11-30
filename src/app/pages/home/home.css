@@ -1769,6 +1769,27 @@ main.main-content {
   border: none;
 }
 
+.dicionario-resumo {
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.lista-specs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lista-specs li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  line-height: 1.45;
+}
+
 .icone img {
   width: 48px;
   height: 48px;

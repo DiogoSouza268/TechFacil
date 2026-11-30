@@ -512,9 +512,15 @@
           </button>
         </div>
 
-        <p class="dicionario-explicacao">
-          {{ termoExibido.explicacao }}
-        </p>
+        <p class="dicionario-resumo">{{ termoExibido.resumo }}</p>
+
+        <ul class="lista-specs">
+          @for (spec of termoExibido.specs; track spec.nome) {
+            <li>
+              <strong>{{ spec.nome }}:</strong> {{ spec.explicacao }}
+            </li>
+          }
+        </ul>
 
         <button
           type="button"

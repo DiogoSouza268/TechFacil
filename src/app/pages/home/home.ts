@@ -47,6 +47,17 @@ interface LinkLojaPesquisa {
   url: string;
 }
 
+interface SpecDetalhe {
+  nome: string;
+  explicacao: string;
+}
+
+interface TermoDicionario {
+  titulo: string;
+  resumo: string;
+  specs: SpecDetalhe[];
+}
+
 export interface VersaoCelular {
   armazenamento: string;
   ram: string;
@@ -130,51 +141,158 @@ export class Home implements OnInit, OnDestroy {
   private assinaturaUltimaComparacao: string | null = null;
 
   // Dicionário de termos.
-  dicionarioTermos: Record<
-    string,
-    { titulo: string; explicacao: string }
-  > = {
+  dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
-      explicacao:
-        'É a memória de trabalho. Quanto maior a RAM (4GB, 8GB, 12GB), mais aplicativos você consegue abrir ao mesmo tempo sem o celular travar ou fechar sozinho.'
+      resumo:
+        'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar.',
+      specs: [
+        {
+          nome: 'Capacidade (GB)',
+          explicacao:
+            'Quanto maior (6 GB, 8 GB, 12 GB), mais apps ficam abertos ao mesmo tempo sem recarregar.'
+        },
+        {
+          nome: 'Tipo (LPDDR4X / LPDDR5)',
+          explicacao:
+            'Gerações mais novas são mais rápidas e consomem menos bateria.'
+        }
+      ]
     },
     armazenamento: {
       titulo: 'Armazenamento',
-      explicacao:
-        'Pense como uma grande gaveta: quanto maior (128GB, 256GB), mais fotos, vídeos e aplicativos cabem sem precisar apagar nada.'
+      resumo:
+        'Espaço interno onde ficam salvos o sistema, aplicativos, fotos e vídeos.',
+      specs: [
+        {
+          nome: 'Capacidade (GB / TB)',
+          explicacao:
+            'Define quanto conteúdo cabe no aparelho (128 GB atende o básico; 256 GB ou mais dá folga).'
+        },
+        {
+          nome: 'Tecnologia (UFS)',
+          explicacao:
+            'Mede a velocidade de leitura e gravação. Versões maiores (UFS 3.1, 4.0) abrem apps e salvam arquivos mais rápido.'
+        }
+      ]
+    },
+    processador: {
+      titulo: 'Processador (CPU)',
+      resumo:
+        'É o cérebro do celular, responsável pela velocidade geral e pela economia de energia.',
+      specs: [
+        {
+          nome: 'Modelo (Chipset)',
+          explicacao:
+            'Linhas como Snapdragon, Dimensity e Apple A indicam o nível de desempenho e recursos extras do aparelho.'
+        },
+        {
+          nome: 'Velocidade (GHz)',
+          explicacao:
+            'Indica o ritmo de trabalho dos núcleos. Números maiores ajudam em tarefas pesadas, mas a geração do chip conta mais.'
+        },
+        {
+          nome: 'Núcleos (Cores)',
+          explicacao:
+            'Dividem as tarefas simultâneas, equilibrando potência quando você exige muito e economia no uso leve.'
+        }
+      ]
     },
     gpu: {
       titulo: 'Placa de Vídeo (GPU)',
-      explicacao:
-        'É responsável pelos gráficos dos jogos e pelas animações. Uma boa GPU ajuda a executar jogos e aplicativos com gráficos exigentes.'
+      resumo:
+        'Parte do chip dedicada aos gráficos, animações do sistema e jogos.',
+      specs: [
+        {
+          nome: 'Desempenho gráfico',
+          explicacao:
+            'Determina se jogos pesados rodam com boa qualidade visual e sem quedas bruscas de quadros (FPS).'
+        },
+        {
+          nome: 'Edição e vídeo',
+          explicacao:
+            'Acelera a renderização de vídeos, filtros e efeitos visuais em aplicativos de edição.'
+        }
+      ]
     },
     tela: {
       titulo: 'Tela',
-      explicacao:
-        'Aqui você encontra informações sobre a tela do celular: tamanho, tipo de painel, resolução, frequência de atualização, brilho máximo e proteção. Esses detalhes ajudam a entender a nitidez, a fluidez e a visibilidade no sol.'
+      resumo:
+        'Define a nitidez, as cores e a fluidez de tudo o que aparece no aparelho.',
+      specs: [
+        {
+          nome: 'Painel (AMOLED / IPS)',
+          explicacao:
+            'AMOLED entrega preto real e cores mais vivas; IPS costuma ser mais econômico e fiel em tons claros.'
+        },
+        {
+          nome: 'Taxa de atualização (Hz)',
+          explicacao:
+            'Quantas vezes a imagem atualiza por segundo. 90 Hz ou 120 Hz deixam a rolagem bem mais suave que 60 Hz.'
+        },
+        {
+          nome: 'Brilho (nits)',
+          explicacao:
+            'Quanto maior o valor em nits, mais fácil enxergar a tela sob luz forte do sol.'
+        },
+        {
+          nome: 'Resolução (HD+ / FHD+)',
+          explicacao:
+            'Indica a quantidade de pixels. Quanto maior, mais nítidos ficam textos e detalhes.'
+        },
+        {
+          nome: 'Proteção (Gorilla Glass)',
+          explicacao:
+            'Camada de vidro reforçado que reduz o risco de riscos e trincas em quedas leves.'
+        }
+      ]
     },
     bateria: {
       titulo: 'Bateria',
-      explicacao:
-        'Indica a capacidade de energia em mAh e a velocidade de carregamento em watts (W). Quanto maior a capacidade e a potência de recarga, mais prático tende a ser o uso no dia a dia.'
-    },
-    processador: {
-      titulo: 'Processador',
-      explicacao:
-        'É o cérebro do celular. Ele executa os aplicativos, jogos e tarefas do sistema com maior ou menor rapidez.'
+      resumo: 'Mostra a autonomia longe da tomada e a velocidade de recarga.',
+      specs: [
+        {
+          nome: 'Capacidade (mAh)',
+          explicacao:
+            'Reserva total de energia. Aparelhos a partir de 5.000 mAh costumam aguentar um dia inteiro com tranquilidade.'
+        },
+        {
+          nome: 'Carregamento (W)',
+          explicacao:
+            'Potência em watts. Quanto maior (33 W, 67 W, 120 W), menos tempo o celular leva para chegar a 100%.'
+        }
+      ]
     },
     camera: {
       titulo: 'Câmeras',
-      explicacao:
-        'Mostra as lentes traseiras e frontal do aparelho. Recursos como estabilização (OIS) e abertura maior ajudam a tirar fotos mais nítidas, inclusive à noite.'
+      resumo:
+        'Conjunto de lentes responsável pela qualidade das fotos e vídeos.',
+      specs: [
+        {
+          nome: 'Megapixels (MP)',
+          explicacao:
+            'Define o tamanho e o nível de detalhe da imagem, mas sozinho não garante uma foto boa.'
+        },
+        {
+          nome: 'Estabilização Óptica (OIS)',
+          explicacao:
+            'Compensa tremores da mão, gerando vídeos mais estáveis e fotos noturnas menos borradas.'
+        },
+        {
+          nome: 'Abertura (f/)',
+          explicacao:
+            'Quanto menor o número (ex.: f/1.8 entra mais luz que f/2.2), melhor o resultado em ambientes escuros.'
+        },
+        {
+          nome: 'Lentes extras',
+          explicacao:
+            'Ultrawide amplia o campo de visão; Telefoto aproxima objetos distantes sem perder tanta qualidade.'
+        }
+      ]
     }
   };
 
-  termoExibido: {
-    titulo: string;
-    explicacao: string;
-  } | null = null;
+  termoExibido: TermoDicionario | null = null;
 
   // Carrossel da página.
   homeCarosel: CarouselSlide[] = [
