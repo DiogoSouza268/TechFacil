@@ -8,6 +8,12 @@
   box-sizing: border-box;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 .home-container {
   display: flex;
   flex-direction: column;
@@ -287,10 +293,8 @@ main.main-content {
 }
 
 .dica-toque {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  display: block;
+  text-align: center;
   width: 100%;
   margin: 10px 0 0;
   padding: 10px 14px;
@@ -300,13 +304,15 @@ main.main-content {
   color: #065f46;
   font-size: 0.85rem;
   line-height: 1.45;
-  box-sizing: border-box;
 }
 
+.dica-toque img,
 .icone-dica {
   width: 18px;
   height: 18px;
-  flex-shrink: 0;
+  vertical-align: text-bottom;
+  display: inline-block;
+  margin: 0 2px;
 }
 
 @media (max-width: 480px) {
@@ -692,10 +698,7 @@ main.main-content {
   cursor: pointer;
 }
 
-#salvarCompa:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+
 
 .modal-overlay {
   position: fixed;
@@ -732,6 +735,20 @@ main.main-content {
   color: #64748b;
 }
 
+.removerBotao img,
+.botao-info-especificacao img,
+.btn-fechar img,
+.btn-fechar-dic img {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.dicionario-title img {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
 
 /* ========================================
    SEÇÃO FACILITO.AI
@@ -1658,18 +1675,6 @@ main.main-content {
  
 }
 
-.badge-posicao {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.icone-medalha {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
 /* 1º lugar - Ouro */
 .badge-posicao.posicao-1 {
   background-color: #fff6d6;
@@ -1713,27 +1718,6 @@ main.main-content {
   display: block;
 }
 
-/* 1º lugar - Ouro */
-.badge-posicao.posicao-1 {
-  background-color: #fff6d6;
-  color: #8a5a00;
-  border: 1px solid #f0c343;
-}
-
-/* 2º lugar - Prata */
-.badge-posicao.posicao-2 {
-  background-color: #f1f4f8;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-/* 3º lugar - Bronze */
-.badge-posicao.posicao-3 {
-  background-color: #fdf0e6;
-  color: #8c4516;
-  border: 1px solid #e2a77b;
-}
-
 .saudacao-usuario {
   display: inline-block;
   max-width: 240px;
@@ -1774,24 +1758,27 @@ main.main-content {
   border-color: #006c48;
 }
 
-:host {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  padding: 40px 16px;
-  box-sizing: border-box;
-}
-
 .aviso-card {
-  background-color: #ffffff;
-  border-radius: 16px;
-  padding: 32px 24px;
-  max-width: 380px;
+  background-color: transparent;
+  border-radius: 0;
+  padding: 12px 8px 4px;
+  max-width: 100%;
   width: 100%;
   text-align: center;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f0f0f0;
+  box-shadow: none;
+  border: none;
+}
+
+.icone img {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  display: block;
+  object-fit: contain;
+}
+
+.btn-primary:hover {
+  background-color: #006c48;
 }
 
 .icone {
@@ -1821,7 +1808,7 @@ main.main-content {
 }
 
 .btn-primary {
-  background-color: #007bff;
+  background-color: #00875a;
   color: #ffffff;
   padding: 12px 20px;
   border-radius: 10px;
@@ -1831,9 +1818,7 @@ main.main-content {
   transition: background-color 0.2s ease;
 }
 
-.btn-primary:hover {
-  background-color: #0056b3;
-}
+
 
 .btn-secondary {
   background-color: transparent;
