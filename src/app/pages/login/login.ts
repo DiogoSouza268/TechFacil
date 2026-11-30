@@ -19,6 +19,12 @@ export class Login implements OnInit {
   email: string = '';
   senha: string = '';
   mensagemAviso: string = '';
+  mostrarSenha: boolean = false;
+  erroEmail: string = '';
+  erroSenha: string = '';
+  mensagem: string = '';
+  tipoMensagem: 'sucesso' | 'erro' | '' = '';
+  private timerMensagem: ReturnType<typeof setTimeout> | null = null;
 
   
   ngOnInit(): void {
@@ -35,21 +41,57 @@ export class Login implements OnInit {
     this.router.navigate(['/home']);
   }
 
-  fazerLogin(): void {
-    if (!this.email.trim() || !this.senha.trim()) {
-      alert('Por favor, preencha todos os campos!');
-      return;
-    }
+  emailValido(email: string): boolean {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email.trim());
+}
 
-    const usuario = this.authService.autenticar(this.email, this.senha);
+private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
+  this.mensagem = texto;
+  this.tipoMensagem = tipo;
 
-    if (usuario) {
-      alert(`Bem-vindo(a) de volta, ${usuario.nome}!`);
-      this.router.navigate(['/home']);
-    } else {
-      alert('E-mail ou senha incorretos.');
-    }
+  if (this.timerMensagem) {
+    clearTimeout(this.timerMensagem);
   }
+
+  this.timerMensagem = setTimeout(() => {
+    this.mensagem = '';
+    this.tipoMensagem = '';
+  }, 4000);
+}
+
+fazerLogin(): void {
+  this.erroEmail = '';
+  this.erroSenha = '';
+  this.mensagem = '';
+  this.tipoMensagem = '';
+
+  if (!this.email.trim() || !this.senha.trim()) {
+    this.exibirMensagem('Por favor, preencha o e-mail e a senha.', 'erro');
+    return;
+  }
+
+  if (!this.emailValido(this.email)) {
+    this.erroEmail = 'Digite um e-mail válido (ex: nome@dominio.com).';
+    return;
+  }
+
+  if (this.senha.length < 6 || this.senha.length > 10) {
+    this.erroSenha = 'A senha deve ter entre 6 e 10 caracteres.';
+    return;
+  }
+
+  const usuario = this.authService.autenticar(this.email.trim(), this.senha);
+
+  if (usuario) {
+    this.exibirMensagem(`Bem-vindo(a) de volta, ${usuario.nome}!`, 'sucesso');
+    setTimeout(() => {
+      this.router.navigate(['/home']);
+    }, 1000);
+  } else {
+    this.exibirMensagem('E-mail ou senha incorretos.', 'erro');
+  }
+}
 
   
 }
