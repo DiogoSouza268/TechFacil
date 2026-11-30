@@ -54,31 +54,74 @@
 
   <!--Section do formulario-->
   <section id="formulario">
-    <form autocomplete="off" (ngSubmit)="atualizarDados()">
+    <form autocomplete="off" novalidate (ngSubmit)="abrirModalConfirmacao()">
 
         <div class="campo">
             <label for="nome-completo">Apelido</label>
             <div class="inputes">
-                <span>&#128100;</span>
-                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome">
+                <span><img src="/img/projeto/pessoa.svg" alt=""></span>
+                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome" maxlength="20">
             </div>
         </div>
 
         <div class="campo">
-            <label for="email" >E-mail</label>
-            <div class="inputes">
-                <span><img src="/img/projeto/email.svg" alt="lapis"></span>
-                <input type="email" id="email" name="email" [(ngModel)]="email" required placeholder="Digite seu email">
-            </div>
+          <label for="email">E-mail</label>
+          <div class="inputes">
+            <span><img src="/img/projeto/email.svg" alt="e-mail"></span>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              [(ngModel)]="email"
+              (ngModelChange)="erroEmail = ''"
+              required
+              placeholder="Digite seu email">
+          </div>
+          @if (erroEmail) {
+            <span class="erro-campo">{{ erroEmail }}</span>
+          }
         </div>
         
         <div class="campo">
-            <label for="password" >Senha</label>
-            <div class="inputes">
-                <span><img src="/img/projeto/cadeado.svg" alt="senha"></span>
-                <input type="password" id="password" maxlength="8" name="password" [(ngModel)]="senha" required placeholder="Digite sua senha">
-            </div>
+          <label for="password">Nova senha (opcional)</label>
+          <div class="inputes">
+            <span><img src="/img/projeto/cadeado.svg" alt="senha"></span>
+            <input
+              [type]="mostrarNovaSenha ? 'text' : 'password'"
+              id="password"
+              maxlength="10"
+              minlength="6"
+              name="novaSenha"
+              [(ngModel)]="novaSenha"
+              placeholder="Deixe em branco para manter a atual">
+
+            <button
+              type="button"
+              class="btn-olho"
+              (click)="mostrarNovaSenha = !mostrarNovaSenha"
+              [attr.aria-label]="mostrarNovaSenha ? 'Ocultar senha' : 'Ver senha'">
+              @if (mostrarNovaSenha) {
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+            </button>
+          </div>
         </div>
+
+        @if (mensagem) {
+          <div class="feedback" [class.sucesso]="tipoMensagem === 'sucesso'" [class.erro]="tipoMensagem === 'erro'" role="alert">
+            {{ mensagem }}
+          </div>
+        }
 
         <section class="acoes-conta">
 
@@ -88,8 +131,12 @@
             Sair da Conta 
           </button>
 
-          <button type="button" id="btExcluir" (click)="excluirConta()">
+          <button type="button" id="btExcluir" (click)="abrirModalExcluir()">
             Excluir Conta 
+          </button>
+
+          <button type="button" id="btHome" (click)="irParaHome()">
+            Voltar para a Home
           </button>
 
         </section>
@@ -98,6 +145,84 @@
 
   </section>
 
+  @if (mostrarModalSenha) {
+    <div class="modal-overlay" (click)="fecharModalSenha()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <button type="button" class="btn-fechar" (click)="fecharModalSenha()">✕</button>
+
+        <h3>Confirmar alterações</h3>
+        <p>Digite sua senha atual para salvar as mudanças no perfil.</p>
+
+        <form (ngSubmit)="confirmarAtualizacao()">
+          <div class="input-modal-wrapper">
+            <input
+              [type]="mostrarSenhaModal ? 'text' : 'password'"
+              name="senhaAtual"
+              class="input-modal-senha"
+              [(ngModel)]="senhaAtualDigitada"
+              (ngModelChange)="erroSenhaModal = ''"
+              placeholder="Digite sua senha atual"
+              autocomplete="current-password"
+              required>
+
+            <button
+              type="button"
+              class="btn-olho btn-olho-modal"
+              (click)="mostrarSenhaModal = !mostrarSenhaModal"
+              [attr.aria-label]="mostrarSenhaModal ? 'Ocultar senha' : 'Ver senha'">
+              @if (mostrarSenhaModal) {
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+            </button>
+          </div>
+
+          @if (erroSenhaModal) {
+            <p class="erro-modal">{{ erroSenhaModal }}</p>
+          }
+
+          <div class="modal-acoes">
+            <button type="button" class="btn-cancelar" (click)="fecharModalSenha()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-confirmar">
+              Confirmar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal 2: confirmar exclusão da conta -->
+  @if (mostrarModalExcluir) {
+    <div class="modal-overlay" (click)="fecharModalExcluir()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <button type="button" class="btn-fechar" (click)="fecharModalExcluir()">✕</button>
+
+        <h3>Excluir conta?</h3>
+        <p>Sua conta e todas as suas comparações salvas serão apagadas permanentemente. Essa ação não pode ser desfeita.</p>
+
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar" (click)="fecharModalExcluir()">
+            Cancelar
+          </button>
+          <button type="button" class="btn-confirmar-exclusao" (click)="confirmarExclusao()">
+            Sim, excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </main>
 
 <footer>
