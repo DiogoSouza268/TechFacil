@@ -10,7 +10,11 @@ export type EspecificacaoFacilito =
   | 'tela'
   | 'bateria'
   | 'processador'
-  | 'camera';
+  | 'camera'
+  | 'faixaPreco'
+  | 'recursosExtras';
+
+
 
 export type OrigemEspecificacaoFacilito = 'catalogo' | 'usuario';
 

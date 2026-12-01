@@ -149,6 +149,7 @@
             @let detalhesBateria = celular.detalhesTecnicos?.bateria ?? [];
             @let detalhesTela = celular.detalhesTecnicos?.tela ?? [];
             @let detalhesCamera = celular.detalhesTecnicos?.camera ?? [];
+            @let detalhesRecursosExtras = celular.detalhesTecnicos?.recursosExtras ?? [];
 
              @if (resultadoFacilito?.status === 'concluida') {
               @if (obterPosicaoFacilito(celular.id); as posicao) {
@@ -452,6 +453,55 @@
                         <strong>{{ celular.specs.camera }}</strong>
                       </div>
                     }
+                  </div>
+                </section>
+              </div>
+
+              <!-- RECURSOS EXTRAS -->
+              <div class="todas-infos">
+                <section class="grupo-detalhes-tecnicos">
+                  <div class="cabecalho-detalhes-tecnicos">
+                    <strong>Recursos Extras</strong>
+
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda os recursos extras"
+                      (click)="abrirDicionario('recursosExtras')">
+                      <img src="/img/projeto/help.svg" alt="help-icon">
+                    </button>
+                  </div>
+
+                  <div class="lista-detalhes-tecnicos">
+                    @if (detalhesRecursosExtras.length) {
+                      @for (detalhe of detalhesRecursosExtras; track detalhe.rotulo) {
+                        <div class="linha-detalhe-tecnico">
+                          <span>{{ detalhe.rotulo }}</span>
+                          <strong>{{ detalhe.valor }}</strong>
+                        </div>
+                      }
+                    } @else {
+                      <div class="linha-detalhe-tecnico">
+                        <span>Resumo</span>
+                        <strong>{{ celular.specs.recursosExtras }}</strong>
+                      </div>
+                    }
+                  </div>
+                </section>
+              </div>
+
+              <!-- FAIXA DE PREÇO -->
+              <div class="todas-infos">
+                <section class="grupo-detalhes-tecnicos">
+                  <div class="cabecalho-detalhes-tecnicos">
+                    <strong>Preço</strong>
+                  </div>
+
+                  <div class="lista-detalhes-tecnicos">
+                    <div class="linha-detalhe-tecnico">
+                      <span>Faixa Média</span>
+                      <strong>{{ celular.specs.faixaPreco }}</strong>
+                    </div>
                   </div>
                 </section>
               </div>

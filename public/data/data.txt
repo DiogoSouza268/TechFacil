@@ -10,9 +10,10 @@ FROM jsonb_array_elements(
   $json$
   [
     {
-      "nome": "Samsung Galaxy S26 FE",
+      "nome": "batman",
       "imagem": "https://fdn2.gsmarena.com/vv/bigpic/samsung-samsung-galaxy-s26-fe.jpg",
       "detalhesTecnicos": {
+        "faixaPreco": "R$ 3.500 a R$ 4.200",
         "tela": [
           { "rotulo": "Tamanho", "valor": "6,7 polegadas" },
           { "rotulo": "Tipo e fluidez", "valor": "Dynamic AMOLED 2X | 120 Hz" },
@@ -37,13 +38,134 @@ FROM jsonb_array_elements(
           { "rotulo": "Chipset", "valor": "Exynos 2500 (3 nm)" },
           { "rotulo": "CPU", "valor": "1x 3.3 GHz Cortex-X5 + 2x 2.74 GHz Cortex-A725 + 5x 2.36 GHz Cortex-A720 + 2x 1.8 GHz Cortex-A520" },
           { "rotulo": "GPU", "valor": "Xclipse 950" }
+        ],
+        "recursosExtras": [
+          { "rotulo": "Conectividade", "valor": "5G | Wi-Fi 6E | Bluetooth 5.3 | NFC" },
+          { "rotulo": "Proteção", "valor": "IP68 (resistente à água e poeira)" },
+          { "rotulo": "Áudio e segurança", "valor": "Som estéreo | Leitor de digitais na tela" }
         ]
       },
       "versoes": [
         { "armazenamento": "128GB", "ram": "8GB" },
         { "armazenamento": "256GB", "ram": "8GB" }
       ]
+      
     }
   ]
   $json$::jsonb
 ) AS item;
+
+
+´´´´´´
+
+Se eu quiser adicionar outra especificação ao facilito eu faço assim:
+
+Passo 1: Adicionar o campo nos dados do celular (Back-end / catálogo)
+No lugar onde os celulares ficam cadastrados (banco de dados ou JSON retornado pela rota de celulares), adicione conectividade5g dentro de specs:
+
+JSON
+{
+  "nome": "Galaxy S24",
+  "specs": {
+    "ram": "8 GB",
+    "armazenamento": "256 GB",
+    "bateria": "4000 mAh",
+    "processador": "Exynos 2400",
+    "gpu": "Xclipse 940",
+    "tela": "6.2 AMOLED",
+    "camera": "50 MP",
+    "conectividade5g": "Sim"
+  }
+}
+Nos aparelhos que não tiverem 5G, coloque "Não".
+
+Passo 2: Liberar o nome conectividade5g no facilito.service.ts
+O TypeScript bloqueia qualquer spec que não esteja declarada nesse arquivo. Abra facilito.service.ts, encontre EspecificacaoFacilito e adicione | 'conectividade5g':
+
+TypeScript
+export type EspecificacaoFacilito =
+  | 'ram'
+  | 'armazenamento'
+  | 'gpu'
+  | 'tela'
+  | 'bateria'
+  | 'processador'
+  | 'camera'
+  | 'conectividade5g';
+  
+Passo 3: Incluir conectividade5g em 3 lugares do home.ts
+Na interface Specs (avisa ao componente que todo celular tem esse campo):
+
+TypeScript
+export interface Specs {
+  armazenamento: string;
+  ram: string;
+  bateria: string;
+  processador: string;
+  gpu: string;
+  tela: string;
+  camera: string;
+  conectividade5g: string;
+  imagem?: string;
+}
+No método prepararCelular (copia o valor que veio do back-end; se algum celular ainda não tiver esse dado, preenche com 'Não informado' para não quebrar):
+
+TypeScript
+specs: {
+  armazenamento: celular.specs?.armazenamento ?? '',
+  ram: celular.specs?.ram ?? '',
+  bateria: celular.specs?.bateria ?? '',
+  processador: celular.specs?.processador ?? '',
+  gpu: celular.specs?.gpu ?? '',
+  tela: celular.specs?.tela ?? '',
+  camera: celular.specs?.camera ?? '',
+  conectividade5g: celular.specs?.conectividade5g ?? 'Não informado',
+  imagem: celular.specs?.imagem
+}
+Na lista campos (usada em prepararCelular, atualizarSpec e montarEspecificacoesFacilito). O montarEspecificacoesFacilito percorre exatamente essa lista para montar o que será enviado ao Facilito.AI. Adicione 'conectividade5g' no final dela:
+
+TypeScript
+const campos: CampoEspecificacao[] = [
+  'ram',
+  'armazenamento',
+  'gpu',
+  'tela',
+  'bateria',
+  'processador',
+  'camera',
+  'conectividade5g'
+];
+Passo 4: Exibir (ou permitir escolher) no home.html
+Se você só quer mostrar o valor que veio do cadastro, adicione mais uma linha no card do celular, seguindo o visual das outras specs:
+
+HTML
+<p><strong>5G:</strong> {{ celular.specs.conectividade5g }}</p>
+Se você quer que o usuário escolha "Sim" ou "Não" na tela antes de enviar ao Facilito, use um campo de seleção chamando o seu atualizarSpec (ajuste os parâmetros conforme a assinatura que você usa hoje no home.html para editar RAM/bateria):
+
+HTML
+<label>
+  Conectividade 5G:
+  <select
+    [value]="celular.specs.conectividade5g"
+    (change)="atualizarSpec(celular, 'conectividade5g', $any($event.target).value)">
+    <option value="Sim">Sim</option>
+    <option value="Não">Não</option>
+  </select>
+</label>
+Passo 5: Conferir o Back-end do Facilito.AI
+Com os 4 passos acima, o Angular passa a enviar um JSON parecido com este quando o usuário pedir a análise:
+
+JSON
+{
+  "celulares": [
+    {
+      "nome": "Galaxy S24",
+      "especificacoes": {
+        "ram": "8 GB",
+        "conectividade5g": "Sim"
+      }
+    }
+  ]
+}
+
+recurso esta na mesma linha de tela e compania

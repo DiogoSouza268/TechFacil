@@ -19,6 +19,7 @@ import {
   type DadoEspecificacaoFacilito
 } from '../../services/facilito.service';
 import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
+
 export interface Specs {
   armazenamento: string;
   ram: string;
@@ -28,6 +29,8 @@ export interface Specs {
   tela: string;
   camera: string;
   imagem?: string;
+  faixaPreco: string;
+  recursosExtras: string;
 }
 
 export interface DetalheTecnico {
@@ -40,6 +43,8 @@ export interface DetalhesTecnicos {
   camera?: DetalheTecnico[];
   processador?: DetalheTecnico[];
   bateria?: DetalheTecnico[];
+  recursosExtras?: DetalheTecnico[];
+  faixaPreco?: string;
 }
 
 interface LinkLojaPesquisa {
@@ -287,6 +292,28 @@ export class Home implements OnInit, OnDestroy {
           nome: 'Lentes extras',
           explicacao:
             'Ultrawide amplia o campo de visão; Telefoto aproxima objetos distantes sem perder tanta qualidade.'
+        }
+      ]
+    },
+    recursosExtras: {
+      titulo: 'Recursos Extras',
+      resumo:
+        'Funcionalidades adicionais que melhoram a praticidade, conectividade e durabilidade no dia a dia.',
+      specs: [
+        {
+          nome: 'Conectividade (5G / NFC)',
+          explicacao:
+            '5G oferece internet móvel mais rápida; NFC permite pagamentos por aproximação.'
+        },
+        {
+          nome: 'Proteção (IP67 / IP68)',
+          explicacao:
+            'Indica o nível de resistência contra poeira e contato com água.'
+        },
+        {
+          nome: 'Áudio e sensores',
+          explicacao:
+            'Inclui itens como som estéreo, leitor de digitais na tela e entrada para fone ou cartão microSD.'
         }
       ]
     }
@@ -590,6 +617,11 @@ private digitarFalaFacilito(
         gpu: celular.specs?.gpu ?? '',
         tela: celular.specs?.tela ?? '',
         camera: celular.specs?.camera ?? '',
+        faixaPreco:
+          celular.specs?.faixaPreco ||
+          celular.detalhesTecnicos?.faixaPreco ||
+          '',
+        recursosExtras: celular.specs?.recursosExtras ?? '',
         imagem: celular.specs?.imagem
       }
     };
@@ -601,7 +633,9 @@ private digitarFalaFacilito(
       'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras'
     ];
 
     const origens = {} as Record<
@@ -881,7 +915,9 @@ private digitarFalaFacilito(
       'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras'
     ];
 
     if (campos.includes(chave as CampoEspecificacao)) {
@@ -923,6 +959,12 @@ private digitarFalaFacilito(
           .map(detalhe => `${detalhe.rotulo}: ${detalhe.valor}`)
           .join('; ');
 
+      case 'recursosExtras':
+        return (celular.detalhesTecnicos?.recursosExtras ?? [])
+          .map(detalhe => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+
       default:
         return '';
     }
@@ -954,7 +996,9 @@ private digitarFalaFacilito(
       'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras'
     ];
 
     const especificacoes = {} as Record<
