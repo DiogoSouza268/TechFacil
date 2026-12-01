@@ -19,6 +19,7 @@ import {
   type DadoEspecificacaoFacilito
 } from '../../services/facilito.service';
 import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
+import { ComparacoesService } from '../../services/comparacoes.service';
 
 export interface Specs {
   armazenamento: string;
@@ -107,6 +108,9 @@ export class Home implements OnInit, OnDestroy {
 
   listaCelulares: Celular[] = [];
   listaComparacao: Celular[] = [];
+
+  private comparacoesService = inject(ComparacoesService);
+  salvandoComparacao = false;
 
   termoBusca = '';
   celularSelecionado: Celular | null = null;
@@ -1160,7 +1164,9 @@ private digitarFalaFacilito(
   // SALVAMENTO DAS COMPARAÇÕES
   // --------------------------------------------------
 
-  salvarComparacao(): void {
+  async salvarComparacao(): Promise<void> {
+    if (this.salvandoComparacao) return;
+
     if (!this.quantidadeCelularesValida) {
       this.exibirMensagemSalvar('Adicione dois ou três celulares antes de salvar.', 'erro');
       return;
@@ -1171,49 +1177,26 @@ private digitarFalaFacilito(
       return;
     }
 
-    if (!this.authService.usuarioLogado()) {
-      this.exibirAvisoModal = true;
-      return;
-    }
-
-    const usuario = this.authService.getUsuario();
+    const usuario = await this.authService.esperarSessao();
 
     if (!usuario) {
       this.exibirAvisoModal = true;
       return;
     }
 
-    const chave = `salvos_${usuario.id}`;
-    let salvosAnteriores: any[] = [];
+    this.salvandoComparacao = true;
 
     try {
-      const dadosSalvos = localStorage.getItem(chave);
-      salvosAnteriores = dadosSalvos ? JSON.parse(dadosSalvos) : [];
-
-      if (!Array.isArray(salvosAnteriores)) {
-        salvosAnteriores = [];
-      }
-    } catch (erro) {
-      console.error('Erro ao ler as comparações salvas:', erro);
-      this.exibirMensagemSalvar('Não foi possível acessar suas comparações salvas.', 'erro');
-      return;
-    }
-
-    const novaComparacao = {
-      id: Date.now(),
-      data: new Date().toISOString(),
-      celulares: structuredClone(this.listaComparacao),
-      resultadoFacilito: structuredClone(this.resultadoFacilito)
-    };
-
-    salvosAnteriores.push(novaComparacao);
-
-    try {
-      localStorage.setItem(chave, JSON.stringify(salvosAnteriores));
+      await this.comparacoesService.salvar(
+        this.listaComparacao,
+        this.resultadoFacilito
+      );
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
       console.error('Erro ao salvar a comparação:', erro);
       this.exibirMensagemSalvar('Não foi possível salvar a comparação. Tente novamente.', 'erro');
+    } finally {
+      this.salvandoComparacao = false;
     }
   }
 

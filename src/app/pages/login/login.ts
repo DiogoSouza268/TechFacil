@@ -60,7 +60,11 @@ private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
   }, 4000);
 }
 
-fazerLogin(): void {
+carregando = false;
+
+async fazerLogin(): Promise<void> {
+  if (this.carregando) return;
+
   this.erroEmail = '';
   this.erroSenha = '';
   this.mensagem = '';
@@ -81,15 +85,30 @@ fazerLogin(): void {
     return;
   }
 
-  const usuario = this.authService.autenticar(this.email.trim(), this.senha);
+  this.carregando = true;
 
-  if (usuario) {
-    this.exibirMensagem(`Bem-vindo(a) de volta, ${usuario.nome}!`, 'sucesso');
-    setTimeout(() => {
-      this.router.navigate(['/home']);
-    }, 1000);
-  } else {
-    this.exibirMensagem('E-mail ou senha incorretos.', 'erro');
+  try {
+    const resultado = await this.authService.autenticar(
+      this.email.trim(),
+      this.senha
+    );
+
+    if (resultado.sucesso && resultado.usuario) {
+      this.exibirMensagem(
+        `Bem-vindo(a) de volta, ${resultado.usuario.nome}!`,
+        'sucesso'
+      );
+      setTimeout(() => {
+        this.router.navigate(['/home']);
+      }, 1000);
+    } else {
+      this.exibirMensagem(
+        resultado.erro || 'E-mail ou senha incorretos.',
+        'erro'
+      );
+    }
+  } finally {
+    this.carregando = false;
   }
 }
 
