@@ -10,10 +10,10 @@ FROM jsonb_array_elements(
   $json$
   [
     {
-      "nome": "batman",
+      "nome": "Samsung Galaxy S26 FE",
       "imagem": "https://fdn2.gsmarena.com/vv/bigpic/samsung-samsung-galaxy-s26-fe.jpg",
       "detalhesTecnicos": {
-        "faixaPreco": "R$ 3.500 a R$ 4.200",
+        "faixaPreco": "R$ 6.298 a R$ 15.499",
         "tela": [
           { "rotulo": "Tamanho", "valor": "6,7 polegadas" },
           { "rotulo": "Tipo e fluidez", "valor": "Dynamic AMOLED 2X | 120 Hz" },
@@ -40,9 +40,13 @@ FROM jsonb_array_elements(
           { "rotulo": "GPU", "valor": "Xclipse 950" }
         ],
         "recursosExtras": [
-          { "rotulo": "Conectividade", "valor": "5G | Wi-Fi 6E | Bluetooth 5.3 | NFC" },
-          { "rotulo": "Proteção", "valor": "IP68 (resistente à água e poeira)" },
-          { "rotulo": "Áudio e segurança", "valor": "Som estéreo | Leitor de digitais na tela" }
+          { "rotulo": "Sistema e atualizações", "valor": "Android 17 (One UI 9) | Até 7 anos de atualizações" },
+          { "rotulo": "Ano De Lançamento", "valor": "Fevereiro, 2026" },
+          { "rotulo": "Conectividade", "valor": "5G | Wi-Fi 7 | Bluetooth 5.4 | NFC | Dual SIM e eSIM" },
+          { "rotulo": "Resistência e corpo", "valor": "IP68 (água e poeira) | Titânio e Gorilla Glass Armor 2" },
+          { "rotulo": "Áudio e entradas", "valor": "Som estéreo | USB-C 3.2 | Sem entrada P2 | Sem microSD" },
+          { "rotulo": "Segurança", "valor": "Leitor de digitais ultrassônico na tela" },
+          { "rotulo": "Diferenciais", "valor": "S Pen integrada | Samsung DeX | UFS 4.0" }
         ]
       },
       "versoes": [
