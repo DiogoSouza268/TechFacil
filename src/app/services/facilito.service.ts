@@ -14,8 +14,6 @@ export type EspecificacaoFacilito =
   | 'faixaPreco'
   | 'recursosExtras';
 
-
-
 export type OrigemEspecificacaoFacilito = 'catalogo' | 'usuario';
 
 export interface DadoEspecificacaoFacilito {
@@ -25,10 +23,7 @@ export interface DadoEspecificacaoFacilito {
 
 export interface CelularFacilito {
   id: number;
-  especificacoes: Record<
-    EspecificacaoFacilito,
-    DadoEspecificacaoFacilito
-  >;
+  especificacoes: Record<EspecificacaoFacilito, DadoEspecificacaoFacilito>;
 }
 
 export interface PedidoFacilito {
@@ -85,5 +80,4 @@ export class FacilitoService {
   limparEstado(): void {
     this.estadoAtual = null;
   }
-  
 }
