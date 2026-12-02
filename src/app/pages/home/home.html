@@ -66,7 +66,12 @@
             <ul class="lista-sugestoes">
               @for (sugestao of sugestoesBusca; track sugestao.id) {
                 <li (click)="selecionarSugestao(sugestao)">
-                  <img [src]="sugestao.imagem" [alt]="sugestao.nome" width="30">
+                  <img
+                    [src]="sugestao.imagem || '/img/projeto/celular-padrao.svg'"
+                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
+                    [alt]="sugestao.nome"
+                    width="30"
+                    loading="lazy">
                   <span>{{ sugestao.nome }}</span>
                 </li>
               }
@@ -318,7 +323,7 @@
 
                   <div class="lista-detalhes-tecnicos">
                     @if (detalhesProcessador.length) {
-                      @for (detalhe of detalhesProcessador; track detalhe.rotulo) {
+                      @for (detalhe of detalhesProcessador; track $index) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
@@ -375,7 +380,7 @@
 
                   <div class="lista-detalhes-tecnicos">
                     @if (detalhesBateria.length) {
-                      @for (detalhe of detalhesBateria; track detalhe.rotulo) {
+                      @for (detalhe of detalhesBateria; track $index) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
@@ -408,7 +413,7 @@
 
                   <div class="lista-detalhes-tecnicos">
                     @if (detalhesTela.length) {
-                      @for (detalhe of detalhesTela; track detalhe.rotulo) {
+                      @for (detalhe of detalhesTela; track $index) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
@@ -441,7 +446,7 @@
 
                   <div class="lista-detalhes-tecnicos">
                     @if (detalhesCamera.length) {
-                      @for (detalhe of detalhesCamera; track detalhe.rotulo) {
+                      @for (detalhe of detalhesCamera; track $index) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
@@ -474,7 +479,7 @@
 
                   <div class="lista-detalhes-tecnicos">
                     @if (detalhesRecursosExtras.length) {
-                      @for (detalhe of detalhesRecursosExtras; track detalhe.rotulo) {
+                      @for (detalhe of detalhesRecursosExtras; track $index) {
                         <div class="linha-detalhe-tecnico">
                           <span>{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
@@ -718,9 +723,8 @@
       <button
         id="salvarCompa"
         type="button"
-        [disabled]="resultadoFacilito?.status !== 'concluida'"
+        [disabled]="resultadoFacilito?.status !== 'concluida' || salvandoComparacao || comparacaoJaSalva"
         (click)="salvarComparacao()"
-        [disabled]="salvandoComparacao || comparacaoJaSalva"
         >
         
         {{ salvandoComparacao ? 'Salvando...' : (comparacaoJaSalva ? 'Comparação salva' : 'Salvar comparação') }}

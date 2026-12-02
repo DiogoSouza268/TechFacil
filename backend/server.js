@@ -12,14 +12,12 @@ const openRouterApiKey = process.env.OPENROUTER_API_KEY;
 
 const modelosFacilito = (process.env.OPENROUTER_MODELS || '')
   .split(',')
-  .map(modelo => modelo.trim())
+  .map((modelo) => modelo.trim())
   .filter(Boolean);
 
-const frontendOrigins = (
-  process.env.FRONTEND_ORIGIN || 'http://localhost:4200'
-)
+const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:4200')
   .split(',')
-  .map(origem => origem.trim())
+  .map((origem) => origem.trim())
   .filter(Boolean);
 
 app.disable('x-powered-by');
@@ -28,37 +26,45 @@ app.use(express.json({ limit: '20kb' }));
 app.use(cors({ origin: frontendOrigins }));
 
 // Limita as chamadas gerais ao backend.
-app.use('/api', rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 60,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    error: 'Muitas requisições. Aguarde um pouco e tente novamente.'
-  }
-}));
+app.use(
+  '/api',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+      error: 'Muitas requisições. Aguarde um pouco e tente novamente.',
+    },
+  }),
+);
 
 // Verifica se o backend está ativo.
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'techfacil-backend'
+    service: 'techfacil-backend',
   });
 });
 
 function buscarRotulo(lista = [], ...rotulos) {
-  const alvos = rotulos.map(r => r.toLowerCase());
-  const item = lista.find(i => alvos.includes(i.rotulo?.toLowerCase()));
+  const alvos = rotulos.map((r) => r.toLowerCase());
+  const item = lista.find((i) => alvos.includes(i.rotulo?.toLowerCase()));
   return item ? item.valor : '';
 }
 
 function resumirCameraTraseira(rotulo = '', valor = '') {
-  const mp = valor.split('|')[0].trim().replace(/(\d)(MP)\b/i, '$1 $2');
+  const mp = valor
+    .split(/[|,]/)[0]
+    .trim()
+    .replace(/(\d)(MP)\b/i, '$1 $2');
   const extras = [];
   const tipo = rotulo.toLowerCase();
 
   if (tipo.includes('ultrawide')) extras.push('ultrawide');
+  else if (tipo.includes('telefoto') || tipo.includes('telephoto')) extras.push('telefoto');
   else if (tipo.includes('macro')) extras.push('macro');
+  else if (tipo.includes('profundidade') || tipo.includes('depth')) extras.push('profundidade');
   else if (tipo.includes('auxiliary')) extras.push('auxiliar');
 
   const zoom = valor.match(/(\d+(?:[.,]\d+)?x)\s*(?:optical\s*zoom|zoom\s*óptico)/i);
@@ -72,31 +78,34 @@ function resumirCarregamento(valor = '', tipo = 'fio') {
   if (!valor) return '';
 
   const partes = valor
-    .split('|')
-    .map(p => p.trim())
-    .filter(p => p && !/\breverse\b/i.test(p));
+    .split(/[|,;]/)
+    .map((p) => p.trim())
+    .filter((p) => p && !/\breverse\b/i.test(p));
 
   if (!partes.length) return '';
 
-  const potencia = partes.find(p => /\d+(?:[.,]\d+)?\s*W\b/i.test(p));
-  const tempo = partes.find(p => /%/.test(p));
+  const filtradas =
+    tipo === 'sem-fio'
+      ? partes.filter((p) => /\bwireless\b/i.test(p) || !/\bwired\b/i.test(p))
+      : partes.filter((p) => !/\bwireless\b/i.test(p));
 
-  const limpar = txt =>
+  if (!filtradas.length) return '';
+
+  const potencia = filtradas.find((p) => /\d+(?:[.,]\d+)?\s*W\b/i.test(p));
+  const tempo = filtradas.find((p) => /%/.test(p));
+
+  const limpar = (txt) =>
     txt
-      .replace(/\s*wireless\b/gi, '')
+      .replace(/\s*(?:wired|wireless)\b/gi, '')
       .replace(/\bin\b/gi, 'em')
       .replace(/\s+/g, ' ')
       .trim();
 
-  if (potencia) {
-    return `${limpar(potencia)} ${tipo === 'fio' ? 'com fio' : 'sem fio'}`;
-  }
+  const sufixo = tipo === 'fio' ? 'com fio' : 'sem fio';
 
-  if (tempo) {
-    return `${limpar(tempo)} (${tipo === 'fio' ? 'com fio' : 'sem fio'})`;
-  }
-
-  return `${limpar(partes[0])} ${tipo === 'fio' ? 'com fio' : 'sem fio'}`;
+  if (potencia) return `${limpar(potencia)} ${sufixo}`;
+  if (tempo) return `${limpar(tempo)} (${sufixo})`;
+  return `${limpar(filtradas[0])} ${sufixo}`;
 }
 
 function montarSpecs(celular) {
@@ -106,12 +115,16 @@ function montarSpecs(celular) {
   const cameras = dt.camera || [];
   const ignorarCamera = new Set(['selfie', 'gravação de vídeo', 'aspectos']);
   const traseiras = cameras
-    .filter(c => !ignorarCamera.has(c.rotulo?.toLowerCase() || ''))
-    .map(c => resumirCameraTraseira(c.rotulo, c.valor))
+    .filter((c) => !ignorarCamera.has(c.rotulo?.toLowerCase() || ''))
+    .map((c) => resumirCameraTraseira(c.rotulo, c.valor))
     .filter(Boolean)
     .join(' + ');
 
-  const selfie = buscarRotulo(cameras, 'Selfie').split('|')[0].trim();
+  const selfie = buscarRotulo(cameras, 'Selfie')
+    .split(/[|,]/)
+    .shift()
+    .trim()
+    .replace(/(\d)(MP)\b/i, '$1 $2');
   const video = buscarRotulo(cameras, 'Gravação de vídeo').replace(/\s*\|\s*/g, ' / ');
   const resumoCamera = traseiras
     ? `${traseiras} (traseiras)${selfie ? ` | ${selfie} (frontal)` : ''}${video ? ` | Vídeo: ${video}` : ''}`
@@ -119,13 +132,31 @@ function montarSpecs(celular) {
 
   const tamanhoTela = buscarRotulo(dt.tela, 'Tamanho').replace('polegadas', 'pol');
   const tipoTela = buscarRotulo(dt.tela, 'Tipo e fluidez').replace(/\s*\|\s*/g, ' / ');
-  const resolucaoBrilho = buscarRotulo(dt.tela, 'Resolução e brilho').replace(/\s*\|\s*/g, ' | ');
+  const resolucaoBrilho = buscarRotulo(dt.tela, 'Resolução e brilho', 'Resolução').replace(
+    /\s*\|\s*/g,
+    ' | ',
+  );
+  const resumoTela =
+    [tamanhoTela, tipoTela, resolucaoBrilho].filter(Boolean).join(' | ') ||
+    buscarRotulo(dt.tela, 'Tela');
+
+  const capacidadeBateria =
+    buscarRotulo(dt.bateria, 'Capacidade') || buscarRotulo(dt.bateria, 'Tipo', 'Bateria');
+
+  const cargaGeral = buscarRotulo(dt.bateria, 'Carregamento');
+  const cargaFioRaw = buscarRotulo(dt.bateria, 'Carregamento com fio') || cargaGeral;
+  const cargaSemFioRaw =
+    buscarRotulo(dt.bateria, 'Carregamento sem fio') ||
+    cargaGeral.split(/[|,;]/).find((p) => /\bwireless\b/i.test(p) && !/\breverse\b/i.test(p)) ||
+    '';
 
   const resumoBateria = [
-    buscarRotulo(dt.bateria, 'Capacidade'),
-    resumirCarregamento(buscarRotulo(dt.bateria, 'Carregamento com fio', 'Carregamento'), 'fio'),
-    resumirCarregamento(buscarRotulo(dt.bateria, 'Carregamento sem fio'), 'sem-fio')
-  ].filter(Boolean).join(' | ');
+    capacidadeBateria,
+    resumirCarregamento(cargaFioRaw, 'fio'),
+    resumirCarregamento(cargaSemFioRaw, 'sem-fio'),
+  ]
+    .filter(Boolean)
+    .join(' | ');
 
   return {
     armazenamento: versaoBase.armazenamento || '',
@@ -133,8 +164,8 @@ function montarSpecs(celular) {
     bateria: resumoBateria,
     processador: buscarRotulo(dt.processador, 'Chipset'),
     gpu: buscarRotulo(dt.processador, 'GPU'),
-    tela: [tamanhoTela, tipoTela, resolucaoBrilho].filter(Boolean).join(' | '),
-    camera: resumoCamera
+    tela: resumoTela,
+    camera: resumoCamera,
   };
 }
 
@@ -153,13 +184,12 @@ app.get('/api/celulares', async (_req, res) => {
       ORDER BY id ASC
     `);
 
-    const celulares = resultado.rows.map(celular => ({
+    const celulares = resultado.rows.map((celular) => ({
       ...celular,
-      specs: montarSpecs(celular)
+      specs: montarSpecs(celular),
     }));
 
     res.json(celulares);
-    
   } catch (erro) {
     console.error('Erro ao buscar celulares:', erro);
     res.status(500).json({ erro: 'Não foi possível carregar o catálogo.' });
@@ -169,46 +199,35 @@ app.get('/api/celulares', async (_req, res) => {
 // Registra a rota do Facilito.AI com OpenRouter.
 registrarRotaFacilito(app, {
   apiKey: openRouterApiKey,
-  modelos: modelosFacilito
+  modelos: modelosFacilito,
 });
 
 // Tratamento geral de erros.
 app.use((error, _req, res, _next) => {
   console.error('[backend]', error.message);
 
-  const statusCode = Number.isInteger(error.statusCode)
-    ? error.statusCode
-    : 502;
+  const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 502;
 
   const message =
-    error.name === 'TimeoutError' ||
-    error.name === 'AbortError'
+    error.name === 'TimeoutError' || error.name === 'AbortError'
       ? 'A consulta demorou para responder. Tente novamente mais tarde.'
       : error.message || 'Não foi possível concluir a solicitação.';
 
   res.status(statusCode).json({
-    error: message
+    error: message,
   });
 });
 
 app.listen(port, () => {
-  console.log(
-    `TechFácil backend ativo em http://localhost:${port}`
-  );
+  console.log(`TechFácil backend ativo em http://localhost:${port}`);
 
-  console.log(
-    `Origens Angular permitidas: ${frontendOrigins.join(', ')}`
-  );
+  console.log(`Origens Angular permitidas: ${frontendOrigins.join(', ')}`);
 
   if (!openRouterApiKey) {
-    console.warn(
-      'ATENÇÃO: configure OPENROUTER_API_KEY no arquivo .env.'
-    );
+    console.warn('ATENÇÃO: configure OPENROUTER_API_KEY no arquivo .env.');
   }
 
   if (modelosFacilito.length === 0) {
-    console.warn(
-      'ATENÇÃO: configure OPENROUTER_MODELS no arquivo .env.'
-    );
+    console.warn('ATENÇÃO: configure OPENROUTER_MODELS no arquivo .env.');
   }
 });

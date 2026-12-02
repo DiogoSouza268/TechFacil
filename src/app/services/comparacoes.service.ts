@@ -35,7 +35,7 @@ export class ComparacoesService {
       throw error;
     }
 
-    return ((data ?? []) as LinhaComparacaoBanco[]).map(linha => ({
+    return ((data ?? []) as LinhaComparacaoBanco[]).map((linha) => ({
       id: linha.id,
       data: linha.data,
       celulares: linha.celulares ?? [],
@@ -47,7 +47,7 @@ export class ComparacoesService {
   async salvar(
     celulares: Celular[],
     resultadoFacilito: ResultadoFacilito,
-    filtros: string[] = []
+    filtros: string[] = [],
   ): Promise<ComparacaoSalva> {
     const usuario = await this.authService.esperarSessao();
     if (!usuario) {

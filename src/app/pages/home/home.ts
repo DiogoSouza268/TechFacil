@@ -612,9 +612,14 @@ export class Home implements OnInit, OnDestroy {
   }
 
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
-    const nome = celular.nome?.trim() ?? '';
-    const armazenamento = celular.specs?.armazenamento?.trim() ?? '';
-    const ramOriginal = celular.specs?.ram?.trim() ?? '';
+    const limparCampo = (valor?: string): string => {
+      const texto = valor?.trim() ?? '';
+      return /^(?:n[ãa]o informado|n\/a|-)$/i.test(texto) ? '' : texto;
+    };
+
+    const nome = limparCampo(celular.nome);
+    const armazenamento = limparCampo(celular.specs?.armazenamento);
+    const ramOriginal = limparCampo(celular.specs?.ram);
 
     const ram = ramOriginal
       ? /\bram\b/i.test(ramOriginal)
@@ -715,13 +720,14 @@ export class Home implements OnInit, OnDestroy {
   }
 
   get sugestoesBusca(): Celular[] {
-    if (!this.termoBusca.trim()) {
+    const termo = this.termoBusca.trim().toLowerCase();
+    if (!termo) {
       return [];
     }
 
-    const termo = this.termoBusca.toLowerCase();
-
-    return this.listaCelulares.filter((celular) => celular.nome.toLowerCase().includes(termo));
+    return this.listaCelulares
+      .filter((celular) => celular.nome.toLowerCase().includes(termo))
+      .slice(0, 10);
   }
 
   selecionarSugestao(celular: Celular): void {
