@@ -719,8 +719,11 @@
         id="salvarCompa"
         type="button"
         [disabled]="resultadoFacilito?.status !== 'concluida'"
-        (click)="salvarComparacao()">
-        Salvar Comparação
+        (click)="salvarComparacao()"
+        [disabled]="salvandoComparacao || comparacaoJaSalva"
+        >
+        
+        {{ salvandoComparacao ? 'Salvando...' : (comparacaoJaSalva ? 'Comparação salva' : 'Salvar comparação') }}
       </button>
 
       <!-- MODAL DE LOGIN -->

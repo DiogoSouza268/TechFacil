@@ -30,6 +30,7 @@ export class Cadastrar {
   mensagem: string = '';
   tipoMensagem: 'sucesso' | 'erro' | '' = '';
   private timerMensagem: ReturnType<typeof setTimeout> | null = null;
+  cadastrando: boolean = false;
 
   voltar(): void {
     this.location.back();
@@ -54,7 +55,7 @@ export class Cadastrar {
     }, 4000);
   }
 
-  cadastrar(): void {
+  async cadastrar(): Promise<void>{
     this.erroEmail = '';
     this.erroSenha = '';
     this.erroConfirmarSenha = '';
@@ -86,19 +87,34 @@ export class Cadastrar {
       return;
     }
 
-    const cadastradoComSucesso = this.authService.cadastrar({
-      nome: this.nome.trim(),
-      email: this.email.trim(),
-      senha: this.senha
-    });
+this.cadastrando = true;
 
-    if (cadastradoComSucesso) {
+    try {
+      const resultado = await this.authService.cadastrar({
+        nome: this.nome.trim(),
+        email: this.email.trim(),
+        senha: this.senha
+      });
+
+      if (!resultado.sucesso) {
+        this.exibirMensagem(resultado.erro || 'Não foi possível criar a conta.', 'erro');
+        return;
+      }
+
+      if (resultado.precisaConfirmarEmail) {
+        this.exibirMensagem('Conta criada! Confirme seu e-mail antes de fazer login.', 'sucesso');
+        setTimeout(() => {
+          this.router.navigate(['/login']);
+        }, 2500);
+        return;
+      }
+
       this.exibirMensagem('Conta criada com sucesso! Seja bem-vindo(a).', 'sucesso');
       setTimeout(() => {
         this.router.navigate(['/home']);
       }, 1000);
-    } else {
-      this.exibirMensagem('Este e-mail já está cadastrado.', 'erro');
+    } finally {
+      this.cadastrando = false;
     }
   }
 }

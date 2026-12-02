@@ -148,6 +148,8 @@ export class Home implements OnInit, OnDestroy {
 
   // Guarda a última combinação de celulares que recebeu uma resposta válida.
   private assinaturaUltimaComparacao: string | null = null;
+  // Guarda a assinatura da comparação que já foi salva para evitar duplicatas.
+  private assinaturaUltimaSalva: string | null = null;
 
   // Dicionário de termos.
   dicionarioTermos: Record<string, TermoDicionario> = {
@@ -447,6 +449,13 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
+  get comparacaoJaSalva(): boolean {
+    return (
+      this.assinaturaUltimaSalva !== null &&
+      this.assinaturaUltimaSalva === this.obterAssinaturaComparacao()
+    );
+  }
+
   get podeSolicitarComparacaoFacilito(): boolean {
     return (
       !this.facilitoCarregando &&
@@ -474,6 +483,7 @@ export class Home implements OnInit, OnDestroy {
     this.versaoComparacao++;
     this.resultadoFacilito = null;
     this.assinaturaUltimaComparacao = null;
+    this.assinaturaUltimaSalva = null;
     this.erroFacilito = '';
     this.facilitoCarregando = false;
   }
@@ -1177,6 +1187,13 @@ private digitarFalaFacilito(
       return;
     }
 
+    const assinaturaAtual = this.obterAssinaturaComparacao();
+
+    if (assinaturaAtual === this.assinaturaUltimaSalva) {
+      this.exibirMensagemSalvar('Esta comparação já foi salva.', 'erro');
+      return;
+    }
+
     const usuario = await this.authService.esperarSessao();
 
     if (!usuario) {
@@ -1191,6 +1208,7 @@ private digitarFalaFacilito(
         this.listaComparacao,
         this.resultadoFacilito
       );
+      this.assinaturaUltimaSalva = assinaturaAtual;
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
       console.error('Erro ao salvar a comparação:', erro);

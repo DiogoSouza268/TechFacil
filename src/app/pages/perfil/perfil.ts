@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
-import { Auth, Usuario } from '../../services/auth';
+import { Auth } from '../../services/auth';
 
 @Component({
   selector: 'app-perfil',
@@ -32,6 +32,7 @@ export class Perfil implements OnInit {
   mostrarModalSenha: boolean = false;
   senhaAtualDigitada: string = '';
   erroSenhaModal: string = '';
+  salvando: boolean = false;
 
   mostrarModalExcluir: boolean = false;
 
@@ -39,9 +40,9 @@ export class Perfil implements OnInit {
     return this.authService.usuarioLogado();
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     if (this.estaLogado) {
-      const usuario = this.authService.getUsuario();
+      const usuario = await this.authService.esperarSessao();
       if (usuario) {
         this.nome = usuario.nome || '';
         this.email = usuario.email || '';
@@ -101,34 +102,42 @@ export class Perfil implements OnInit {
     this.erroSenhaModal = '';
   }
 
-  confirmarAtualizacao(): void {
+  async confirmarAtualizacao(): Promise<void> {
+    if (this.salvando) return;
+
+    this.erroSenhaModal = '';
+
     if (!this.senhaAtualDigitada.trim()) {
       this.erroSenhaModal = 'Digite sua senha atual para confirmar.';
       return;
     }
 
-    const usuarioAtual = this.authService.getUsuario();
-    if (!usuarioAtual) {
-      this.erroSenhaModal = 'Usuário não encontrado. Faça login novamente.';
-      return;
+    this.salvando = true;
+
+    try {
+      const resultado = await this.authService.atualizarPerfil({
+        nome: this.nome.trim(),
+        email: this.email.trim(),
+        senhaAtual: this.senhaAtualDigitada,
+        novaSenha: this.novaSenha.trim() || undefined
+      });
+
+      if (!resultado.sucesso) {
+        this.erroSenhaModal = resultado.erro || 'Não foi possível atualizar os dados.';
+        return;
+      }
+
+      if (resultado.usuario) {
+        this.nome = resultado.usuario.nome;
+        this.email = resultado.usuario.email;
+      }
+
+      this.novaSenha = '';
+      this.fecharModalSenha();
+      this.exibirMensagem('Dados do perfil atualizados com sucesso!', 'sucesso');
+    } finally {
+      this.salvando = false;
     }
-
-    if (this.senhaAtualDigitada !== usuarioAtual.senha) {
-      this.erroSenhaModal = 'Senha atual incorreta.';
-      return;
-    }
-
-    const usuarioAtualizado: Usuario = {
-      ...usuarioAtual,
-      nome: this.nome.trim(),
-      email: this.email.trim(),
-      senha: this.novaSenha.trim() ? this.novaSenha.trim() : usuarioAtual.senha
-    };
-
-    this.authService.login(usuarioAtualizado);
-    this.novaSenha = '';
-    this.fecharModalSenha();
-    this.exibirMensagem('Dados do perfil atualizados com sucesso!', 'sucesso');
   }
 
   irParaHome(): void {
@@ -143,11 +152,11 @@ export class Perfil implements OnInit {
     this.mostrarModalExcluir = false;
   }
 
-  confirmarExclusao(): void {
+  async confirmarExclusao(): Promise<void>{
     const usuario = this.authService.getUsuario();
 
     if (usuario) {
-      this.authService.excluirConta(usuario.id);
+      await this.authService.excluirConta(usuario.id);
       this.mostrarModalExcluir = false;
       this.exibirMensagem('Sua conta foi excluída. Redirecionando...', 'sucesso');
 
@@ -157,8 +166,8 @@ export class Perfil implements OnInit {
     }
   }
 
-  logout(): void {
-    this.authService.logout();
+  async logout(): Promise<void>{
+    await this.authService.logout();
     this.router.navigate(['/home']);
   }
 }
