@@ -180,8 +180,11 @@
                 >
 
                   <img
-                    [src]="celular.imagem"
+                    [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
+                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
                     [alt]="celular.nome"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
                   >
 
                   <p class="nome-celular">

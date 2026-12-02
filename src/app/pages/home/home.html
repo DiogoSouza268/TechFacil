@@ -71,6 +71,7 @@
                     (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
                     [alt]="sugestao.nome"
                     width="30"
+                    referrerpolicy="no-referrer"
                     loading="lazy">
                   <span>{{ sugestao.nome }}</span>
                 </li>
@@ -187,8 +188,13 @@
             </button>
 
             <div class="celular-img">
-              <img [src]="celular.imagem" [alt]="celular.nome">
-
+              <img
+                [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
+                (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
+                [alt]="celular.nome"
+                referrerpolicy="no-referrer"
+                loading="lazy">
+                
               <h2 class="celular-nome">
                 {{ celular.nome }}
               </h2>

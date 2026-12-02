@@ -399,6 +399,15 @@ export class Home implements OnInit, OnDestroy {
   // VALIDAÇÕES DA COMPARAÇÃO
   // --------------------------------------------------
 
+  imagemPadrao = 'assets/celular-padrao.svg'; // ajuste para o caminho real da sua imagem padrão
+
+  aoErrarImagem(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.dataset['fallback']) return;
+    img.dataset['fallback'] = 'true';
+    img.src = this.imagemPadrao;
+  }
+
   get apelidoUsuario(): string | null {
     return this.authService.getUsuario()?.nome?.trim() || null;
   }
