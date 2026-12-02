@@ -74,6 +74,47 @@ header.header-home {
   }
 }
 
+.saudacao-usuario {
+  display: inline-block;
+  max-width: 240px;
+  padding: 8px 14px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 20px;
+  color: #065f46;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.saudacao-usuario strong {
+  color: #047857;
+  font-weight: 700;
+}
+
+.saudacao-usuario:hover {
+  background-color: #d1fae5;
+  border-color: #059669;
+}
+
+/* Opcional: destaque extra quando aparecer "Entrar" (deslogado) */
+.saudacao-usuario.entrar {
+  background-color: #00875a;
+  border-color: #00875a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.saudacao-usuario.entrar:hover {
+  background-color: #006c48;
+  border-color: #006c48;
+}
+
+
 .btn-salvos-header {
   display: inline-flex;
   justify-content: center;
@@ -220,6 +261,18 @@ header.header-home {
   background: var(--verde-menta);
   color: black;
   font-size: 15px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width:900px){
+  .header-actions{
+    display: none;
+  }
 }
 
 #obs{

@@ -16,19 +16,20 @@
   </div>
 
   <div class="header-actions">
-    <a routerLink="/home" class="btn-salvos-header" aria-current="page">
-      Nova Comparação
-    </a>
+      <a routerLink="/salvos" class="btn-salvos-header">
+        Comparações Salvas
+      </a>
 
-    <a
-      routerLink="/perfil"
-      class="user-avatar"
-      title="Perfil do Usuário"
-      aria-label="Ir para o perfil"
-    >
-      <img src="/img/projeto/pessoa.svg" alt="">
-    </a>
-  </div>
+      @if (apelidoUsuario) {
+        <a routerLink="/perfil" class="saudacao-usuario" title="Ir para o perfil">
+          Olá, <strong>{{ apelidoUsuario }}</strong>
+        </a>
+      } @else {
+        <a routerLink="/login" class="saudacao-usuario">
+          Entrar
+        </a>
+      }
+    </div>
 </header>
 
 <div class="salvos-container">

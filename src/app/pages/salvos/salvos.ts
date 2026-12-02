@@ -109,4 +109,8 @@ export class Salvos implements OnInit {
   irParaHome(): void {
     this.router.navigate(['/home']);
   }
+
+  get apelidoUsuario(): string | null {
+    return this.authService.getUsuario()?.nome?.trim() || null;
+  }
 }
