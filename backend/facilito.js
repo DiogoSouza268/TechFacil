@@ -160,7 +160,7 @@ ${JSON.stringify(dados)}
 
 CRITÉRIOS DE AVALIAÇÃO:
 1. Analise todo o conjunto técnico: Processador (CPU), Placa de vídeo (GPU), Memória RAM, Armazenamento, Tela, Bateria e Câmeras.
-2. Ignore marca, fama e preço. Um modelo com especificações superiores deve vencer sempre.
+2. Nunca cite preço, valor financeiro ou custo-benefício. Um modelo com especificações superiores deve vencer sempre.
 3. Use EXCLUSIVAMENTE os dados fornecidos. Nunca invente benchmarks ou informações externas.
 4. Campos marcados com "(editado pelo usuário)" têm prioridade absoluta e devem ser considerados exatamente como informados.
 5. Critérios específicos por peça:
@@ -373,9 +373,9 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
           input: prompt,
           reasoning: { effort: 'low' },
           temperature: 0.2,
-          max_output_tokens: 1800
+          max_output_tokens: 4500
         }),
-        signal: AbortSignal.timeout(60000)
+        signal: AbortSignal.timeout(90000)
       });
 
       const dadosResposta = await response.json().catch(() => null);
