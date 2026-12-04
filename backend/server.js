@@ -17,10 +17,12 @@ const modelosFacilito = (process.env.OPENROUTER_MODELS || '')
 
 const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:4200')
   .split(',')
-  .map((origem) => origem.trim())
+  .map((origem) => origem.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.disable('x-powered-by');
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '100kb' }));
 app.use(cors({ origin: frontendOrigins }));
@@ -30,7 +32,7 @@ app.use(
   '/api',
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 60,
+    limit: 200,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {
