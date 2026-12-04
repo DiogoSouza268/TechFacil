@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import pool from './db.js';
 
 const CARACTERISTICAS = {
   ram: 'Memória RAM',
@@ -21,7 +22,7 @@ const MODELOS_GRATUITOS = new Set([
   'nvidia/nemotron-3.5-lightning:free'
 ]);
 
-function textoSeguro(valor, maximo = 300) {
+function textoSeguro(valor, maximo = 1000) {
   return typeof valor === 'string'
     ? valor.trim().slice(0, maximo)
     : '';
@@ -35,7 +36,7 @@ function normalizarEspecificacao(entrada) {
       ? entrada
       : {};
 
-  const valor = textoSeguro(dado.valor);
+  const valor = textoSeguro(dado.valor, 1000);
 
   const fonte = Object.hasOwn(ORIGENS_ESPECIFICACAO, dado.fonte)
     ? dado.fonte
@@ -96,7 +97,7 @@ function validarResultado(resultado, referencias, quantidadeCelulares) {
   if (
     !resultado ||
     resultado.status !== 'concluida' ||
-    !Array.isArray(resultado.classificacao) 
+    !Array.isArray(resultado.classificacao)
   ) {
     return false;
   }
@@ -131,37 +132,71 @@ function validarResultado(resultado, referencias, quantidadeCelulares) {
   );
 }
 
+function substituirMarcadoresPorNomes(texto, celulares) {
+  if (typeof texto !== 'string' || !texto) {
+    return '';
+  }
+
+  let resultado = texto;
+
+  celulares.forEach((celular, indice) => {
+    const numero = indice + 1;
+    const nomeReal = celular.nome || `Aparelho ${numero}`;
+
+    resultado = resultado
+      .replace(new RegExp(`\\{\\{\\s*CELULAR_${numero}\\s*\\}\\}`, 'gi'), nomeReal)
+      .replace(new RegExp(`\\[\\s*CELULAR_${numero}\\s*\\]`, 'gi'), nomeReal)
+      .replace(new RegExp(`\\bCelular\\s*${numero}\\b`, 'gi'), nomeReal);
+  });
+
+  return resultado;
+}
+
 function criarPrompt(dados) {
-  return `Você é o Facilito do TechFácil. Compare os celulares em português brasileiro usando linguagem informal, simples e amigável, voltada para pessoas sem conhecimento técnico.
+  return `Você é o Facilito, especialista do TechFácil. Sua missão é fazer uma comparação justa, criteriosa e imparcial entre os celulares enviados, explicando o resultado em português brasileiro simples, informal e amigável para pessoas sem conhecimento técnico.
 
-  DADOS:
-  ${JSON.stringify(dados)}
+DADOS DOS APARELHOS:
+${JSON.stringify(dados)}
 
-  REGRAS:
-  - Compare RAM, armazenamento, CPU, GPU, tela, bateria e câmeras. Avalie o conjunto, sem notas ou pesos fixos. Ignore preço e marca.
-  - Sempre que citar algo técnico, traduza o benefício para o dia a dia (ex.: mais fluidez ao abrir apps, tela mais visível sob o sol, mais espaço para fotos).
-  - Use apenas as informações fornecidas. Não invente especificações ou benchmarks.
-  - Campos com "(editado pelo usuário)" devem ser considerados exatamente como informados.
-  - Bateria: compare capacidade em mAh e velocidade/potência de carregamento (com e sem fio), sem presumir autonomia exata em horas.
-  - Tela: considere painel, resolução, brilho (nits) e taxa de atualização (Hz).
-  - Câmeras: considere estabilização (OIS), zoom óptico e gravação de vídeo; megapixels e quantidade de sensores sozinhos não comprovam qualidade fotográfica.
-  - Classifique todos os aparelhos. Permita empates usando posições competitivas (ex.: dois em 1º e o próximo em 3º).
-  - Inclua cada referência exatamente uma vez na classificação.
-  - Na justificativa de cada aparelho, explique de forma direta e informal por que ele ficou nessa posição, destacando seu principal ponto forte ou fraco e para qual tipo de uso/pessoa ele faz mais sentido.
-  - Limite de tamanho da justificativa: no máximo 5 linhas (3 a 4 frases curtas, até 420 caracteres cada). Não crie resumo geral.
+CRITÉRIOS DE AVALIAÇÃO:
+1. Analise todo o conjunto técnico: Processador (CPU), Placa de vídeo (GPU), Memória RAM, Armazenamento, Tela, Bateria e Câmeras.
+2. Ignore marca, fama e preço. Um modelo com especificações superiores deve vencer sempre.
+3. Use EXCLUSIVAMENTE os dados fornecidos. Nunca invente benchmarks ou informações externas.
+4. Campos marcados com "(editado pelo usuário)" têm prioridade absoluta e devem ser considerados exatamente como informados.
+5. Critérios específicos por peça:
+   - Processador e GPU: avalie geração/arquitetura e folga para aplicativos pesados e jogos, traduzindo para fluidez no uso real.
+   - RAM e Armazenamento: considere capacidade (GB) e velocidade/padrão (ex.: LPDDR5, UFS 3.1/4.0) quando informados.
+   - Tela: considere tecnologia do painel (AMOLED/OLED vs IPS/LCD), resolução, brilho (nits) e taxa de atualização (Hz).
+   - Bateria: compare capacidade (mAh) e potência/velocidade de carregamento (com e sem fio), sem inventar horas exatas de duração.
+   - Câmeras: valorize estabilização óptica (OIS), zoom óptico, abertura e gravação de vídeo; megapixels sozinhos não definem qualidade.
 
-  Retorne somente JSON válido, sem Markdown:
-  {
-    "status": "concluida",
-    "classificacao": [
-      {
-        "celular": "Celular 1",
-        "posicao": 1,
-        "justificativa": "Explicação informal de até 5 linhas com o motivo da posição, destaque e perfil ideal."
-      }
-    ],
-    "observacoes": []
-  }`;
+COMO CITAR OS APARELHOS NA JUSTIFICATIVA:
+- NUNCA escreva "Celular 1", "Celular 2" ou "Celular 3" dentro do texto da justificativa.
+- Sempre que citar qualquer aparelho na justificativa, use exatamente os marcadores {{CELULAR_1}}, {{CELULAR_2}} e {{CELULAR_3}} (conforme o campo "marcador" de cada um), tratando-os como nomes próprios masculinos (ex.: "O {{CELULAR_1}} supera o {{CELULAR_2}} na tela...").
+
+REGRAS DE CLASSIFICAÇÃO E COMPARAÇÃO DIRETA:
+- Ordene do melhor conjunto para o menor. Permita empates apenas quando o equilíbrio técnico for realmente equivalente, usando posições competitivas (ex.: dois em 1º e o próximo em 3º).
+- Inclua cada "referencia" ("Celular 1", "Celular 2", etc.) exatamente uma vez no campo "celular".
+- NÃO descreva nenhum celular isoladamente. Compare-os explicitamente entre si seguindo a posição de cada um:
+  * 1º colocado: explique em quais pontos na prática ele supera o 2º (e o 3º, se houver) e para qual perfil de pessoa ele é ideal.
+  * 2º colocado: explique onde perde para o 1º, se ainda ganha ou empata com ele em algum quesito específico e, caso exista um 3º colocado, por que fica à frente dele.
+  * 3º colocado (quando houver 3 aparelhos): explique onde perde tanto para o 1º quanto para o 2º colocado, e destaque se ainda leva vantagem sobre o 1º ou o 2º em algum ponto específico (ex.: bateria maior, mais espaço interno), indicando para quem ainda vale a pena.
+  * Em caso de empate: explique o que cada aparelho empatado faz melhor que o outro e como se saem frente aos demais.
+- Sempre traduza termos técnicos para benefícios do dia a dia (ex.: "tela de 120 Hz deixa a rolagem mais suave", "OIS evita fotos tremidas à noite").
+- Tamanho da justificativa: 3 a 4 frases diretas (até 450 caracteres por aparelho). Não crie resumo geral.
+
+Retorne SOMENTE JSON válido, sem Markdown e sem texto fora do objeto:
+{
+  "status": "concluida",
+  "classificacao": [
+    {
+      "celular": "Celular 1",
+      "posicao": 1,
+      "justificativa": "O {{CELULAR_1}} supera o {{CELULAR_2}} porque..."
+    }
+  ],
+  "observacoes": []
+}`;
 }
 
 export function registrarRotaFacilito(app, { apiKey, modelos }) {
@@ -263,7 +298,6 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
         for (const campo of Object.keys(CARACTERISTICAS)) {
           const spec = normalizarEspecificacao(entrada[campo]);
 
-          // Trava de segurança caso algum campo tenha faltado no cadastro do banco/JSON.
           if (!spec.valor) {
             console.warn(
               `[Facilito.AI] Celular ID ${aparelho.id} está sem o campo "${campo}" preenchido.`
@@ -278,14 +312,33 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
 
         celulares.push({
           id: aparelho.id,
+          nome: '',
           especificacoes
         });
       }
 
+      // Busca os nomes reais no banco apenas para substituir os marcadores após a resposta da IA.
+      const resultadoNomes = await pool.query(
+        'SELECT id, nome FROM celulares WHERE id = ANY($1::int[])',
+        [[...ids]]
+      );
+
+      const mapaNomesPorId = new Map(
+        resultadoNomes.rows.map(linha => [Number(linha.id), textoSeguro(linha.nome, 120)])
+      );
+
+      for (const celular of celulares) {
+        celular.nome = mapaNomesPorId.get(celular.id) || '';
+      }
+
       const referencias = new Map();
 
+      // Nenhum nome real é enviado para a IA — apenas a referência, o marcador e as especificações.
       const celularesParaIA = celulares.map((celular, indice) => {
-        const referencia = `Celular ${indice + 1}`;
+        const numero = indice + 1;
+        const referencia = `Celular ${numero}`;
+        const marcador = `{{CELULAR_${numero}}}`;
+
         referencias.set(referencia, celular.id);
 
         const caracteristicas = {};
@@ -301,6 +354,7 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
 
         return {
           referencia,
+          marcador,
           dados: caracteristicas
         };
       });
@@ -317,29 +371,33 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
         body: JSON.stringify({
           models: modelosParaEnviar,
           input: prompt,
-          reasoning: { effort: 'none' }, // <-- Desliga o tempo de pensamento
-          temperature: 0.4,              // <-- Respostas mais diretas e consistentes
-          max_output_tokens: 900         // <-- Trava o tamanho máximo da resposta
+          reasoning: { effort: 'low' },
+          temperature: 0.2,
+          max_output_tokens: 1800
         }),
         signal: AbortSignal.timeout(60000)
       });
 
       const dadosResposta = await response.json().catch(() => null);
 
-      if (!response.ok) {
+      if (!response.ok || dadosResposta?.error) {
+        const statusErro = !response.ok
+          ? response.status
+          : Number(dadosResposta?.error?.code) || 502;
+
         console.error('[OpenRouter]', {
-          status: response.status,
+          status: statusErro,
           erro: dadosResposta?.error || dadosResposta
         });
 
-        if (response.status === 401 || response.status === 403) {
+        if (statusErro === 401 || statusErro === 403) {
           return res.status(502).json({
             error:
               'O serviço de comparação não conseguiu autenticar. Verifique a configuração e tente novamente.'
           });
         }
 
-        if (response.status === 429) {
+        if (statusErro === 429) {
           return res.status(503).json({
             error:
               'Os modelos gratuitos estão temporariamente ocupados ou atingiram seus limites. Tente novamente mais tarde.'
@@ -350,6 +408,17 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
           error:
             'Não foi possível concluir a comparação neste momento. Tente novamente mais tarde.'
         });
+      }
+
+      console.log(
+        '[Facilito.AI] Modelo usado:',
+        dadosResposta?.model,
+        '| Tokens:',
+        dadosResposta?.usage
+      );
+
+      if (dadosResposta?.status === 'incomplete') {
+        console.warn('[Facilito.AI] Resposta marcada como incompleta pelo OpenRouter.');
       }
 
       const texto = extrairTextoResposta(dadosResposta);
@@ -390,16 +459,20 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
 
       const observacoes = (Array.isArray(resultado.observacoes) ? resultado.observacoes : [])
         .filter(item => typeof item === 'string')
-        .map(item => textoSeguro(item, 500))
+        .map(item => textoSeguro(substituirMarcadoresPorNomes(item, celulares), 500))
         .filter(Boolean)
         .slice(0, 8);
 
       const resposta = {
         status: 'concluida',
+        resumo: '',
         classificacao: resultado.classificacao.map(item => ({
           celularId: referencias.get(item.celular),
           posicao: item.posicao,
-          justificativa: textoSeguro(item.justificativa, 900)
+          justificativa: textoSeguro(
+            substituirMarcadoresPorNomes(item.justificativa, celulares),
+            900
+          )
         })),
         observacoes,
         fontes: []

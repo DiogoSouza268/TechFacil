@@ -12,7 +12,6 @@ import { Auth } from '../../services/auth';
   styleUrl: './cadastrar.css'
 })
 export class Cadastrar {
-
   private router = inject(Router);
   private location = inject(Location);
   private authService = inject(Auth);
@@ -29,16 +28,16 @@ export class Cadastrar {
   erroConfirmarSenha: string = '';
   mensagem: string = '';
   tipoMensagem: 'sucesso' | 'erro' | '' = '';
-  private timerMensagem: ReturnType<typeof setTimeout> | null = null;
   cadastrando: boolean = false;
+  private timerMensagem: ReturnType<typeof setTimeout> | null = null;
 
   voltar(): void {
     this.location.back();
   }
 
   emailValido(email: string): boolean {
-  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return regex.test(email.trim());
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email.trim());
   }
 
   private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
@@ -55,14 +54,21 @@ export class Cadastrar {
     }, 4000);
   }
 
-  async cadastrar(): Promise<void>{
+  async cadastrar(): Promise<void> {
+    if (this.cadastrando) return;
+
     this.erroEmail = '';
     this.erroSenha = '';
     this.erroConfirmarSenha = '';
     this.mensagem = '';
     this.tipoMensagem = '';
 
-    if (!this.nome.trim() || !this.email.trim() || !this.senha.trim() || !this.confirmarSenha.trim()) {
+    if (
+      !this.nome.trim() ||
+      !this.email.trim() ||
+      !this.senha.trim() ||
+      !this.confirmarSenha.trim()
+    ) {
       this.exibirMensagem('Por favor, preencha todos os campos.', 'erro');
       return;
     }
@@ -83,11 +89,15 @@ export class Cadastrar {
     }
 
     if (!this.aceitouTermos) {
-      this.exibirMensagem('Você precisa aceitar os Termos e Condições para criar sua conta.', 'erro');
+      this.exibirMensagem(
+        'Você precisa aceitar os Termos e Condições para criar sua conta.',
+        'erro'
+      );
       return;
     }
 
-this.cadastrando = true;
+    this.cadastrando = true;
+    let redirecionando = false;
 
     try {
       const resultado = await this.authService.cadastrar({
@@ -97,24 +107,43 @@ this.cadastrando = true;
       });
 
       if (!resultado.sucesso) {
-        this.exibirMensagem(resultado.erro || 'Não foi possível criar a conta.', 'erro');
+        this.exibirMensagem(
+          resultado.erro || 'Não foi possível criar a conta.',
+          'erro'
+        );
         return;
       }
 
+      redirecionando = true;
+
       if (resultado.precisaConfirmarEmail) {
-        this.exibirMensagem('Conta criada! Confirme seu e-mail antes de fazer login.', 'sucesso');
+        this.exibirMensagem(
+          'Conta criada! Confirme seu e-mail antes de fazer login.',
+          'sucesso'
+        );
         setTimeout(() => {
           this.router.navigate(['/login']);
         }, 2500);
         return;
       }
 
-      this.exibirMensagem('Conta criada com sucesso! Seja bem-vindo(a).', 'sucesso');
+      this.exibirMensagem(
+        'Conta criada com sucesso! Seja bem-vindo(a).',
+        'sucesso'
+      );
       setTimeout(() => {
         this.router.navigate(['/home']);
       }, 1000);
+    } catch (erro) {
+      console.error('Erro inesperado ao cadastrar:', erro);
+      this.exibirMensagem(
+        'Erro de conexão ao criar a conta. Tente novamente.',
+        'erro'
+      );
     } finally {
-      this.cadastrando = false;
+      if (!redirecionando) {
+        this.cadastrando = false;
+      }
     }
   }
 }

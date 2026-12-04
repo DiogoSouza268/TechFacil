@@ -18,7 +18,6 @@ export class Perfil implements OnInit {
 
   nome: string = '';
   email: string = '';
-  
   novaSenha: string = '';
 
   mostrarNovaSenha: boolean = false;
@@ -35,19 +34,21 @@ export class Perfil implements OnInit {
   salvando: boolean = false;
 
   mostrarModalExcluir: boolean = false;
+  excluindo: boolean = false;
 
   get estaLogado(): boolean {
     return this.authService.usuarioLogado();
   }
 
   async ngOnInit(): Promise<void> {
-    if (this.estaLogado) {
-      const usuario = await this.authService.esperarSessao();
-      if (usuario) {
-        this.nome = usuario.nome || '';
-        this.email = usuario.email || '';
-      }
+    const usuario = await this.authService.esperarSessao();
+    if (!usuario) {
+      this.router.navigate(['/home']);
+      return;
     }
+
+    this.nome = usuario.nome || '';
+    this.email = usuario.email || '';
   }
 
   emailValido(email: string): boolean {
@@ -55,7 +56,11 @@ export class Perfil implements OnInit {
     return regex.test(email.trim());
   }
 
-  private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
+  private exibirMensagem(
+    texto: string,
+    tipo: 'sucesso' | 'erro',
+    duracao: number = 4000
+  ): void {
     this.mensagem = texto;
     this.tipoMensagem = tipo;
 
@@ -66,7 +71,7 @@ export class Perfil implements OnInit {
     this.timerMensagem = setTimeout(() => {
       this.mensagem = '';
       this.tipoMensagem = '';
-    }, 4000);
+    }, duracao);
   }
 
   abrirModalConfirmacao(): void {
@@ -79,7 +84,7 @@ export class Perfil implements OnInit {
       return;
     }
 
-    if (this.novaSenha.trim() && this.novaSenha.trim().length < 6) {
+    if (this.novaSenha.trim() && this.novaSenha.trim().length < 6 || this.novaSenha.trim().length > 10) {
       this.exibirMensagem('A nova senha deve ter entre 6 e 10 caracteres.', 'erro');
       return;
     }
@@ -96,6 +101,8 @@ export class Perfil implements OnInit {
   }
 
   fecharModalSenha(): void {
+    if (this.salvando) return;
+
     this.mostrarModalSenha = false;
     this.mostrarSenhaModal = false;
     this.senhaAtualDigitada = '';
@@ -133,8 +140,21 @@ export class Perfil implements OnInit {
       }
 
       this.novaSenha = '';
+      this.salvando = false;
       this.fecharModalSenha();
-      this.exibirMensagem('Dados do perfil atualizados com sucesso!', 'sucesso');
+
+      if (resultado.precisaConfirmarEmail) {
+        this.exibirMensagem(
+          'Dados atualizados! Confirme o link enviado ao novo e-mail para concluir a troca de endereço.',
+          'sucesso',
+          8000
+        );
+      } else {
+        this.exibirMensagem('Dados do perfil atualizados com sucesso!', 'sucesso');
+      }
+    } catch (erro) {
+      console.error('Erro inesperado ao atualizar perfil:', erro);
+      this.erroSenhaModal = 'Erro de conexão ao atualizar os dados. Tente novamente.';
     } finally {
       this.salvando = false;
     }
@@ -149,24 +169,49 @@ export class Perfil implements OnInit {
   }
 
   fecharModalExcluir(): void {
+    if (this.excluindo) return;
+
     this.mostrarModalExcluir = false;
   }
 
-  async confirmarExclusao(): Promise<void>{
-    const usuario = this.authService.getUsuario();
+  async confirmarExclusao(): Promise<void> {
+    if (this.excluindo) return;
 
-    if (usuario) {
-      await this.authService.excluirConta(usuario.id);
+    const usuario = await this.authService.esperarSessao();
+    if (!usuario) {
       this.mostrarModalExcluir = false;
+      this.exibirMensagem('Sessão expirada. Faça login novamente.', 'erro');
+      return;
+    }
+
+    this.excluindo = true;
+
+    try {
+      const excluido = await this.authService.excluirConta(usuario.id);
+      this.excluindo = false;
+      this.mostrarModalExcluir = false;
+
+      if (!excluido) {
+        this.exibirMensagem('Não foi possível excluir sua conta. Tente novamente.', 'erro');
+        return;
+      }
+
       this.exibirMensagem('Sua conta foi excluída. Redirecionando...', 'sucesso');
 
       setTimeout(() => {
         this.router.navigate(['/home']);
       }, 1500);
+    } catch (erro) {
+      console.error('Erro inesperado ao excluir conta:', erro);
+      this.excluindo = false;
+      this.mostrarModalExcluir = false;
+      this.exibirMensagem('Erro de conexão ao excluir a conta. Tente novamente.', 'erro');
+    } finally {
+      this.excluindo = false;
     }
   }
 
-  async logout(): Promise<void>{
+  async logout(): Promise<void> {
     await this.authService.logout();
     this.router.navigate(['/home']);
   }

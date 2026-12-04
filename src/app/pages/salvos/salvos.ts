@@ -39,9 +39,11 @@ export class Salvos implements OnInit {
   comparacoesSalvas: ComparacaoSalva[] = [];
   carregando = false;
   erroCarregamento = '';
+  removendoId: number | null = null;
+  imagemPadrao = 'assets/celular-padrao.svg';
 
-  ngOnInit(): void {
-    this.carregarComparacoes();
+  async ngOnInit(): Promise<void> {
+    await this.carregarComparacoes();
   }
 
   async carregarComparacoes(): Promise<void> {
@@ -49,6 +51,14 @@ export class Salvos implements OnInit {
     this.erroCarregamento = '';
 
     try {
+      const usuario = await this.authService.esperarSessao();
+      if (!usuario) {
+        this.router.navigate(['/login'], {
+          queryParams: { aviso: 'necessario-login' },
+        });
+        return;
+      }
+
       this.comparacoesSalvas = await this.comparacoesService.listar();
     } catch {
       this.erroCarregamento = 'Não foi possível carregar suas comparações salvas.';
@@ -65,7 +75,7 @@ export class Salvos implements OnInit {
   }
 
   obterJustificativa(item: ComparacaoSalva, celularId: number): string {
-    const resultado = item.resultadoFacilito?.classificacao.find(
+    const resultado = item.resultadoFacilito?.classificacao?.find(
       (celular) => celular.celularId === celularId,
     );
     return resultado?.justificativa ?? '';
@@ -80,7 +90,8 @@ export class Salvos implements OnInit {
       const posicao = this.obterPosicao(item, celular.id);
       if (posicao === null) return false;
 
-      const quantidadeNaPosicao = item.resultadoFacilito.classificacao.filter(
+      const classificacao = item.resultadoFacilito.classificacao ?? [];
+      const quantidadeNaPosicao = classificacao.filter(
         (resultado) => resultado.posicao === posicao,
       ).length;
 
@@ -91,11 +102,20 @@ export class Salvos implements OnInit {
   }
 
   async removerComparacao(id: number): Promise<void> {
+    if (this.removendoId !== null) return;
+
+    this.removendoId = id;
+    this.erroCarregamento = '';
+
     try {
       await this.comparacoesService.remover(id);
-      this.comparacoesSalvas = this.comparacoesSalvas.filter((comparacao) => comparacao.id !== id);
+      this.comparacoesSalvas = this.comparacoesSalvas.filter(
+        (comparacao) => comparacao.id !== id,
+      );
     } catch {
       this.erroCarregamento = 'Não foi possível remover a comparação. Tente novamente.';
+    } finally {
+      this.removendoId = null;
     }
   }
 
@@ -106,8 +126,6 @@ export class Salvos implements OnInit {
   get apelidoUsuario(): string | null {
     return this.authService.getUsuario()?.nome?.trim() || null;
   }
-
-  imagemPadrao = 'assets/celular-padrao.svg'; // ajuste para o caminho real da sua imagem padrão
 
   aoErrarImagem(event: Event): void {
     const img = event.target as HTMLImageElement;

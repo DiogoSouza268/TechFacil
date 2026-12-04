@@ -22,7 +22,7 @@ const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:4200')
 
 app.disable('x-powered-by');
 
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '100kb' }));
 app.use(cors({ origin: frontendOrigins }));
 
 // Limita as chamadas gerais ao backend.
@@ -48,18 +48,19 @@ app.get('/health', (_req, res) => {
 });
 
 function buscarRotulo(lista = [], ...rotulos) {
+  if (!Array.isArray(lista)) return '';
   const alvos = rotulos.map((r) => r.toLowerCase());
-  const item = lista.find((i) => alvos.includes(i.rotulo?.toLowerCase()));
-  return item ? item.valor : '';
+  const item = lista.find((i) => alvos.includes(i?.rotulo?.toLowerCase()));
+  return item?.valor != null ? String(item.valor) : '';
 }
 
 function resumirCameraTraseira(rotulo = '', valor = '') {
-  const mp = valor
+  const mp = String(valor)
     .split(/[|,]/)[0]
     .trim()
     .replace(/(\d)(MP)\b/i, '$1 $2');
   const extras = [];
-  const tipo = rotulo.toLowerCase();
+  const tipo = String(rotulo).toLowerCase();
 
   if (tipo.includes('ultrawide')) extras.push('ultrawide');
   else if (tipo.includes('telefoto') || tipo.includes('telephoto')) extras.push('telefoto');
@@ -67,7 +68,7 @@ function resumirCameraTraseira(rotulo = '', valor = '') {
   else if (tipo.includes('profundidade') || tipo.includes('depth')) extras.push('profundidade');
   else if (tipo.includes('auxiliary')) extras.push('auxiliar');
 
-  const zoom = valor.match(/(\d+(?:[.,]\d+)?x)\s*(?:optical\s*zoom|zoom\s*óptico)/i);
+  const zoom = String(valor).match(/(\d+(?:[.,]\d+)?x)\s*(?:optical\s*zoom|zoom\sóptico)/i);
   if (zoom) extras.push(`zoom ${zoom[1]}`);
   if (/\bOIS\b/i.test(valor)) extras.push('OIS');
 
@@ -77,7 +78,7 @@ function resumirCameraTraseira(rotulo = '', valor = '') {
 function resumirCarregamento(valor = '', tipo = 'fio') {
   if (!valor) return '';
 
-  const partes = valor
+  const partes = String(valor)
     .split(/[|,;]/)
     .map((p) => p.trim())
     .filter((p) => p && !/\breverse\b/i.test(p));
@@ -109,13 +110,17 @@ function resumirCarregamento(valor = '', tipo = 'fio') {
 }
 
 function montarSpecs(celular) {
-  const dt = celular.detalhesTecnicos || {};
-  const versaoBase = (celular.versoes && celular.versoes[0]) || {};
+  const specsBanco = celular.specs && typeof celular.specs === 'object' ? celular.specs : {};
+  const dt =
+    celular.detalhesTecnicos && typeof celular.detalhesTecnicos === 'object'
+      ? celular.detalhesTecnicos
+      : {};
+  const versaoBase = (Array.isArray(celular.versoes) && celular.versoes[0]) || {};
 
-  const cameras = dt.camera || [];
+  const cameras = Array.isArray(dt.camera) ? dt.camera : [];
   const ignorarCamera = new Set(['selfie', 'gravação de vídeo', 'aspectos']);
   const traseiras = cameras
-    .filter((c) => !ignorarCamera.has(c.rotulo?.toLowerCase() || ''))
+    .filter((c) => !ignorarCamera.has(c?.rotulo?.toLowerCase() || ''))
     .map((c) => resumirCameraTraseira(c.rotulo, c.valor))
     .filter(Boolean)
     .join(' + ');
@@ -159,20 +164,47 @@ function montarSpecs(celular) {
     .join(' | ');
 
   return {
-    armazenamento: versaoBase.armazenamento || '',
-    ram: versaoBase.ram || '',
-    bateria: resumoBateria,
-    processador: buscarRotulo(dt.processador, 'Chipset'),
-    gpu: buscarRotulo(dt.processador, 'GPU'),
-    tela: resumoTela,
-    camera: resumoCamera,
+    ...specsBanco,
+    armazenamento: versaoBase.armazenamento || specsBanco.armazenamento || '',
+    ram: versaoBase.ram || specsBanco.ram || '',
+    bateria: resumoBateria || specsBanco.bateria || '',
+    processador: buscarRotulo(dt.processador, 'Chipset') || specsBanco.processador || '',
+    gpu: buscarRotulo(dt.processador, 'GPU') || specsBanco.gpu || '',
+    tela: resumoTela || specsBanco.tela || '',
+    camera: resumoCamera || specsBanco.camera || '',
+    faixaPreco: specsBanco.faixaPreco || dt.faixaPreco || '',
+    recursosExtras: specsBanco.recursosExtras || '',
   };
 }
 
-// Busca os celulares cadastrados no PostgreSQL.
-app.get('/api/celulares', async (_req, res) => {
+// Busca sugestões ou lista celulares cadastrados no PostgreSQL.
+app.get('/api/celulares', async (req, res) => {
   try {
-    const resultado = await pool.query(`
+    const busca = typeof req.query.busca === 'string' ? req.query.busca.trim() : '';
+    const limiteParam = Number.parseInt(String(req.query.limite ?? ''), 10);
+    const limite =
+      Number.isInteger(limiteParam) && limiteParam > 0 ? Math.min(limiteParam, 50) : null;
+
+    if (busca) {
+      const parametros = [`%${busca}%`];
+      let sql = `
+        SELECT id, nome, imagem
+        FROM celulares
+        WHERE nome ILIKE $1
+        ORDER BY nome ASC
+      `;
+
+      if (limite !== null) {
+        parametros.push(limite);
+        sql += ` LIMIT $2`;
+      }
+
+      const resultado = await pool.query(sql, parametros);
+      return res.json(resultado.rows);
+    }
+
+    const parametros = [];
+    let sql = `
       SELECT
         id,
         nome,
@@ -182,17 +214,64 @@ app.get('/api/celulares', async (_req, res) => {
         versoes
       FROM celulares
       ORDER BY id ASC
-    `);
+    `;
+
+    if (limite !== null) {
+      parametros.push(limite);
+      sql += ` LIMIT $1`;
+    }
+
+    const resultado = await pool.query(sql, parametros);
 
     const celulares = resultado.rows.map((celular) => ({
       ...celular,
       specs: montarSpecs(celular),
     }));
 
-    res.json(celulares);
+    return res.json(celulares);
   } catch (erro) {
     console.error('Erro ao buscar celulares:', erro);
-    res.status(500).json({ erro: 'Não foi possível carregar o catálogo.' });
+    return res.status(500).json({ error: 'Não foi possível carregar o catálogo.' });
+  }
+});
+
+// Busca os detalhes completos de um celular específico pelo ID.
+app.get('/api/celulares/:id', async (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID de celular inválido.' });
+  }
+
+  try {
+    const resultado = await pool.query(
+      `
+      SELECT
+        id,
+        nome,
+        imagem,
+        specs,
+        detalhes_tecnicos AS "detalhesTecnicos",
+        versoes
+      FROM celulares
+      WHERE id = $1
+      `,
+      [id],
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ error: 'Celular não encontrado.' });
+    }
+
+    const celular = resultado.rows[0];
+
+    return res.json({
+      ...celular,
+      specs: montarSpecs(celular),
+    });
+  } catch (erro) {
+    console.error('Erro ao buscar detalhes do celular:', erro);
+    return res.status(500).json({ error: 'Não foi possível carregar os detalhes do celular.' });
   }
 });
 
@@ -206,12 +285,18 @@ registrarRotaFacilito(app, {
 app.use((error, _req, res, _next) => {
   console.error('[backend]', error.message);
 
-  const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 502;
+  const statusCode = Number.isInteger(error.statusCode)
+    ? error.statusCode
+    : Number.isInteger(error.status)
+      ? error.status
+      : 502;
 
   const message =
-    error.name === 'TimeoutError' || error.name === 'AbortError'
-      ? 'A consulta demorou para responder. Tente novamente mais tarde.'
-      : error.message || 'Não foi possível concluir a solicitação.';
+    error.type === 'entity.too.large'
+      ? 'Os dados enviados excedem o tamanho máximo permitido.'
+      : error.name === 'TimeoutError' || error.name === 'AbortError'
+        ? 'A consulta demorou para responder. Tente novamente mais tarde.'
+        : error.message || 'Não foi possível concluir a solicitação.';
 
   res.status(statusCode).json({
     error: message,

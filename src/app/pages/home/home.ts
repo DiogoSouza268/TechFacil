@@ -77,6 +77,12 @@ export interface Celular {
   origemEspecificacoes?: Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
 }
 
+export interface SugestaoCelular {
+  id: number;
+  nome: string;
+  imagem?: string;
+}
+
 type CampoEspecificacao = EspecificacaoFacilito;
 
 @Component({
@@ -90,10 +96,8 @@ export class Home implements OnInit, OnDestroy {
   authService = inject(Auth);
   private facilitoService = inject(FacilitoService);
 
-  // Controle da interface.
   exibirAvisoModal = false;
 
-  listaCelulares: Celular[] = [];
   listaComparacao: Celular[] = [];
 
   private comparacoesService = inject(ComparacoesService);
@@ -109,7 +113,14 @@ export class Home implements OnInit, OnDestroy {
   tipoMensagemSalvar: 'sucesso' | 'erro' | '' = '';
   private timerSalvar: ReturnType<typeof setTimeout> | null = null;
 
-  // Resultado do Facilito.AI.
+  sugestoesBusca: SugestaoCelular[] = [];
+  carregandoSugestoes = false;
+  carregandoDetalhes = false;
+
+  private timerDebounceBusca: ReturnType<typeof setTimeout> | null = null;
+  private abortBusca: AbortController | null = null;
+  private abortDetalhes: AbortController | null = null;
+
   resultadoFacilito: ResultadoFacilito | null = null;
 
   facilitoCarregando = false;
@@ -130,15 +141,11 @@ export class Home implements OnInit, OnDestroy {
     'Já estou organizando as informações para você!',
   ];
 
-  // Impede que uma resposta antiga substitua uma comparação atualizada.
   private versaoComparacao = 0;
 
-  // Guarda a última combinação de celulares que recebeu uma resposta válida.
   private assinaturaUltimaComparacao: string | null = null;
-  // Guarda a assinatura da comparação que já foi salva para evitar duplicatas.
   private assinaturaUltimaSalva: string | null = null;
 
-  // Dicionário de termos.
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
@@ -307,7 +314,6 @@ export class Home implements OnInit, OnDestroy {
 
   termoExibido: TermoDicionario | null = null;
 
-  // Carrossel da página.
   homeCarosel: CarouselSlide[] = [
     {
       image: '/img/projeto/celulares.jpg',
@@ -322,10 +328,6 @@ export class Home implements OnInit, OnDestroy {
       title: 'Venha aprender sobre as peças de um celular',
     },
   ];
-
-  // --------------------------------------------------
-  // VERSÕES DE ARMAZENAMENTO E RAM
-  // --------------------------------------------------
 
   opcoesArmazenamento(celular: Celular): string[] {
     return [...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento))];
@@ -372,10 +374,12 @@ export class Home implements OnInit, OnDestroy {
   }
 
   private incluirVersaoInicial(celular: Celular): VersaoCelular[] {
-    const versoes = (celular.versoes ?? []).map((versao) => ({
-      armazenamento: versao.armazenamento.trim(),
-      ram: versao.ram.trim(),
-    }));
+    const versoes = (celular.versoes ?? [])
+      .map((versao) => ({
+        armazenamento: versao?.armazenamento?.trim() ?? '',
+        ram: versao?.ram?.trim() ?? '',
+      }))
+      .filter((versao) => versao.armazenamento.length > 0 || versao.ram.length > 0);
 
     const armazenamento = celular.specs?.armazenamento?.trim() ?? '';
     const ram = celular.specs?.ram?.trim() ?? '';
@@ -395,11 +399,7 @@ export class Home implements OnInit, OnDestroy {
     return versoes;
   }
 
-  // --------------------------------------------------
-  // VALIDAÇÕES DA COMPARAÇÃO
-  // --------------------------------------------------
-
-  imagemPadrao = 'assets/celular-padrao.svg'; // ajuste para o caminho real da sua imagem padrão
+  imagemPadrao = 'assets/celular-padrao.svg';
 
   aoErrarImagem(event: Event): void {
     const img = event.target as HTMLImageElement;
@@ -443,10 +443,6 @@ export class Home implements OnInit, OnDestroy {
       .join('|');
   }
 
-  // --------------------------------------------------
-  // CONTROLE DO RESULTADO
-  // --------------------------------------------------
-
   invalidarResultadoFacilito(): void {
     this.pararMensagensFacilito();
     this.versaoComparacao++;
@@ -463,7 +459,6 @@ export class Home implements OnInit, OnDestroy {
     this.mensagemFacilitoAtual = '';
     this.facilitoFalando = true;
 
-    // Array.from evita quebrar emojis (como 😊) no meio da digitação
     const caracteres = Array.from(texto);
     let indice = 0;
 
@@ -475,7 +470,7 @@ export class Home implements OnInit, OnDestroy {
         this.pararDigitacao();
         aoTerminar?.();
       }
-    }, 35); // velocidade estilo Ace Attorney (menor = mais rápido)
+    }, 35);
   }
 
   private iniciarMensagensFacilito(): void {
@@ -535,6 +530,9 @@ export class Home implements OnInit, OnDestroy {
     this.pararMensagensFacilito(false);
     if (this.timerBusca) clearTimeout(this.timerBusca);
     if (this.timerSalvar) clearTimeout(this.timerSalvar);
+    if (this.timerDebounceBusca) clearTimeout(this.timerDebounceBusca);
+    this.abortBusca?.abort();
+    this.abortDetalhes?.abort();
 
     this.facilitoService.salvarEstado<Celular>({
       listaComparacao: this.listaComparacao,
@@ -546,35 +544,12 @@ export class Home implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.carregarCelulares();
-
     const estado = this.facilitoService.obterEstado<Celular>();
     if (estado) {
       this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
       this.resultadoFacilito = estado.resultadoFacilito;
       this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
       this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
-    }
-  }
-
-  // --------------------------------------------------
-  // CARREGAMENTO DO CATÁLOGO
-  // --------------------------------------------------
-
-  async carregarCelulares(): Promise<void> {
-    try {
-      const resposta = await fetch(`${environment.apiUrl}/celulares`);
-
-      if (!resposta.ok) {
-        throw new Error('Não foi possível carregar o catálogo de celulares.');
-      }
-
-      const celulares: Celular[] = await resposta.json();
-
-      this.listaCelulares = celulares.map((celular) => this.prepararCelular(celular));
-    } catch (erro) {
-      console.error('Erro ao carregar a lista de celulares:', erro);
-      this.listaCelulares = [];
     }
   }
 
@@ -674,10 +649,6 @@ export class Home implements OnInit, OnDestroy {
     ];
   }
 
-  // --------------------------------------------------
-  // BUSCA E ADIÇÃO DE CELULARES DO CATÁLOGO
-  // --------------------------------------------------
-
   private limparAvisoBusca(): void {
     if (this.timerBusca) {
       clearTimeout(this.timerBusca);
@@ -686,16 +657,6 @@ export class Home implements OnInit, OnDestroy {
 
     this.mensagemBusca = '';
     this.tipoAvisoBusca = 'info';
-  }
-
-  aoAlterarBusca(): void {
-    const termoAtual = this.termoBusca.trim();
-
-    if (this.celularSelecionado && termoAtual !== this.celularSelecionado.nome) {
-      this.celularSelecionado = null;
-    }
-
-    this.limparAvisoBusca();
   }
 
   private exibirAvisoBusca(texto: string, tipo: 'info' | 'erro' = 'erro'): void {
@@ -728,26 +689,120 @@ export class Home implements OnInit, OnDestroy {
     }, 4000);
   }
 
-  get sugestoesBusca(): Celular[] {
-    const termo = this.termoBusca.trim().toLowerCase();
-    if (!termo) {
-      return [];
+  aoAlterarBusca(): void {
+    const termoAtual = this.termoBusca.trim();
+
+    this.abortDetalhes?.abort();
+    this.carregandoDetalhes = false;
+
+    if (this.celularSelecionado && termoAtual !== this.celularSelecionado.nome) {
+      this.celularSelecionado = null;
     }
 
-    return this.listaCelulares
-      .filter((celular) => celular.nome.toLowerCase().includes(termo))
-      .slice(0, 10);
-  }
-
-  selecionarSugestao(celular: Celular): void {
     this.limparAvisoBusca();
 
-    this.termoBusca = celular.nome;
+    if (this.timerDebounceBusca) {
+      clearTimeout(this.timerDebounceBusca);
+    }
 
-    this.celularSelecionado = this.prepararCelular(structuredClone(celular));
+    if (termoAtual.length < 2) {
+      this.abortBusca?.abort();
+      this.sugestoesBusca = [];
+      this.carregandoSugestoes = false;
+      return;
+    }
 
+    this.timerDebounceBusca = setTimeout(() => {
+      this.buscarSugestoes(termoAtual);
+    }, 300);
+  }
+
+  private async buscarSugestoes(termo: string): Promise<void> {
+    this.abortBusca?.abort();
+    const controller = new AbortController();
+    this.abortBusca = controller;
+    this.carregandoSugestoes = true;
+
+    try {
+      const url = `${environment.apiUrl}/celulares?busca=${encodeURIComponent(termo)}&limite=10`;
+      const resposta = await fetch(url, { signal: controller.signal });
+
+      if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+      }
+
+      const dados = await resposta.json();
+
+      if (this.abortBusca !== controller) {
+        return;
+      }
+
+      this.sugestoesBusca = Array.isArray(dados) ? dados : [];
+    } catch (erro: unknown) {
+      if (erro instanceof DOMException && erro.name === 'AbortError') {
+        return;
+      }
+      console.error('Erro ao buscar celulares:', erro);
+      this.sugestoesBusca = [];
+      this.exibirAvisoBusca('Não foi possível buscar celulares agora. Tente novamente.', 'erro');
+    } finally {
+      if (this.abortBusca === controller) {
+        this.carregandoSugestoes = false;
+      }
+    }
+  }
+
+  async selecionarSugestao(sugestao: SugestaoCelular): Promise<void> {
+    if (this.timerDebounceBusca) {
+      clearTimeout(this.timerDebounceBusca);
+      this.timerDebounceBusca = null;
+    }
+    this.abortBusca?.abort();
+    this.carregandoSugestoes = false;
+
+    this.limparAvisoBusca();
+    this.termoBusca = sugestao.nome;
+    this.sugestoesBusca = [];
+    this.celularSelecionado = null;
+
+    this.abortDetalhes?.abort();
+    const controller = new AbortController();
+    this.abortDetalhes = controller;
+    this.carregandoDetalhes = true;
     this.tipoAvisoBusca = 'info';
-    this.mensagemBusca = 'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
+    this.mensagemBusca = 'Carregando detalhes do celular...';
+
+    try {
+      const resposta = await fetch(`${environment.apiUrl}/celulares/${sugestao.id}`, {
+        signal: controller.signal,
+      });
+
+      if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+      }
+
+      const completo: Celular = await resposta.json();
+
+      if (this.abortDetalhes !== controller) {
+        return;
+      }
+
+      this.celularSelecionado = this.prepararCelular(completo);
+
+      this.tipoAvisoBusca = 'info';
+      this.mensagemBusca = 'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
+    } catch (erro: unknown) {
+      if (erro instanceof DOMException && erro.name === 'AbortError') {
+        return;
+      }
+      console.error('Erro ao carregar detalhes do celular:', erro);
+      this.celularSelecionado = null;
+      this.exibirAvisoBusca('Erro ao carregar os detalhes desse celular. Tente novamente.', 'erro');
+    } finally {
+      if (this.abortDetalhes === controller) {
+        this.carregandoDetalhes = false;
+      }
+    }
   }
 
   adicionarAComparacao(): void {
@@ -807,10 +862,6 @@ export class Home implements OnInit, OnDestroy {
     });
   }
 
-  // --------------------------------------------------
-  // INFORMAÇÕES DA CLASSIFICAÇÃO
-  // --------------------------------------------------
-
   obterPosicaoFacilito(celularId: number): number | null {
     if (this.resultadoFacilito?.status !== 'concluida') {
       return null;
@@ -856,10 +907,6 @@ export class Home implements OnInit, OnDestroy {
     return celular?.nome ?? 'Celular não identificado';
   }
 
-  // --------------------------------------------------
-  // EDIÇÃO DE VERSÃO / ESPECIFICAÇÕES
-  // --------------------------------------------------
-
   atualizarSpec(celular: Celular, chave: keyof Specs, novoValor: string | number): void {
     this.invalidarResultadoFacilito();
 
@@ -886,10 +933,6 @@ export class Home implements OnInit, OnDestroy {
       celular.origemEspecificacoes[chave as CampoEspecificacao] = 'usuario';
     }
   }
-
-  // --------------------------------------------------
-  // MONTAGEM DO PEDIDO PARA O FACILITO.AI
-  // --------------------------------------------------
 
   private montarTextoDetalhesFacilito(celular: Celular, campo: CampoEspecificacao): string {
     switch (campo) {
@@ -977,10 +1020,6 @@ export class Home implements OnInit, OnDestroy {
       })),
     };
   }
-
-  // --------------------------------------------------
-  // COMPARAÇÃO COM O FACILITO.AI
-  // --------------------------------------------------
 
   async analisarComFacilito(): Promise<void> {
     if (this.facilitoCarregando) {
@@ -1094,10 +1133,6 @@ export class Home implements OnInit, OnDestroy {
     }
   }
 
-  // --------------------------------------------------
-  // SALVAMENTO DAS COMPARAÇÕES
-  // --------------------------------------------------
-
   async salvarComparacao(): Promise<void> {
     if (this.salvandoComparacao) return;
 
@@ -1121,16 +1156,21 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
-    const usuario = await this.authService.esperarSessao();
-
-    if (!usuario) {
-      this.exibirAvisoModal = true;
-      return;
-    }
-
+    const versaoAntes = this.versaoComparacao;
     this.salvandoComparacao = true;
 
     try {
+      const usuario = await this.authService.esperarSessao();
+
+      if (!usuario) {
+        this.exibirAvisoModal = true;
+        return;
+      }
+
+      if (versaoAntes !== this.versaoComparacao || !this.resultadoFacilito) {
+        return;
+      }
+
       await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
       this.assinaturaUltimaSalva = assinaturaAtual;
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
@@ -1141,10 +1181,6 @@ export class Home implements OnInit, OnDestroy {
       this.salvandoComparacao = false;
     }
   }
-
-  // --------------------------------------------------
-  // MODAL E DICIONÁRIO
-  // --------------------------------------------------
 
   fecharModal(): void {
     this.exibirAvisoModal = false;
@@ -1168,7 +1204,6 @@ export class Home implements OnInit, OnDestroy {
       const elemento = document.getElementById('infoFacil');
       if (elemento) {
         elemento.scrollIntoView({
-          behavior: 'smooth',
           block: 'center',
         });
       }

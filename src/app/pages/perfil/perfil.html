@@ -1,12 +1,10 @@
 <main>
   
-  <!--Header do meu mobile-->
   <header>
     <h2>Área do Usuário</h2>
     <p>Gerencie suas informações pessoais e mantenha sua conta sempre atualizada.</p>
   </header>
 
-  <!--Section da coluna a esquerda-->
   <section id="colunaEsquerda">
 
     <div id="div1">
@@ -52,7 +50,6 @@
     
   </section>
 
-  <!--Section do formulario-->
   <section id="formulario">
     <form autocomplete="off" novalidate (ngSubmit)="abrirModalConfirmacao()">
 
@@ -203,7 +200,6 @@
     </div>
   }
 
-  <!-- Modal 2: confirmar exclusão da conta -->
   @if (mostrarModalExcluir) {
     <div class="modal-overlay" (click)="fecharModalExcluir()">
       <div class="modal-card" (click)="$event.stopPropagation()">

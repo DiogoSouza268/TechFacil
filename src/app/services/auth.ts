@@ -89,7 +89,6 @@ export class Auth {
       };
     }
 
-    // Quando "Confirm email" está ativo e o e-mail já existe, o Supabase retorna identities vazio
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       return {
         sucesso: false,
@@ -162,7 +161,6 @@ export class Auth {
 
     const texto = (erro.message ?? '').toLowerCase();
 
-    // 1. Quando o Supabase informa o tempo exato (ex.: "you can only request this after 31 seconds")
     const esperaMatch = texto.match(/after (\d+) seconds?/);
     if (esperaMatch) {
       const segundos = esperaMatch[1];
@@ -170,7 +168,6 @@ export class Auth {
       return `Por segurança, aguarde ${segundos} ${unidade} antes de tentar novamente.`;
     }
 
-    // 2. Quando atinge o limite geral de envios/requisições (status 429 ou rate limit)
     if (
       erro.status === 429 ||
       erro.code === 'over_email_send_rate_limit' ||
@@ -219,7 +216,6 @@ export class Auth {
       };
     }
 
-    // 1. Valida a senha atual no servidor do Supabase
     const { error: erroSenha } = await this.supabase.client.auth.signInWithPassword({
       email: usuarioAtual.email,
       password: dados.senhaAtual,
@@ -239,17 +235,21 @@ export class Auth {
       };
     }
 
-    // 2. Monta apenas os campos que realmente mudaram
+    const nomeLimpo = dados.nome.trim();
     const payload: {
       email?: string;
       password?: string;
       data: { nome: string };
     } = {
-      data: { nome: dados.nome.trim() },
+      data: { nome: nomeLimpo },
     };
 
     const novoEmail = dados.email?.trim();
-    if (novoEmail && novoEmail.toLowerCase() !== usuarioAtual.email.toLowerCase()) {
+    const solicitouTrocaEmail = Boolean(
+      novoEmail && novoEmail.toLowerCase() !== usuarioAtual.email.toLowerCase(),
+    );
+
+    if (solicitouTrocaEmail && novoEmail) {
       payload.email = novoEmail;
     }
 
@@ -258,7 +258,6 @@ export class Auth {
       payload.password = novaSenha;
     }
 
-    // 3. Salva as alterações no Supabase Auth
     const { data, error } = await this.supabase.client.auth.updateUser(payload);
 
     if (error || !data.user) {
@@ -268,21 +267,36 @@ export class Auth {
       };
     }
 
-    // 4. Atualiza também a tabela public.perfis no banco
-    await this.supabase.client
-      .from('perfis')
-      .update({
-        nome: dados.nome.trim(),
-        email: data.user.email ?? usuarioAtual.email,
-      })
-      .eq('id', data.user.id);
+    const precisaConfirmarEmail =
+      solicitouTrocaEmail &&
+      (Boolean(data.user.new_email) ||
+        data.user.email?.toLowerCase() !== payload.email?.toLowerCase());
 
     const usuarioAtualizado = this.mapearUsuario(data.user);
     this.usuarioAtual.set(usuarioAtualizado);
 
+    const { error: erroPerfil } = await this.supabase.client
+      .from('perfis')
+      .update({
+        nome: nomeLimpo,
+        email: data.user.email ?? usuarioAtual.email,
+      })
+      .eq('id', data.user.id);
+
+    if (erroPerfil) {
+      console.error('Erro ao atualizar tabela perfis:', erroPerfil.message);
+      return {
+        sucesso: false,
+        usuario: usuarioAtualizado,
+        precisaConfirmarEmail,
+        erro: 'Os dados de acesso foram atualizados, mas houve erro ao salvar o perfil. Tente novamente.',
+      };
+    }
+
     return {
       sucesso: true,
       usuario: usuarioAtualizado,
+      precisaConfirmarEmail,
     };
   }
 }

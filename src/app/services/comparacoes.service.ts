@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { Auth } from './auth';
-import type { Celular } from '../pages/home/home'; // ajuste o caminho se a pasta não for "pages"
+import type { Celular } from '../pages/home/home'; 
 import type { ComparacaoSalva } from '../pages/salvos/salvos';
 import type { ResultadoFacilito } from './facilito.service';
 
