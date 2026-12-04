@@ -8,6 +8,12 @@
   box-sizing: border-box;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 .home-container {
   display: flex;
   flex-direction: column;
@@ -269,9 +275,52 @@ main.main-content {
   color: #0f172a;
 }
 
+#infoFacil {
+  scroll-margin-top: 90px;
+  scroll-margin-bottom: 100px;
+  animation: destacar-dicionario 0.35s ease-out;
+}
+
+@keyframes destacar-dicionario {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .dica-toque {
-  color: #64748b;
-  font-size: 0.75rem;
+  display: block;
+  text-align: center;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  color: #065f46;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.dica-toque img,
+.icone-dica {
+  width: 18px;
+  height: 18px;
+  vertical-align: text-bottom;
+  display: inline-block;
+  margin: 0 2px;
+}
+
+@media (max-width: 480px) {
+  .dica-toque {
+    font-size: 0.8rem;
+    padding: 9px 12px;
+    text-align: left;
+  }
 }
 
 .indicadores-container {
@@ -355,7 +404,12 @@ main.main-content {
   background-color: #fafdfb;
 }
 
-.badge-campeao {
+.titulo-busca {
+  text-align: center;
+  margin: 20px 0;
+}
+
+.badge-vencedor {
   background-color: #00875a;
   color: #ffffff;
   font-size: 0.75rem;
@@ -431,6 +485,138 @@ main.main-content {
   border-radius: 10px;
   padding: 2px 8px;
 }
+
+
+/* SELETORES DE ARMAZENAMENTO E RAM */
+
+.seletor-especificacao {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+
+.cabecalho-seletor-especificacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cabecalho-seletor-especificacao label {
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.botao-info-especificacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+
+  background-color: #e0f2fe;
+  color: #0284c7;
+
+  border: none;
+  border-radius: 50%;
+
+  font-size: 0.8rem;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+.botao-info-especificacao:hover {
+  background-color: #bae6fd;
+}
+
+.select-especificacao {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+
+  background-color: #ffffff;
+  color: #1e293b;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.88rem;
+
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.select-especificacao:hover {
+  border-color: #059669;
+}
+
+.select-especificacao:focus-visible {
+  outline: 2px solid #00875a;
+  outline-offset: 2px;
+}
+
+
+
+/* SELETOR DE VERSÕES DO CELULAR */
+
+.seletor-versao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+
+.seletor-versao label {
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.seletor-versao select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+
+  background-color: #ffffff;
+  color: #1e293b;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.88rem;
+
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.seletor-versao select:hover {
+  border-color: #059669;
+}
+
+.seletor-versao select:focus-visible {
+  outline: 2px solid #00875a;
+  outline-offset: 2px;
+}
+
+.seletor-versao small {
+  color: #64748b;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
 
 .btn-card-salvar {
   width: 100%;
@@ -512,32 +698,7 @@ main.main-content {
   cursor: pointer;
 }
 
-.dicionario-placeholder {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #64748b;
-  font-size: 0.82rem;
-}
 
-
-#salvarCompa {
-  width: 100%;
-  padding: 12px;
-  background-color: #ffffff;
-  color: #00875a;
-  border: none;
-  border-radius: 10px;
-  font-weight: 800;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-#salvarCompa:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
 .modal-overlay {
   position: fixed;
@@ -574,6 +735,20 @@ main.main-content {
   color: #64748b;
 }
 
+.removerBotao img,
+.botao-info-especificacao img,
+.btn-fechar img,
+.btn-fechar-dic img {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.dicionario-title img {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
 
 /* ========================================
    SEÇÃO FACILITO.AI
@@ -868,13 +1043,6 @@ main.main-content {
   line-height: 1.6;
 }
 
-.resumo-facilito {
-  margin: 0 0 18px;
-  color: #334155;
-  font-size: 0.95rem;
-  line-height: 1.7;
-}
-
 /* CADA CELULAR CLASSIFICADO */
 
 .resultado-celular {
@@ -885,6 +1053,10 @@ main.main-content {
   border: 1px solid #dbe7e1;
   border-left: 4px solid #059669;
   border-radius: 12px;
+}
+
+.resultado-celular:last-of-type {
+  margin-bottom: 0;
 }
 
 .posicao-celular {
@@ -1403,4 +1575,312 @@ main.main-content {
     width: auto;
     padding: 12px 28px;
   }
+}
+
+/* ==========================================
+   TABELAS DE DETALHES TÉCNICOS
+========================================== */
+
+/* Estrutura geral de cada componente */
+
+.grupo-detalhes-tecnicos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+
+/* Cabeçalho com título e botão de informação */
+
+.cabecalho-detalhes-tecnicos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px 8px;
+}
+
+.cabecalho-detalhes-tecnicos strong {
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Lista de características */
+
+.lista-detalhes-tecnicos {
+  width: 100%;
+  border-top: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+/* Cada linha da tabela */
+
+.linha-detalhe-tecnico {
+  display: grid;
+  grid-template-columns: minmax(95px, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 10px;
+
+  width: 100%;
+  padding: 10px 8px;
+
+  border-bottom: 1px solid #e2e8f0;
+
+  font-size: 0.82rem;
+  line-height: 1.5;
+
+  box-sizing: border-box;
+}
+
+/* Alternância suave entre as linhas */
+
+.linha-detalhe-tecnico:nth-child(odd) {
+  background-color: #f8fafc;
+}
+
+/* Nome da característica */
+
+.linha-detalhe-tecnico span {
+  min-width: 0;
+  color: #64748b;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Valor da característica */
+
+.linha-detalhe-tecnico strong {
+  min-width: 0;
+  color: #1e293b;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   RESPONSIVIDADE DAS TABELAS
+========================================== */
+
+@media (max-width: 480px) {
+
+  .linha-detalhe-tecnico {
+    grid-template-columns: minmax(85px, 0.8fr) minmax(0, 1.2fr);
+    gap: 8px;
+    padding: 9px 6px;
+    font-size: 0.78rem;
+  }
+ 
+}
+
+/* 1º lugar - Ouro */
+.badge-posicao.posicao-1 {
+  background-color: #fff6d6;
+  color: #8a5a00;
+  border: 1px solid #f0c343;
+}
+.badge-posicao.posicao-1 .icone-medalha {
+  color: #e0a800;
+}
+
+/* 2º lugar - Prata */
+.badge-posicao.posicao-2 {
+  background-color: #f1f4f8;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+.badge-posicao.posicao-2 .icone-medalha {
+  color: #94a3b8;
+}
+
+/* 3º lugar - Bronze */
+.badge-posicao.posicao-3 {
+  background-color: #fdf0e6;
+  color: #8c4516;
+  border: 1px solid #e2a77b;
+}
+.badge-posicao.posicao-3 .icone-medalha {
+  color: #cd7f32;
+}
+
+.badge-posicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icone-medalha {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.saudacao-usuario {
+  display: inline-block;
+  max-width: 240px;
+  padding: 8px 14px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 20px;
+  color: #065f46;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.saudacao-usuario strong {
+  color: #047857;
+  font-weight: 700;
+}
+
+.saudacao-usuario:hover {
+  background-color: #d1fae5;
+  border-color: #059669;
+}
+
+/* Opcional: destaque extra quando aparecer "Entrar" (deslogado) */
+.saudacao-usuario.entrar {
+  background-color: #00875a;
+  border-color: #00875a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.saudacao-usuario.entrar:hover {
+  background-color: #006c48;
+  border-color: #006c48;
+}
+
+.aviso-card {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 12px 8px 4px;
+  max-width: 100%;
+  width: 100%;
+  text-align: center;
+  box-shadow: none;
+  border: none;
+}
+
+.dicionario-resumo {
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.lista-specs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lista-specs li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  line-height: 1.45;
+}
+
+.icone img {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  display: block;
+  object-fit: contain;
+}
+
+.btn-primary:hover {
+  background-color: #006c48;
+}
+
+.icone {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.aviso-card h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 10px 0;
+}
+
+.aviso-card p {
+  font-size: 14px;
+  color: #666666;
+  line-height: 1.5;
+  margin: 0 0 24px 0;
+}
+
+.botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn-primary {
+  background-color: #00875a;
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  transition: background-color 0.2s ease;
+}
+
+
+
+.btn-secondary {
+  background-color: transparent;
+  color: #666666;
+  padding: 10px 20px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.btn-secondary:hover {
+  color: #1a1a1a;
+}
+
+.aviso-resultado-busca.erro {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.feedback-salvar {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.feedback-salvar.sucesso {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.feedback-salvar.erro {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
 }

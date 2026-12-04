@@ -16,19 +16,21 @@
   </div>
 
   <div class="header-actions">
-    <a routerLink="/home" class="btn-salvos-header" aria-current="page">
-      Nova Comparação
-    </a>
+      <a routerLink="/salvos" class="btn-salvos-header">
+        Comparações Salvas
+      </a>
 
-    <a
-      routerLink="/perfil"
-      class="user-avatar"
-      title="Perfil do Usuário"
-      aria-label="Ir para o perfil"
-    >
-      <img src="/img/projeto/pessoa.svg" alt="">
-    </a>
-  </div>
+      @if (apelidoUsuario) {
+        <a routerLink="/perfil" class="saudacao-usuario" title="Ir para o perfil">
+          Olá, <strong>{{ apelidoUsuario }}</strong>
+        </a>
+      } @else {
+        <a routerLink="/login" class="saudacao-usuario">
+          Entrar
+        </a>
+        
+      }
+    </div>
 </header>
 
 <div class="salvos-container">
@@ -36,7 +38,9 @@
 
     <div class="header-salvos">
       <div class="header-content">
-        <span class="badge-icon">&#128278;</span>
+        <span class="badge-icon">
+          <img src="/img/projeto/salvos.svg" alt="favorito">
+        </span>
 
         <div>
           <h2>Comparações Salvas</h2>
@@ -63,7 +67,8 @@
 
             <div class="topo-card">
               <span class="data">
-                &#128197; Salvo em:
+                <img src="/img/projeto/calendario.svg" alt="calendario"> 
+                Salvo em:
                 {{ item.data | date:'dd/MM/yyyy HH:mm' }}
               </span>
 
@@ -72,7 +77,7 @@
                 class="btn-excluir"
                 (click)="removerComparacao(item.id)"
               >
-                <span>&#128465;</span> Excluir
+                <img src="/img/projeto/delete.svg" alt="deletar">
               </button>
             </div>
 
@@ -94,7 +99,7 @@
               <section class="bloco-vencedor">
 
                 <div class="vencedor-header">
-                  <span class="trofeu">&#129302;</span>
+                  <img src="/img/projeto/facilito.svg" alt="facilito" style="width: 50px;">
 
                   <div>
                     <h4>Recomendação do Facilito.AI</h4>
@@ -106,30 +111,12 @@
                 </p>
 
               </section>
-
-              @if (item.resultadoFacilito.status === 'inconclusiva') {
-                <div class="bloco-empate">
-                  <div class="vencedor-header">
-                    <span class="trofeu">&#9432;</span>
-
-                    <div>
-                      <h4>Comparação inconclusiva</h4>
-                    </div>
-                  </div>
-
-                  <p class="motivos">
-                    Não foi possível determinar uma recomendação com as
-                    informações disponíveis.
-                  </p>
-                </div>
-              }
-
               @if (
                 item.resultadoFacilito.observacoes &&
                 item.resultadoFacilito.observacoes.length > 0
               ) {
                 <div class="observacoes-salvas">
-                  <strong>Observações:</strong>
+                  <strong id="obs"> <img src="/img/projeto/warning.svg" alt="alerta">Observações:</strong>
 
                   <ul>
                     @for (
@@ -148,7 +135,7 @@
               @if (item.empatados && item.empatados.length > 1) {
                 <div class="bloco-empate">
                   <div class="vencedor-header">
-                    <span class="trofeu">🤝</span>
+                    <span class="trofeu"><img src="/img/projeto/empate.svg" alt="">empate</span>
 
                     <div>
                       <h4>Empate técnico!</h4>
@@ -158,7 +145,6 @@
               } @else if (item.vencedor) {
                 <div class="bloco-vencedor">
                   <div class="vencedor-header">
-                    <span class="trofeu">&#127942;</span>
 
                     <div>
                       <h4>Vencedor: {{ item.vencedor.nome }}</h4>
@@ -194,8 +180,11 @@
                 >
 
                   <img
-                    [src]="celular.imagem"
+                    [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
+                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
                     [alt]="celular.nome"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
                   >
 
                   <p class="nome-celular">
@@ -206,14 +195,36 @@
 
                     @if (celularEstaEmpatado(item, celular.nome)) {
                       <span class="badge-empate">
-                        &#129309; Empate
+                        <img src="/img/projeto/empate.svg" alt="empate"> Empate
                       </span>
                     } @else {
-                      @if (obterPosicao(item, celular.id) !== null) {
-                        <span class="badge-campeao">
-                          {{ obterPosicao(item, celular.id) }}º lugar
-                        </span>
+                      @switch (obterPosicao(item, celular.id)) {
+                        @case (1) {
+                          <span class="badge-podio ouro">
+                            <svg class="icone-podio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+                            </svg>
+                            1º lugar
+                          </span>
+                        }
+                        @case (2) {
+                          <span class="badge-podio prata">
+                            <svg class="icone-podio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M17 10.43V2H7v8.43c0 .35.18.68.49.86l4.18 2.51-.99 2.34-3.41.29 2.59 2.24L9.07 22 12 20.23 14.93 22l-.78-3.33 2.59-2.24-3.41-.29-.99-2.34 4.18-2.51c.3-.18.48-.5.48-.86zm-6 1.8L9 11.03V4h2v8.23zm4-1.2-2 1.2V4h2v7.03z"/>
+                            </svg>
+                            2º lugar
+                          </span>
+                        }
+                        @case (3) {
+                          <span class="badge-podio bronze">
+                            <svg class="icone-podio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M17 10.43V2H7v8.43c0 .35.18.68.49.86l4.18 2.51-.99 2.34-3.41.29 2.59 2.24L9.07 22 12 20.23 14.93 22l-.78-3.33 2.59-2.24-3.41-.29-.99-2.34 4.18-2.51c.3-.18.48-.5.48-.86zm-6 1.8L9 11.03V4h2v8.23zm4-1.2-2 1.2V4h2v7.03z"/>
+                            </svg>
+                            3º lugar
+                          </span>
+                        }
                       }
+                      
                     }
 
                     @if (obterJustificativa(item, celular.id)) {
@@ -230,11 +241,11 @@
                       celularEstaEmpatado(item, celular.nome)
                     ) {
                       <span class="badge-empate">
-                        &#129309; Empate técnico
+                        <img src="/img/projeto/empate.svg" alt="empate"> Empate técnico
                       </span>
                     } @else if (item.vencedor?.nome === celular.nome) {
                       <span class="badge-campeao">
-                        &#127942; Vencedor
+                        <img src="/img/projeto/lugar-1.svg" alt="vencedor"> Vencedor
                       </span>
                     }
 

@@ -18,8 +18,6 @@
 
       <div id="div1">
 
-        <h2>TF</h2>
-
         <div id="div1-1">
           <h2>TechFácil</h2>
           <p>Celular certo, sem complicação</p>
@@ -41,9 +39,9 @@
       </div>
 
       <div id="div2">
-        <span>&#x1F6E1;&#xFE0E; Seguro</span>
-        <span>&#x1F465;&#xFE0E; Feito para famílias</span>
-        <span>&#x1F3EA;&#xFE0E; Use nas lojas</span>
+        <span> <img src="/img/projeto/escudo.svg" alt="escudo">Seguro</span>
+        <span><img src="/img/projeto/familia.svg" alt="familia"> Feito para famílias</span>
+        <span><img src="/img/projeto/loja.svg" alt="loja">Use nas lojas</span>
       </div>
 
       <footer id="footer-texto">Mais de 12 mil famílias já economizaram com o TechFácil!</footer>
@@ -64,30 +62,75 @@
       <p>Acesse para salvar suas comparações</p>
     </div>
 
-    <form autocomplete="off" (ngSubmit)="fazerLogin()">
+    <form autocomplete="off" novalidate (ngSubmit)="fazerLogin()">
 
       <div>
         <label for="email">E-mail</label>
         <div class="inputes">
-          <span>&#x2709;&#xFE0E;</span>
-          <input type="email" id="email"
-          placeholder="Digite o seu e-mail" name="email"
-          autocomplete="email" [(ngModel)]="email" required>
+          <img src="/img/projeto/email.svg" alt="email">
+          <input
+            type="email"
+            id="email"
+            placeholder="Digite o seu e-mail"
+            name="email"
+            autocomplete="email"
+            [(ngModel)]="email"
+            (ngModelChange)="erroEmail = ''"
+            required>
         </div>
+        @if (erroEmail) {
+          <span class="erro-campo">{{ erroEmail }}</span>
+        }
       </div>
 
       <div>
         <label for="senha">Senha</label>
         <div class="inputes">
-          <span>&#x1F512;&#xFE0E;</span>
-          <input   type="password"
-          id="senha"
-          name="senha"
-          autocomplete="current-password"
-          placeholder="Digite a sua senha" maxlength="8"
-          [(ngModel)]="senha" required>
+          <img src="/img/projeto/cadeado.svg" alt="senha">
+          <input
+            [type]="mostrarSenha ? 'text' : 'password'"
+            id="senha"
+            name="senha"
+            autocomplete="current-password"
+            placeholder="Digite a sua senha"
+            minlength="6"
+            maxlength="10"
+            [(ngModel)]="senha"
+            (ngModelChange)="erroSenha = ''"
+            required>
+
+          <button
+            type="button"
+            class="btn-olho"
+            (click)="mostrarSenha = !mostrarSenha"
+            [attr.aria-label]="mostrarSenha ? 'Ocultar senha' : 'Ver senha'">
+            @if (mostrarSenha) {
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            }
+          </button>
         </div>
+
+        @if (erroSenha) {
+            <span class="erro-campo">{{ erroSenha }}</span>
+        }
+
       </div>
+
+      @if (mensagem) {
+        <div class="feedback" [class.sucesso]="tipoMensagem === 'sucesso'" [class.erro]="tipoMensagem === 'erro'" role="alert">
+          {{ mensagem }}
+        </div>
+      }
 
       <div id="botoes">
         <button type="submit"> Entrar &rarr;</button>
@@ -97,17 +140,17 @@
         </div>
 
         <button id="anonimo" type="button" (click)="entrarComoAnonimo()">
-          &#x1F464;&#xFE0E; Entrar como Anônimo
+          Entrar como Anônimo
         </button>
         
-        <p>Novo por aqui? <a routerLink="/cadastrar">Crie um conta agora!</a></p>
+        <p>Novo por aqui? <a routerLink="/cadastrar">Crie uma conta agora!</a></p>
       
       </div>
 
     </form>
 
     <div class="info-box_desktop-only">
-      <span class="info-icon">⚠️</span>
+      <span class="info-icon"><img src="/img/projeto/warning.svg" alt="alerta"></span>
       <p><strong>Modo anônimo:</strong> compare à vontade na loja sem criar conta. Nada é salvo.</p>
     </div>
 

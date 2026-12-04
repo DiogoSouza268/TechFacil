@@ -47,7 +47,7 @@ a.active {
 }
 
 a.active .icon-wrapper {
-  background-color: #e6f7f0;
+  background-color: var(--verde-suave);
 }
 
 @media (min-width: 900px) {

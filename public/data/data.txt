@@ -1,0 +1,175 @@
+--Para adicionar um celular va em "sql editor" no supabase e cole o codigo apenas mudando as suas informações.
+
+INSERT INTO celulares (nome, imagem, detalhes_tecnicos, versoes)
+SELECT
+  item->>'nome',
+  item->>'imagem',
+  COALESCE(item->'detalhesTecnicos', '{}'::jsonb),
+  COALESCE(item->'versoes', '[]'::jsonb)
+FROM jsonb_array_elements(
+  $json$
+  [
+    {
+      "nome": "Samsung Galaxy S26 FE",
+      "imagem": "https://fdn2.gsmarena.com/vv/bigpic/samsung-samsung-galaxy-s26-fe.jpg",
+      "detalhesTecnicos": {
+        "faixaPreco": "R$ 6.298 a R$ 15.499",
+        "tela": [
+          { "rotulo": "Tamanho", "valor": "6,7 polegadas" },
+          { "rotulo": "Tipo e fluidez", "valor": "Dynamic AMOLED 2X | 120 Hz" },
+          { "rotulo": "Resolução e brilho", "valor": "1080 x 2340 pixels | Até 1900 nits" },
+          { "rotulo": "Proteção e recursos", "valor": "HDR10+ | Gorilla Glass Victus Plus" }
+        ],
+        "camera": [
+          { "rotulo": "Wide", "valor": "50 MP | f/1.8 | 1/1.56 | dual pixel PDAF | OIS" },
+          { "rotulo": "Telephoto", "valor": "8 MP | f/2.4 | 1/4.4 | PDAF | OIS |3x optical zoom" },
+          { "rotulo": "Ultrawide", "valor": "12 MP | f/2.2 |  1/3.2" },
+          { "rotulo": "Aspectos", "valor": "LED flash | HDR | panorama | Best Face" },
+          { "rotulo": "Selfie", "valor": "12 MP | f/2.2 | 1/3.2" },
+          { "rotulo": "Gravação de vídeo", "valor": "8K UHD 30fps | 4K 60fps" }
+        ], 
+        "bateria": [
+          { "rotulo": "Tipo", "valor": "LiPo" },
+          { "rotulo": "Capacidade", "valor": "4900 mAh" },
+          { "rotulo": "Carregamento com fio", "valor": "45W" },
+          { "rotulo": "Carregamento sem fio", "valor": "15W" }
+        ],
+        "processador": [
+          { "rotulo": "Chipset", "valor": "Exynos 2500 (3 nm)" },
+          { "rotulo": "CPU", "valor": "1x 3.3 GHz Cortex-X5 + 2x 2.74 GHz Cortex-A725 + 5x 2.36 GHz Cortex-A720 + 2x 1.8 GHz Cortex-A520" },
+          { "rotulo": "GPU", "valor": "Xclipse 950" }
+        ],
+        "recursosExtras": [
+          { "rotulo": "Sistema e atualizações", "valor": "Android 17 (One UI 9) | Até 7 anos de atualizações" },
+          { "rotulo": "Ano De Lançamento", "valor": "Fevereiro, 2026" },
+          { "rotulo": "Conectividade", "valor": "5G | Wi-Fi 7 | Bluetooth 5.4 | NFC | Dual SIM e eSIM" },
+          { "rotulo": "Resistência e corpo", "valor": "IP68 (água e poeira) | Titânio e Gorilla Glass Armor 2" },
+          { "rotulo": "Áudio e entradas", "valor": "Som estéreo | USB-C 3.2 | Sem entrada P2 | Sem microSD" },
+          { "rotulo": "Segurança", "valor": "Leitor de digitais ultrassônico na tela" },
+          { "rotulo": "Diferenciais", "valor": "S Pen integrada | Samsung DeX | UFS 4.0" }
+        ]
+      },
+      "versoes": [
+        { "armazenamento": "128GB", "ram": "8GB" },
+        { "armazenamento": "256GB", "ram": "8GB" }
+      ]
+      
+    }
+  ]
+  $json$::jsonb
+) AS item;
+
+
+´´´´´´
+
+Se eu quiser adicionar outra especificação ao facilito eu faço assim:
+
+Passo 1: Adicionar o campo nos dados do celular (Back-end / catálogo)
+No lugar onde os celulares ficam cadastrados (banco de dados ou JSON retornado pela rota de celulares), adicione conectividade5g dentro de specs:
+
+JSON
+{
+  "nome": "Galaxy S24",
+  "specs": {
+    "ram": "8 GB",
+    "armazenamento": "256 GB",
+    "bateria": "4000 mAh",
+    "processador": "Exynos 2400",
+    "gpu": "Xclipse 940",
+    "tela": "6.2 AMOLED",
+    "camera": "50 MP",
+    "conectividade5g": "Sim"
+  }
+}
+Nos aparelhos que não tiverem 5G, coloque "Não".
+
+Passo 2: Liberar o nome conectividade5g no facilito.service.ts
+O TypeScript bloqueia qualquer spec que não esteja declarada nesse arquivo. Abra facilito.service.ts, encontre EspecificacaoFacilito e adicione | 'conectividade5g':
+
+TypeScript
+export type EspecificacaoFacilito =
+  | 'ram'
+  | 'armazenamento'
+  | 'gpu'
+  | 'tela'
+  | 'bateria'
+  | 'processador'
+  | 'camera'
+  | 'conectividade5g';
+  
+Passo 3: Incluir conectividade5g em 3 lugares do home.ts
+Na interface Specs (avisa ao componente que todo celular tem esse campo):
+
+TypeScript
+export interface Specs {
+  armazenamento: string;
+  ram: string;
+  bateria: string;
+  processador: string;
+  gpu: string;
+  tela: string;
+  camera: string;
+  conectividade5g: string;
+  imagem?: string;
+}
+No método prepararCelular (copia o valor que veio do back-end; se algum celular ainda não tiver esse dado, preenche com 'Não informado' para não quebrar):
+
+TypeScript
+specs: {
+  armazenamento: celular.specs?.armazenamento ?? '',
+  ram: celular.specs?.ram ?? '',
+  bateria: celular.specs?.bateria ?? '',
+  processador: celular.specs?.processador ?? '',
+  gpu: celular.specs?.gpu ?? '',
+  tela: celular.specs?.tela ?? '',
+  camera: celular.specs?.camera ?? '',
+  conectividade5g: celular.specs?.conectividade5g ?? 'Não informado',
+  imagem: celular.specs?.imagem
+}
+Na lista campos (usada em prepararCelular, atualizarSpec e montarEspecificacoesFacilito). O montarEspecificacoesFacilito percorre exatamente essa lista para montar o que será enviado ao Facilito.AI. Adicione 'conectividade5g' no final dela:
+
+TypeScript
+const campos: CampoEspecificacao[] = [
+  'ram',
+  'armazenamento',
+  'gpu',
+  'tela',
+  'bateria',
+  'processador',
+  'camera',
+  'conectividade5g'
+];
+Passo 4: Exibir (ou permitir escolher) no home.html
+Se você só quer mostrar o valor que veio do cadastro, adicione mais uma linha no card do celular, seguindo o visual das outras specs:
+
+HTML
+<p><strong>5G:</strong> {{ celular.specs.conectividade5g }}</p>
+Se você quer que o usuário escolha "Sim" ou "Não" na tela antes de enviar ao Facilito, use um campo de seleção chamando o seu atualizarSpec (ajuste os parâmetros conforme a assinatura que você usa hoje no home.html para editar RAM/bateria):
+
+HTML
+<label>
+  Conectividade 5G:
+  <select
+    [value]="celular.specs.conectividade5g"
+    (change)="atualizarSpec(celular, 'conectividade5g', $any($event.target).value)">
+    <option value="Sim">Sim</option>
+    <option value="Não">Não</option>
+  </select>
+</label>
+Passo 5: Conferir o Back-end do Facilito.AI
+Com os 4 passos acima, o Angular passa a enviar um JSON parecido com este quando o usuário pedir a análise:
+
+JSON
+{
+  "celulares": [
+    {
+      "nome": "Galaxy S24",
+      "especificacoes": {
+        "ram": "8 GB",
+        "conectividade5g": "Sim"
+      }
+    }
+  ]
+}
+
+recurso esta na mesma linha de tela e compania

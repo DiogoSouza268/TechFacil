@@ -12,7 +12,6 @@ import { Auth } from '../../services/auth';
   styleUrl: './cadastrar.css'
 })
 export class Cadastrar {
-
   private router = inject(Router);
   private location = inject(Location);
   private authService = inject(Auth);
@@ -22,38 +21,129 @@ export class Cadastrar {
   senha: string = '';
   confirmarSenha: string = '';
   aceitouTermos: boolean = false;
+  mostrarSenha: boolean = false;
+  mostrarConfirmarSenha: boolean = false;
+  erroEmail: string = '';
+  erroSenha: string = '';
+  erroConfirmarSenha: string = '';
+  mensagem: string = '';
+  tipoMensagem: 'sucesso' | 'erro' | '' = '';
+  cadastrando: boolean = false;
+  private timerMensagem: ReturnType<typeof setTimeout> | null = null;
 
   voltar(): void {
     this.location.back();
   }
 
-  cadastrar(): void {
-    if (!this.nome.trim() || !this.email.trim() || !this.senha.trim() || !this.confirmarSenha.trim()) {
-      alert('Por favor, preencha todos os campos!');
+  emailValido(email: string): boolean {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email.trim());
+  }
+
+  private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
+    this.mensagem = texto;
+    this.tipoMensagem = tipo;
+
+    if (this.timerMensagem) {
+      clearTimeout(this.timerMensagem);
+    }
+
+    this.timerMensagem = setTimeout(() => {
+      this.mensagem = '';
+      this.tipoMensagem = '';
+    }, 4000);
+  }
+
+  async cadastrar(): Promise<void> {
+    if (this.cadastrando) return;
+
+    this.erroEmail = '';
+    this.erroSenha = '';
+    this.erroConfirmarSenha = '';
+    this.mensagem = '';
+    this.tipoMensagem = '';
+
+    if (
+      !this.nome.trim() ||
+      !this.email.trim() ||
+      !this.senha.trim() ||
+      !this.confirmarSenha.trim()
+    ) {
+      this.exibirMensagem('Por favor, preencha todos os campos.', 'erro');
+      return;
+    }
+
+    if (!this.emailValido(this.email)) {
+      this.erroEmail = 'Digite um e-mail válido.';
+      return;
+    }
+
+    if (this.senha.length < 6 || this.senha.length > 10) {
+      this.erroSenha = 'A senha deve ter entre 6 e 10 caracteres.';
       return;
     }
 
     if (this.senha !== this.confirmarSenha) {
-      alert('As senhas não coincidem!');
+      this.erroConfirmarSenha = 'As senhas não coincidem.';
       return;
     }
 
     if (!this.aceitouTermos) {
-      alert('Você precisa aceitar os Termos e Condições para criar sua conta.');
+      this.exibirMensagem(
+        'Você precisa aceitar os Termos e Condições para criar sua conta.',
+        'erro'
+      );
       return;
     }
 
-    const cadastradoComSucesso = this.authService.cadastrar({
-      nome: this.nome,
-      email: this.email,
-      senha: this.senha
-    });
+    this.cadastrando = true;
+    let redirecionando = false;
 
-    if (cadastradoComSucesso) {
-      alert('Conta criada com sucesso! Seja bem-vindo(a).');
-      this.router.navigate(['/home']);
-    } else {
-      alert('Este e-mail já está cadastrado!');
+    try {
+      const resultado = await this.authService.cadastrar({
+        nome: this.nome.trim(),
+        email: this.email.trim(),
+        senha: this.senha
+      });
+
+      if (!resultado.sucesso) {
+        this.exibirMensagem(
+          resultado.erro || 'Não foi possível criar a conta.',
+          'erro'
+        );
+        return;
+      }
+
+      redirecionando = true;
+
+      if (resultado.precisaConfirmarEmail) {
+        this.exibirMensagem(
+          'Conta criada! Confirme seu e-mail antes de fazer login.',
+          'sucesso'
+        );
+        setTimeout(() => {
+          this.router.navigate(['/login']);
+        }, 2500);
+        return;
+      }
+
+      this.exibirMensagem(
+        'Conta criada com sucesso! Seja bem-vindo(a).',
+        'sucesso'
+      );
+      setTimeout(() => {
+        this.router.navigate(['/home']);
+      }, 1000);
+    } catch (erro) {
+      console.error('Erro inesperado ao cadastrar:', erro);
+      this.exibirMensagem(
+        'Erro de conexão ao criar a conta. Tente novamente.',
+        'erro'
+      );
+    } finally {
+      if (!redirecionando) {
+        this.cadastrando = false;
+      }
     }
   }
 }

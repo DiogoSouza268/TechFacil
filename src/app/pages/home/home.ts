@@ -1,29 +1,22 @@
-
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
-import {
-  CarouselSlide,
-  Carrosel
-} from '../../componentes/carrosel/carrosel';
+import { CarouselSlide, Carrosel } from '../../componentes/carrosel/carrosel';
 import { CommonModule } from '@angular/common';
-import { AlterarInfoComponent } from '../../componentes/alterar-info/alterar-info';
-import { AvisoLogin } from '../../componentes/aviso-login/aviso-login';
 import { Auth } from '../../services/auth';
-import {
-  CelularesApiService,
-  DispositivoApi,
-  DispositivoDetalhado
-} from '../../services/celulares-api.service';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import {
   FacilitoService,
   type PedidoFacilito,
   type ResultadoFacilito,
   type EspecificacaoFacilito,
   type OrigemEspecificacaoFacilito,
-  type DadoEspecificacaoFacilito
+  type DadoEspecificacaoFacilito,
 } from '../../services/facilito.service';
+import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
+import { ComparacoesService } from '../../services/comparacoes.service';
 
 export interface Specs {
   armazenamento: string;
@@ -31,9 +24,25 @@ export interface Specs {
   bateria: string;
   processador: string;
   gpu: string;
-  qualidadeImagem: string;
+  tela: string;
   camera: string;
   imagem?: string;
+  faixaPreco: string;
+  recursosExtras: string;
+}
+
+export interface DetalheTecnico {
+  rotulo: string;
+  valor: string;
+}
+
+export interface DetalhesTecnicos {
+  tela?: DetalheTecnico[];
+  camera?: DetalheTecnico[];
+  processador?: DetalheTecnico[];
+  bateria?: DetalheTecnico[];
+  recursosExtras?: DetalheTecnico[];
+  faixaPreco?: string;
 }
 
 interface LinkLojaPesquisa {
@@ -41,26 +50,37 @@ interface LinkLojaPesquisa {
   url: string;
 }
 
+interface SpecDetalhe {
+  nome: string;
+  explicacao: string;
+}
+
+interface TermoDicionario {
+  titulo: string;
+  resumo: string;
+  specs: SpecDetalhe[];
+}
+
+export interface VersaoCelular {
+  armazenamento: string;
+  ram: string;
+}
+
 export interface Celular {
   id: number;
   nome: string;
+  versoes?: VersaoCelular[];
   precoLoja?: number | null;
-  origem?: 'local' | 'api';
   imagem: string;
   specs: Specs;
-  qualidadeImagemParcial?: boolean;
-  qualidadeImagemSemDados?: boolean;
-  processadorParcial?: boolean;
-  processadorSemDados?: boolean;
-  gpuParcial?: boolean;
-  gpuSemDados?: boolean;
-  cameraParcial?: boolean;
-  cameraSemDados?: boolean;
-  informacoesIncompletas?: string[];
-  origemEspecificacoes?: Record<
-    CampoEspecificacao,
-    OrigemEspecificacaoFacilito
-  >;
+  detalhesTecnicos?: DetalhesTecnicos;
+  origemEspecificacoes?: Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
+}
+
+export interface SugestaoCelular {
+  id: number;
+  nome: string;
+  imagem?: string;
 }
 
 type CampoEspecificacao = EspecificacaoFacilito;
@@ -68,40 +88,48 @@ type CampoEspecificacao = EspecificacaoFacilito;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [
-    Menu,
-    Carrosel,
-    CommonModule,
-    AlterarInfoComponent,
-    FormsModule,
-    AvisoLogin
-  ],
+  imports: [RouterLink, Menu, Carrosel, CommonModule, FormsModule, FacilitoMascote],
   templateUrl: './home.html',
-  styleUrl: './home.css'
+  styleUrl: './home.css',
 })
 export class Home implements OnInit, OnDestroy {
   authService = inject(Auth);
-
-  private celularesApi = inject(CelularesApiService);
   private facilitoService = inject(FacilitoService);
 
-  // Controle da interface.
   exibirAvisoModal = false;
 
-  listaCelulares: Celular[] = [];
   listaComparacao: Celular[] = [];
+
+  private comparacoesService = inject(ComparacoesService);
+  salvandoComparacao = false;
 
   termoBusca = '';
   celularSelecionado: Celular | null = null;
+  mensagemBusca = '';
+  tipoAvisoBusca: 'info' | 'erro' = 'info';
+  private timerBusca: ReturnType<typeof setTimeout> | null = null;
 
-  // Resultado do Facilito.AI.
+  mensagemSalvar = '';
+  tipoMensagemSalvar: 'sucesso' | 'erro' | '' = '';
+  private timerSalvar: ReturnType<typeof setTimeout> | null = null;
+
+  sugestoesBusca: SugestaoCelular[] = [];
+  carregandoSugestoes = false;
+  carregandoDetalhes = false;
+
+  private timerDebounceBusca: ReturnType<typeof setTimeout> | null = null;
+  private abortBusca: AbortController | null = null;
+  private abortDetalhes: AbortController | null = null;
+
   resultadoFacilito: ResultadoFacilito | null = null;
 
   facilitoCarregando = false;
+  facilitoFalando = false;
   erroFacilito = '';
   mensagemFacilitoAtual = '';
 
-  private intervaloMensagensFacilito: ReturnType<typeof setInterval> | null = null;
+  private intervaloDigitacao: ReturnType<typeof setInterval> | null = null;
+  private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
   private readonly mensagensFacilito: string[] = [
@@ -110,118 +138,282 @@ export class Home implements OnInit, OnDestroy {
     'Vamos analisar cada detalhe juntos!',
     'Estou comparando os aparelhos com atenção!',
     'Cada detalhe conta para fazer uma boa escolha!',
-    'Já estou organizando as informações para você!'
+    'Já estou organizando as informações para você!',
   ];
 
-  // Impede que uma resposta antiga substitua uma comparação atualizada.
   private versaoComparacao = 0;
 
-  // Guarda a última combinação de celulares que recebeu uma resposta válida.
-  // Alterações nas especificações não liberam uma nova análise.
   private assinaturaUltimaComparacao: string | null = null;
+  private assinaturaUltimaSalva: string | null = null;
 
-  // Controle da busca externa.
-  resultadosApi: DispositivoApi[] = [];
-
-  buscandoApi = false;
-  buscandoDetalhesApi = false;
-
-  erroBuscaApi = '';
-  tempoEsperaApi = 0;
-  mensagemBuscaApi = '';
-  buscaApiRealizada = false;
-
-  /*
-   * Compatibilidade temporária com o home.html anterior.
-   * A comparação não utiliza filtros nem preço.
-   * Remova estes elementos quando atualizar o HTML.
-   */
-  filtros: {
-    key: string;
-    label: string;
-    icone: string;
-  }[] = [];
-
-  filtrosSelecionados: string[] = [];
-
-  // Dicionário de termos.
-  dicionarioTermos: Record<
-    string,
-    { titulo: string; explicacao: string }
-  > = {
+  dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
-      explicacao:
-        'É a memória de trabalho. Quanto maior a RAM (4GB, 8GB, 12GB), mais aplicativos você consegue abrir ao mesmo tempo sem o celular travar ou fechar sozinho.'
+      resumo: 'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar.',
+      specs: [
+        {
+          nome: 'Capacidade (GB)',
+          explicacao:
+            'Quanto maior (6 GB, 8 GB, 12 GB), mais apps ficam abertos ao mesmo tempo sem recarregar.',
+        },
+        {
+          nome: 'Tipo (LPDDR4X / LPDDR5)',
+          explicacao: 'Gerações mais novas são mais rápidas e consomem menos bateria.',
+        },
+      ],
     },
-
     armazenamento: {
       titulo: 'Armazenamento',
-      explicacao:
-        'Pense como uma grande gaveta: quanto maior (128GB, 256GB), mais fotos, vídeos e aplicativos cabem sem precisar apagar nada.'
+      resumo: 'Espaço interno onde ficam salvos o sistema, aplicativos, fotos e vídeos.',
+      specs: [
+        {
+          nome: 'Capacidade (GB / TB)',
+          explicacao:
+            'Define quanto conteúdo cabe no aparelho (128 GB atende o básico; 256 GB ou mais dá folga).',
+        },
+        {
+          nome: 'Tecnologia (UFS)',
+          explicacao:
+            'Mede a velocidade de leitura e gravação. Versões maiores (UFS 3.1, 4.0) abrem apps e salvam arquivos mais rápido.',
+        },
+      ],
     },
-
+    processador: {
+      titulo: 'Processador (CPU)',
+      resumo:
+        'É o cérebro do celular, responsável pela velocidade geral e pela economia de energia.',
+      specs: [
+        {
+          nome: 'Modelo (Chipset)',
+          explicacao:
+            'Linhas como Snapdragon, Dimensity e Apple A indicam o nível de desempenho e recursos extras do aparelho.',
+        },
+        {
+          nome: 'Velocidade (GHz)',
+          explicacao:
+            'Indica o ritmo de trabalho dos núcleos. Números maiores ajudam em tarefas pesadas, mas a geração do chip conta mais.',
+        },
+        {
+          nome: 'Núcleos (Cores)',
+          explicacao:
+            'Dividem as tarefas simultâneas, equilibrando potência quando você exige muito e economia no uso leve.',
+        },
+      ],
+    },
     gpu: {
       titulo: 'Placa de Vídeo (GPU)',
-      explicacao:
-        'É responsável pelos gráficos dos jogos e pelas animações. Uma boa GPU ajuda a executar jogos e aplicativos com gráficos exigentes.'
+      resumo: 'Parte do chip dedicada aos gráficos, animações do sistema e jogos.',
+      specs: [
+        {
+          nome: 'Desempenho gráfico',
+          explicacao:
+            'Determina se jogos pesados rodam com boa qualidade visual e sem quedas bruscas de quadros (FPS).',
+        },
+        {
+          nome: 'Edição e vídeo',
+          explicacao:
+            'Acelera a renderização de vídeos, filtros e efeitos visuais em aplicativos de edição.',
+        },
+      ],
     },
-
-    qualidadeImagem: {
-      titulo: 'Qualidade de Imagem',
-      explicacao:
-        'Está relacionada à nitidez, ao brilho, às cores e à definição da tela do celular.'
+    tela: {
+      titulo: 'Tela',
+      resumo: 'Define a nitidez, as cores e a fluidez de tudo o que aparece no aparelho.',
+      specs: [
+        {
+          nome: 'Painel (AMOLED / IPS)',
+          explicacao:
+            'AMOLED entrega preto real e cores mais vivas; IPS costuma ser mais econômico e fiel em tons claros.',
+        },
+        {
+          nome: 'Taxa de atualização (Hz)',
+          explicacao:
+            'Quantas vezes a imagem atualiza por segundo. 90 Hz ou 120 Hz deixam a rolagem bem mais suave que 60 Hz.',
+        },
+        {
+          nome: 'Brilho (nits)',
+          explicacao:
+            'Quanto maior o valor em nits, mais fácil enxergar a tela sob luz forte do sol.',
+        },
+        {
+          nome: 'Resolução (HD+ / FHD+)',
+          explicacao:
+            'Indica a quantidade de pixels. Quanto maior, mais nítidos ficam textos e detalhes.',
+        },
+        {
+          nome: 'Proteção (Gorilla Glass)',
+          explicacao:
+            'Camada de vidro reforçado que reduz o risco de riscos e trincas em quedas leves.',
+        },
+      ],
     },
-
     bateria: {
       titulo: 'Bateria',
-      explicacao:
-        'A capacidade é medida em mAh. Esse número permite comparar a quantidade de carga que a bateria armazena, mas não garante sozinho quanto tempo o celular ficará ligado.'
+      resumo: 'Mostra a autonomia longe da tomada e a velocidade de recarga.',
+      specs: [
+        {
+          nome: 'Capacidade (mAh)',
+          explicacao:
+            'Reserva total de energia. Aparelhos a partir de 5.000 mAh costumam aguentar um dia inteiro com tranquilidade.',
+        },
+        {
+          nome: 'Carregamento (W)',
+          explicacao:
+            'Potência em watts. Quanto maior (33 W, 67 W, 120 W), menos tempo o celular leva para chegar a 100%.',
+        },
+      ],
     },
-
-    processador: {
-      titulo: 'Processador',
-      explicacao:
-        'É responsável por executar as tarefas do celular, desde abrir aplicativos até realizar atividades mais exigentes.'
-    },
-
     camera: {
-      titulo: 'Qualidade das Câmeras',
-      explicacao:
-        'A qualidade das fotos e dos vídeos depende de diversos fatores, não apenas da quantidade de megapixels.'
-    }
+      titulo: 'Câmeras',
+      resumo: 'Conjunto de lentes responsável pela qualidade das fotos e vídeos.',
+      specs: [
+        {
+          nome: 'Megapixels (MP)',
+          explicacao:
+            'Define o tamanho e o nível de detalhe da imagem, mas sozinho não garante uma foto boa.',
+        },
+        {
+          nome: 'Estabilização Óptica (OIS)',
+          explicacao:
+            'Compensa tremores da mão, gerando vídeos mais estáveis e fotos noturnas menos borradas.',
+        },
+        {
+          nome: 'Abertura (f/)',
+          explicacao:
+            'Quanto menor o número (ex.: f/1.8 entra mais luz que f/2.2), melhor o resultado em ambientes escuros.',
+        },
+        {
+          nome: 'Lentes extras',
+          explicacao:
+            'Ultrawide amplia o campo de visão; Telefoto aproxima objetos distantes sem perder tanta qualidade.',
+        },
+      ],
+    },
+    recursosExtras: {
+      titulo: 'Recursos Extras',
+      resumo:
+        'Funcionalidades adicionais que melhoram a praticidade, conectividade e durabilidade no dia a dia.',
+      specs: [
+        {
+          nome: 'Conectividade (5G / NFC)',
+          explicacao:
+            '5G oferece internet móvel mais rápida; NFC permite pagamentos por aproximação.',
+        },
+        {
+          nome: 'Proteção (IP67 / IP68)',
+          explicacao: 'Indica o nível de resistência contra poeira e contato com água.',
+        },
+        {
+          nome: 'Áudio e sensores',
+          explicacao:
+            'Inclui itens como som estéreo, leitor de digitais na tela e entrada para fone ou cartão microSD.',
+        },
+      ],
+    },
   };
 
-  termoExibido: {
-    titulo: string;
-    explicacao: string;
-  } | null = null;
+  termoExibido: TermoDicionario | null = null;
 
-  // Carrossel da página.
   homeCarosel: CarouselSlide[] = [
     {
       image: '/img/projeto/celulares.jpg',
-      title: 'Aprenda a escolher qual o melhor aparelho'
+      title: 'Aprenda a escolher qual o melhor aparelho',
     },
     {
       image: '/img/projeto/familia-unida.jpg',
-      title: 'O celular perfeito para todos os membros da família'
+      title: 'O celular perfeito para todos os membros da família',
     },
     {
       image: '/img/projeto/hardware_smartphone.jpg',
-      title: 'Venha aprender sobre as peças de um celular'
-    }
+      title: 'Venha aprender sobre as peças de um celular',
+    },
   ];
 
-  // --------------------------------------------------
-  // VALIDAÇÕES DA COMPARAÇÃO
-  // --------------------------------------------------
+  opcoesArmazenamento(celular: Celular): string[] {
+    return [...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento))];
+  }
+
+  opcoesRam(celular: Celular): string[] {
+    return [...new Set((celular.versoes ?? []).map((versao) => versao.ram))];
+  }
+
+  private aplicarVersaoCelular(celular: Celular, versao: VersaoCelular): void {
+    if (celular.specs.armazenamento !== versao.armazenamento) {
+      this.atualizarSpec(celular, 'armazenamento', versao.armazenamento);
+    }
+
+    if (celular.specs.ram !== versao.ram) {
+      this.atualizarSpec(celular, 'ram', versao.ram);
+    }
+  }
+
+  selecionarArmazenamento(celular: Celular, armazenamento: string): void {
+    const versoes = celular.versoes ?? [];
+
+    const versao =
+      versoes.find(
+        (item) => item.armazenamento === armazenamento && item.ram === celular.specs.ram,
+      ) ?? versoes.find((item) => item.armazenamento === armazenamento);
+
+    if (!versao) return;
+
+    this.aplicarVersaoCelular(celular, versao);
+  }
+
+  selecionarRam(celular: Celular, ram: string): void {
+    const versoes = celular.versoes ?? [];
+
+    const versao =
+      versoes.find(
+        (item) => item.ram === ram && item.armazenamento === celular.specs.armazenamento,
+      ) ?? versoes.find((item) => item.ram === ram);
+
+    if (!versao) return;
+
+    this.aplicarVersaoCelular(celular, versao);
+  }
+
+  private incluirVersaoInicial(celular: Celular): VersaoCelular[] {
+    const versoes = (celular.versoes ?? [])
+      .map((versao) => ({
+        armazenamento: versao?.armazenamento?.trim() ?? '',
+        ram: versao?.ram?.trim() ?? '',
+      }))
+      .filter((versao) => versao.armazenamento.length > 0 || versao.ram.length > 0);
+
+    const armazenamento = celular.specs?.armazenamento?.trim() ?? '';
+    const ram = celular.specs?.ram?.trim() ?? '';
+
+    if (!armazenamento || !ram) {
+      return versoes;
+    }
+
+    const jaExiste = versoes.some(
+      (versao) => versao.armazenamento === armazenamento && versao.ram === ram,
+    );
+
+    if (!jaExiste) {
+      versoes.unshift({ armazenamento, ram });
+    }
+
+    return versoes;
+  }
+
+  imagemPadrao = 'assets/celular-padrao.svg';
+
+  aoErrarImagem(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.dataset['fallback']) return;
+    img.dataset['fallback'] = 'true';
+    img.src = this.imagemPadrao;
+  }
+
+  get apelidoUsuario(): string | null {
+    return this.authService.getUsuario()?.nome?.trim() || null;
+  }
 
   get quantidadeCelularesValida(): boolean {
-    return (
-      this.listaComparacao.length >= 2 &&
-      this.listaComparacao.length <= 3
-    );
+    return this.listaComparacao.length >= 2 && this.listaComparacao.length <= 3;
   }
 
   get comparacaoJaAnalisada(): boolean {
@@ -231,259 +423,204 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
-  get podeSolicitarComparacaoFacilito(): boolean {
+  get comparacaoJaSalva(): boolean {
     return (
-      !this.facilitoCarregando &&
-      this.quantidadeCelularesValida &&
-      !this.comparacaoJaAnalisada
+      this.assinaturaUltimaSalva !== null &&
+      this.assinaturaUltimaSalva === this.obterAssinaturaComparacao()
     );
   }
 
-  // A ordem não importa: a comparação é identificada pelo conjunto de IDs.
+  get podeSolicitarComparacaoFacilito(): boolean {
+    return (
+      !this.facilitoCarregando && this.quantidadeCelularesValida && !this.comparacaoJaAnalisada
+    );
+  }
+
   private obterAssinaturaComparacao(): string {
     return this.listaComparacao
-      .map(celular => celular.id)
-      .sort((a, b) => a - b)
+      .map((celular) => `${celular.id}:${celular.specs.armazenamento}:${celular.specs.ram}`)
+      .sort()
       .join('|');
   }
-
-  /*
-   * Compatibilidade temporária com o HTML antigo.
-   * Não há seleção de filtros na comparação atual.
-   */
-  get quantidadeFiltrosSelecionados(): number {
-    return 0;
-  }
-
-  get possuiFiltrosSelecionados(): boolean {
-    return true;
-  }
-
-  get precosDaComparacaoValidos(): boolean {
-    return true;
-  }
-
-  get informacoesSelecionadasIncompletas(): {
-    celular: string;
-    informacoes: string[];
-  }[] {
-    return [];
-  }
-
-  // --------------------------------------------------
-  // CONTROLE DO RESULTADO
-  // --------------------------------------------------
 
   invalidarResultadoFacilito(): void {
     this.pararMensagensFacilito();
     this.versaoComparacao++;
     this.resultadoFacilito = null;
+    this.assinaturaUltimaComparacao = null;
+    this.assinaturaUltimaSalva = null;
     this.erroFacilito = '';
     this.facilitoCarregando = false;
   }
 
-  private iniciarMensagensFacilito(): void {
-    this.pararMensagensFacilito();
-
-    this.indiceMensagemFacilito = 0;
-    this.mensagemFacilitoAtual = this.mensagensFacilito[0];
-
-    this.intervaloMensagensFacilito = setInterval(() => {
-      this.indiceMensagemFacilito =
-        (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
-
-      this.mensagemFacilitoAtual =
-        this.mensagensFacilito[this.indiceMensagemFacilito];
-    }, 3000);
-  }
-
-  private pararMensagensFacilito(): void {
-    if (this.intervaloMensagensFacilito !== null) {
-      clearInterval(this.intervaloMensagensFacilito);
-      this.intervaloMensagensFacilito = null;
-    }
+  private digitarFalaFacilito(texto: string, aoTerminar?: () => void): void {
+    this.pararDigitacao();
 
     this.mensagemFacilitoAtual = '';
+    this.facilitoFalando = true;
+
+    const caracteres = Array.from(texto);
+    let indice = 0;
+
+    this.intervaloDigitacao = setInterval(() => {
+      if (indice < caracteres.length) {
+        this.mensagemFacilitoAtual += caracteres[indice];
+        indice++;
+      } else {
+        this.pararDigitacao();
+        aoTerminar?.();
+      }
+    }, 35);
+  }
+
+  private iniciarMensagensFacilito(): void {
+    this.pararMensagensFacilito();
+    this.indiceMensagemFacilito = 0;
+    this.reproduzirProximaMensagemCarregamento();
+  }
+
+  private reproduzirProximaMensagemCarregamento(): void {
+    if (!this.facilitoCarregando) {
+      return;
+    }
+
+    const frase = this.mensagensFacilito[this.indiceMensagemFacilito];
+
+    this.digitarFalaFacilito(frase, () => {
+      if (!this.facilitoCarregando) {
+        return;
+      }
+
+      this.timeoutProximaFala = setTimeout(() => {
+        this.indiceMensagemFacilito =
+          (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
+        this.reproduzirProximaMensagemCarregamento();
+      }, 2200);
+    });
+  }
+
+  private pararDigitacao(): void {
+    if (this.intervaloDigitacao !== null) {
+      clearInterval(this.intervaloDigitacao);
+      this.intervaloDigitacao = null;
+    }
+    this.facilitoFalando = false;
+  }
+
+  private pararRotacaoMensagens(): void {
+    if (this.timeoutProximaFala !== null) {
+      clearTimeout(this.timeoutProximaFala);
+      this.timeoutProximaFala = null;
+    }
+  }
+
+  private pararMensagensFacilito(limparTexto = true): void {
+    this.pararDigitacao();
+    this.pararRotacaoMensagens();
+
+    if (limparTexto) {
+      this.mensagemFacilitoAtual = '';
+    }
+
     this.indiceMensagemFacilito = 0;
   }
 
   ngOnDestroy(): void {
     this.versaoComparacao++;
-    this.pararMensagensFacilito();
+    this.pararMensagensFacilito(false);
+    if (this.timerBusca) clearTimeout(this.timerBusca);
+    if (this.timerSalvar) clearTimeout(this.timerSalvar);
+    if (this.timerDebounceBusca) clearTimeout(this.timerDebounceBusca);
+    this.abortBusca?.abort();
+    this.abortDetalhes?.abort();
+
+    this.facilitoService.salvarEstado<Celular>({
+      listaComparacao: this.listaComparacao,
+      resultadoFacilito: this.resultadoFacilito,
+      assinaturaUltimaComparacao: this.assinaturaUltimaComparacao,
+      mensagemFacilitoAtual:
+        this.resultadoFacilito?.status === 'concluida' ? 'Já fiz minha análise, aproveite!' : '',
+    });
   }
 
   ngOnInit(): void {
-    this.carregarCelulares();
-  }
-
-  // --------------------------------------------------
-  // CARREGAMENTO DO CATÁLOGO
-  // --------------------------------------------------
-
-  async carregarCelulares(): Promise<void> {
-    try {
-      const resposta = await fetch('/data/celulares.json');
-
-      if (!resposta.ok) {
-        throw new Error(
-          'Não foi possível carregar o catálogo de celulares.'
-        );
-      }
-
-      const celulares: Celular[] = await resposta.json();
-
-      this.listaCelulares = celulares.map(celular =>
-        this.prepararCelular(celular)
-      );
-
-    } catch (erro) {
-      console.error(
-        'Erro ao carregar a lista de celulares:',
-        erro
-      );
-
-      this.listaCelulares = [];
+    const estado = this.facilitoService.obterEstado<Celular>();
+    if (estado) {
+      this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
+      this.resultadoFacilito = estado.resultadoFacilito;
+      this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
+      this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
     }
   }
 
   private prepararCelular(celular: Celular): Celular {
     const preparado: Celular = {
       ...celular,
-
-      origem: celular.origem ?? 'local',
-
-      precoLoja: this.normalizarPreco(
-        celular.precoLoja
-      ),
-
+      versoes: this.incluirVersaoInicial(celular),
+      detalhesTecnicos: celular.detalhesTecnicos ?? {},
       specs: {
         armazenamento: celular.specs?.armazenamento ?? '',
         ram: celular.specs?.ram ?? '',
         bateria: celular.specs?.bateria ?? '',
         processador: celular.specs?.processador ?? '',
         gpu: celular.specs?.gpu ?? '',
-        qualidadeImagem: celular.specs?.qualidadeImagem ?? '',
+        tela: celular.specs?.tela ?? '',
         camera: celular.specs?.camera ?? '',
-        imagem: celular.specs?.imagem
-      }
+        faixaPreco: celular.specs?.faixaPreco || celular.detalhesTecnicos?.faixaPreco || '',
+        recursosExtras: celular.specs?.recursosExtras ?? '',
+        imagem: celular.specs?.imagem,
+      },
     };
 
     const campos: CampoEspecificacao[] = [
       'ram',
       'armazenamento',
       'gpu',
-      'qualidadeImagem',
+      'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras',
     ];
 
-    const origens = {} as Record<
-      CampoEspecificacao,
-      OrigemEspecificacaoFacilito
-    >;
+    const origens = {} as Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
 
     for (const campo of campos) {
-      const origemAnterior =
-        celular.origemEspecificacoes?.[campo];
-
-      // Preserva a origem registrada, inclusive correções manuais.
-      if (origemAnterior) {
-        origens[campo] = origemAnterior;
-        continue;
-      }
-
-      if (!this.temInformacao(preparado.specs[campo])) {
-        origens[campo] = 'indisponivel';
-        continue;
-      }
-
-      origens[campo] =
-        preparado.origem === 'api'
-          ? 'mobileapi'
-          : 'catalogo';
+      origens[campo] = celular.origemEspecificacoes?.[campo] ?? 'catalogo';
     }
 
     preparado.origemEspecificacoes = origens;
 
-    this.atualizarIndicadoresInformacao(preparado);
-
     return preparado;
   }
 
-  // --------------------------------------------------
-  // VERIFICAÇÃO DE INFORMAÇÕES
-  // --------------------------------------------------
-
-  private temInformacao(valor?: string | null): boolean {
-    if (typeof valor !== 'string') {
-      return false;
-    }
-
-    const texto = valor.trim().toLowerCase();
-
-    if (!texto) {
-      return false;
-    }
-
-    const valoresAusentes = [
-      'não informado',
-      'nao informado',
-      'não disponível',
-      'nao disponivel',
-      'indisponível',
-      'indisponivel',
-      'desconhecido',
-      'sem informação',
-      'sem informacao',
-      'n/a',
-      'null',
-      'undefined',
-      '-'
-    ];
-
-    return !valoresAusentes.some(
-      ausente =>
-        texto === ausente ||
-        texto.startsWith(`${ausente} pela api`)
-    );
-  }
-
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
-    // Obtém as informações do aparelho.
-    const nome = celular.nome?.trim() ?? '';
+    const limparCampo = (valor?: string): string => {
+      const texto = valor?.trim() ?? '';
+      return /^(?:n[ãa]o informado|n\/a|-)$/i.test(texto) ? '' : texto;
+    };
 
-    const armazenamento =
-      celular.specs?.armazenamento?.trim() ?? '';
+    const nome = limparCampo(celular.nome);
+    const armazenamento = limparCampo(celular.specs?.armazenamento);
+    const ramOriginal = limparCampo(celular.specs?.ram);
 
-    const ramOriginal =
-      celular.specs?.ram?.trim() ?? '';
-
-    // Evita repetir a palavra RAM caso já esteja presente.
     const ram = ramOriginal
       ? /\bram\b/i.test(ramOriginal)
         ? ramOriginal
         : `${ramOriginal} RAM`
       : '';
 
-    // Monta a pesquisa utilizando os dados disponíveis.
-    const termoPesquisa = [
-      nome,
-      armazenamento,
-      ram
-    ]
-      .filter(valor => valor.length > 0)
+    const termoPesquisa = [nome, armazenamento, ram]
+      .filter((valor) => valor.length > 0)
       .join(' ')
       .trim();
 
-    // Não gera links se não houver informações.
     if (!termoPesquisa) {
       return [];
     }
 
-    // Prepara o termo para cada plataforma.
-    const pesquisaCodificada =
-      encodeURIComponent(termoPesquisa);
+    const pesquisaCodificada = encodeURIComponent(termoPesquisa);
 
     const pesquisaSlug = termoPesquisa
       .normalize('NFD')
@@ -492,593 +629,247 @@ export class Home implements OnInit, OnDestroy {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
-    // Retorna os links das lojas.
     return [
       {
         nome: 'Mercado Livre',
-        url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`
+        url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
       },
       {
         nome: 'Shopee',
-        url: `https://shopee.com.br/search?keyword=${pesquisaCodificada}`
+        url: `https://shopee.com.br/search?keyword=${pesquisaCodificada}`,
       },
       {
         nome: 'Amazon',
-        url: `https://www.amazon.com.br/s?k=${pesquisaCodificada}`
+        url: `https://www.amazon.com.br/s?k=${pesquisaCodificada}`,
       },
       {
         nome: 'Magazine Luiza',
-        url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`
-      }
+        url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`,
+      },
     ];
   }
 
-  /*
-   * Uma informação pode existir sem ser suficiente para uma
-   * avaliação completa. Estes métodos identificam alguns casos
-   * conhecidos sem atribuir qualidade ou nota ao aparelho.
-   */
-
-  private cameraTemApenasMegapixels(valor: string): boolean {
-    const texto = valor.trim();
-
-    if (!texto) {
-      return false;
+  private limparAvisoBusca(): void {
+    if (this.timerBusca) {
+      clearTimeout(this.timerBusca);
+      this.timerBusca = null;
     }
 
-    const possuiMegapixels = /\b\d+(?:[.,]\d+)?\s*MP\b/i.test(texto);
-
-    if (!possuiMegapixels) {
-      return false;
-    }
-
-    const termosAdicionais = [
-      'OIS',
-      'EIS',
-      'estabilização',
-      'estabilizacao',
-      'abertura',
-      'sensor',
-      'ultrawide',
-      'ultra-wide',
-      'telefoto',
-      'macro',
-      'zoom',
-      'HDR',
-      'vídeo',
-      'video'
-    ];
-
-    const possuiInformacaoAdicional = termosAdicionais.some(
-      termo => texto.toLowerCase().includes(termo.toLowerCase())
-    );
-
-    return !possuiInformacaoAdicional;
+    this.mensagemBusca = '';
+    this.tipoAvisoBusca = 'info';
   }
 
-  private telaPossuiInformacaoParcial(valor: string): boolean {
-    const texto = valor.trim();
+  private exibirAvisoBusca(texto: string, tipo: 'info' | 'erro' = 'erro'): void {
+    this.mensagemBusca = texto;
+    this.tipoAvisoBusca = tipo;
 
-    if (!texto) {
-      return false;
+    if (this.timerBusca) {
+      clearTimeout(this.timerBusca);
     }
 
-    const possuiPainel =
-      /\b(amoled|oled|p-oled|ips|lcd|tft)\b/i.test(texto);
-
-    const possuiResolucao =
-      /\b(hd\+|hd|full\s*hd\+?|fhd\+?|qhd\+?|2k|4k|\d{3,4}\s*[x×]\s*\d{3,4})\b/i.test(texto);
-
-    const possuiFrequencia =
-      /\b\d{2,3}\s*hz\b/i.test(texto);
-
-    // Informação parcial quando existe dado, mas falta algum
-    // dos três elementos principais para caracterizar a tela.
-    return !(
-      possuiPainel &&
-      possuiResolucao &&
-      possuiFrequencia
-    );
+    this.timerBusca = setTimeout(() => {
+      this.mensagemBusca = '';
+      this.tipoAvisoBusca = 'info';
+      this.timerBusca = null;
+    }, 4000);
   }
 
-  private atualizarIndicadoresInformacao(
-    celular: Celular
-  ): void {
-    const specs = celular.specs;
-    const informacoes: string[] = [];
+  private exibirMensagemSalvar(texto: string, tipo: 'sucesso' | 'erro'): void {
+    this.mensagemSalvar = texto;
+    this.tipoMensagemSalvar = tipo;
 
-    if (!this.temInformacao(specs.ram)) {
-      informacoes.push('Memória RAM');
+    if (this.timerSalvar) {
+      clearTimeout(this.timerSalvar);
     }
 
-    if (!this.temInformacao(specs.armazenamento)) {
-      informacoes.push('Armazenamento');
-    }
-
-    if (!this.temInformacao(specs.bateria)) {
-      informacoes.push('Bateria');
-    }
-
-    if (!this.temInformacao(specs.processador)) {
-      informacoes.push('Processador');
-    }
-
-    if (!this.temInformacao(specs.gpu)) {
-      informacoes.push('Placa de vídeo');
-    }
-
-    if (!this.temInformacao(specs.qualidadeImagem)) {
-      informacoes.push('Qualidade de imagem');
-    }
-
-    if (!this.temInformacao(specs.camera)) {
-      informacoes.push('Câmeras');
-    }
-
-    celular.informacoesIncompletas = informacoes;
-
-    celular.processadorSemDados =
-      !this.temInformacao(specs.processador);
-
-    celular.gpuSemDados =
-      !this.temInformacao(specs.gpu);
-
-    celular.cameraSemDados =
-      !this.temInformacao(specs.camera);
-
-    celular.qualidadeImagemSemDados =
-      !this.temInformacao(specs.qualidadeImagem);
-
-    celular.cameraParcial =
-      this.temInformacao(specs.camera) &&
-      this.cameraTemApenasMegapixels(specs.camera);
-
-    celular.qualidadeImagemParcial =
-      this.temInformacao(specs.qualidadeImagem) &&
-      this.telaPossuiInformacaoParcial(specs.qualidadeImagem);
-
-    // A presença do nome do processador ou da GPU não significa,
-    // por si só, que o dado seja incompleto.
-    celular.processadorParcial = false;
-    celular.gpuParcial = false;
+    this.timerSalvar = setTimeout(() => {
+      this.mensagemSalvar = '';
+      this.tipoMensagemSalvar = '';
+      this.timerSalvar = null;
+    }, 4000);
   }
-
-  private precoValido(
-    valor: number | null | undefined
-  ): boolean {
-    return (
-      typeof valor === 'number' &&
-      Number.isFinite(valor) &&
-      valor > 0
-    );
-  }
-
-  private normalizarPreco(
-    valor: number | null | undefined
-  ): number | null {
-    return this.precoValido(valor)
-      ? valor!
-      : null;
-  }
-
-  // --------------------------------------------------
-  // BUSCA DE CELULARES
-  // --------------------------------------------------
 
   aoAlterarBusca(): void {
     const termoAtual = this.termoBusca.trim();
 
-    if (
-      this.celularSelecionado &&
-      termoAtual !== this.celularSelecionado.nome
-    ) {
+    this.abortDetalhes?.abort();
+    this.carregandoDetalhes = false;
+
+    if (this.celularSelecionado && termoAtual !== this.celularSelecionado.nome) {
       this.celularSelecionado = null;
     }
 
-    this.resultadosApi = [];
-    this.erroBuscaApi = '';
-    this.mensagemBuscaApi = '';
-    this.buscaApiRealizada = false;
-  }
+    this.limparAvisoBusca();
 
-  buscarNaApi(): void {
-    const nome = this.termoBusca.trim();
+    if (this.timerDebounceBusca) {
+      clearTimeout(this.timerDebounceBusca);
+    }
 
-    if (nome.length < 2) {
-      this.erroBuscaApi =
-        'Digite pelo menos 2 caracteres para pesquisar.';
+    if (termoAtual.length < 2) {
+      this.abortBusca?.abort();
+      this.sugestoesBusca = [];
+      this.carregandoSugestoes = false;
       return;
     }
 
+    this.timerDebounceBusca = setTimeout(() => {
+      this.buscarSugestoes(termoAtual);
+    }, 300);
+  }
+
+  private async buscarSugestoes(termo: string): Promise<void> {
+    this.abortBusca?.abort();
+    const controller = new AbortController();
+    this.abortBusca = controller;
+    this.carregandoSugestoes = true;
+
+    try {
+      const url = `${environment.apiUrl}/celulares?busca=${encodeURIComponent(termo)}&limite=10`;
+      const resposta = await fetch(url, { signal: controller.signal });
+
+      if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+      }
+
+      const dados = await resposta.json();
+
+      if (this.abortBusca !== controller) {
+        return;
+      }
+
+      this.sugestoesBusca = Array.isArray(dados) ? dados : [];
+    } catch (erro: unknown) {
+      if (erro instanceof DOMException && erro.name === 'AbortError') {
+        return;
+      }
+      console.error('Erro ao buscar celulares:', erro);
+      this.sugestoesBusca = [];
+      this.exibirAvisoBusca('Não foi possível buscar celulares agora. Tente novamente.', 'erro');
+    } finally {
+      if (this.abortBusca === controller) {
+        this.carregandoSugestoes = false;
+      }
+    }
+  }
+
+  async selecionarSugestao(sugestao: SugestaoCelular): Promise<void> {
+    if (this.timerDebounceBusca) {
+      clearTimeout(this.timerDebounceBusca);
+      this.timerDebounceBusca = null;
+    }
+    this.abortBusca?.abort();
+    this.carregandoSugestoes = false;
+
+    this.limparAvisoBusca();
+    this.termoBusca = sugestao.nome;
+    this.sugestoesBusca = [];
     this.celularSelecionado = null;
-    this.resultadosApi = [];
-    this.erroBuscaApi = '';
-    this.mensagemBuscaApi = '';
-    this.buscaApiRealizada = false;
-    this.buscandoApi = true;
 
-    this.celularesApi.buscarPorNome(nome).subscribe({
-      next: resposta => {
-        const encontrados = resposta.devices.filter(
-          dispositivo =>
-            !dispositivo.device_type ||
-            dispositivo.device_type.toLowerCase() === 'phone'
-        );
+    this.abortDetalhes?.abort();
+    const controller = new AbortController();
+    this.abortDetalhes = controller;
+    this.carregandoDetalhes = true;
+    this.tipoAvisoBusca = 'info';
+    this.mensagemBusca = 'Carregando detalhes do celular...';
 
-        this.resultadosApi = encontrados.filter(dispositivo => {
-          const nomeApi = this.normalizarNome(
-            this.nomeCompletoApi(dispositivo)
-          );
+    try {
+      const resposta = await fetch(`${environment.apiUrl}/celulares/${sugestao.id}`, {
+        signal: controller.signal,
+      });
 
-          return !this.listaCelulares.some(
-            celular =>
-              this.normalizarNome(celular.nome) === nomeApi
-          );
-        });
-
-        this.buscandoApi = false;
-        this.buscaApiRealizada = true;
-
-        if (encontrados.length === 0) {
-          this.mensagemBuscaApi =
-            'Nenhum celular encontrado para essa pesquisa.';
-
-        } else if (this.resultadosApi.length === 0) {
-          this.mensagemBuscaApi =
-            'Os modelos encontrados já estão no catálogo local.';
-        }
-      },
-
-      error: erro => {
-        console.error(
-          'Erro ao pesquisar celulares na API:',
-          erro
-        );
-
-        this.resultadosApi = [];
-        this.mensagemBuscaApi = '';
-        this.buscandoApi = false;
-        this.buscaApiRealizada = true;
-
-        this.erroBuscaApi =
-          erro.error?.error ||
-          'Não foi possível pesquisar os celulares.';
-
-        const correspondencia = this.erroBuscaApi.match(
-          /Aguarde\s+(\d+(?:[.,]\d+)?)\s+segundos?/i
-        );
-
-        if (correspondencia) {
-          this.iniciarContagemRegressiva(
-            Math.ceil(
-              Number(
-                correspondencia[1].replace(',', '.')
-              )
-            )
-          );
-        }
+      if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
       }
-    });
-  }
 
-  iniciarContagemRegressiva(segundos: number): void {
-    this.tempoEsperaApi = Math.max(0, segundos);
+      const completo: Celular = await resposta.json();
 
-    const contar = () => {
-      setTimeout(() => {
-        if (this.tempoEsperaApi > 0) {
-          this.tempoEsperaApi--;
-        }
+      if (this.abortDetalhes !== controller) {
+        return;
+      }
 
-        if (this.tempoEsperaApi > 0) {
-          contar();
-        }
-      }, 1000);
-    };
+      this.celularSelecionado = this.prepararCelular(completo);
 
-    if (this.tempoEsperaApi > 0) {
-      contar();
+      this.tipoAvisoBusca = 'info';
+      this.mensagemBusca = 'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
+    } catch (erro: unknown) {
+      if (erro instanceof DOMException && erro.name === 'AbortError') {
+        return;
+      }
+      console.error('Erro ao carregar detalhes do celular:', erro);
+      this.celularSelecionado = null;
+      this.exibirAvisoBusca('Erro ao carregar os detalhes desse celular. Tente novamente.', 'erro');
+    } finally {
+      if (this.abortDetalhes === controller) {
+        this.carregandoDetalhes = false;
+      }
     }
   }
 
-  nomeCompletoApi(dispositivo: DispositivoApi): string {
-    const marca = dispositivo.manufacturer_name?.trim() || '';
-    const nome = dispositivo.name.trim();
-
-    if (!marca) {
-      return nome;
+  adicionarAComparacao(): void {
+    if (!this.celularSelecionado) {
+      this.exibirAvisoBusca('Por favor, selecione um celular da lista de sugestões.', 'erro');
+      return;
     }
 
-    if (
-      this.normalizarNome(nome).startsWith(
-        this.normalizarNome(marca)
-      )
-    ) {
-      return nome;
-    }
-
-    return `${marca} ${nome}`;
-  }
-
-  private normalizarNome(nome: string): string {
-    return nome
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]/gi, '')
-      .toLowerCase();
-  }
-
-  // --------------------------------------------------
-  // SELEÇÃO DE RESULTADOS DA API
-  // --------------------------------------------------
-
-  selecionarResultadoApi(
-    dispositivo: DispositivoApi
-  ): void {
     if (this.listaComparacao.length >= 3) {
-      alert(
-        'Você já atingiu o limite de 3 celulares para comparar.'
+      this.exibirAvisoBusca('Você já atingiu o limite de 3 celulares para comparar.', 'erro');
+      return;
+    }
+
+    const jaExiste = this.listaComparacao.some(
+      (celular) => celular.id === this.celularSelecionado?.id,
+    );
+
+    if (jaExiste) {
+      this.exibirAvisoBusca('Este celular já está na sua lista de comparação.', 'erro');
+      return;
+    }
+
+    const novoCelular = this.prepararCelular(structuredClone(this.celularSelecionado));
+
+    this.listaComparacao.push(novoCelular);
+    this.invalidarResultadoFacilito();
+
+    this.termoBusca = '';
+    this.celularSelecionado = null;
+    this.limparAvisoBusca();
+  }
+
+  removerDaComparacao(index: number): void {
+    if (index < 0 || index >= this.listaComparacao.length) {
+      return;
+    }
+
+    this.listaComparacao.splice(index, 1);
+    this.invalidarResultadoFacilito();
+  }
+
+  irParaCelular(index: number): void {
+    if (!this.listaComparacao[index]) {
+      this.exibirAvisoBusca(
+        `O slot ${index + 1} ainda está vazio! Adicione um celular primeiro.`,
+        'erro',
       );
       return;
     }
 
-    const idLocal = 1_000_000 + dispositivo.id;
+    const elemento = document.getElementById(`card-celular-${index}`);
 
-    if (
-      this.listaComparacao.some(
-        celular => celular.id === idLocal
-      )
-    ) {
-      alert(
-        'Este celular já está na sua lista de comparação.'
-      );
-      return;
-    }
-
-    this.buscandoDetalhesApi = true;
-    this.erroBuscaApi = '';
-    this.mensagemBuscaApi = '';
-
-    this.celularesApi.buscarDetalhes(dispositivo.id).subscribe({
-      next: detalhes => {
-        const celular = this.converterDispositivoApi(detalhes);
-
-        this.celularSelecionado = celular;
-        this.termoBusca = celular.nome;
-        this.resultadosApi = [];
-
-        this.mensagemBuscaApi =
-          'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
-
-        this.buscandoDetalhesApi = false;
-      },
-
-      error: erro => {
-        console.error(
-          'Erro ao buscar detalhes do celular:',
-          erro
-        );
-
-        this.erroBuscaApi =
-          erro.error?.error ||
-          'Não foi possível carregar os detalhes desse celular.';
-
-        this.buscandoDetalhesApi = false;
-      }
+    elemento?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'start',
     });
   }
 
-  private converterDispositivoApi(
-    d: DispositivoDetalhado
-  ): Celular {
-    const capacidadeRam = this.obterRamGb(d);
-
-    const capacidadeArmazenamento =
-      this.obterArmazenamentoGb(d);
-
-    const chipsetOriginal = d.platform?.chipset || '';
-    const hardwareOriginal = d.hardware || '';
-
-    const processador =
-      chipsetOriginal
-        .split(/Processor clock:|Number of cores:|GPU:/i)[0]
-        .trim() ||
-
-      hardwareOriginal
-        .replace(
-          /^(?:\s*\d+(?:[.,]\d+)?\s*(?:GB|MB|TB)\s*)+RAM\s*,?\s*/i,
-          ''
-        )
-        .trim() ||
-
-      'Não informado pela API';
-
-    const gpu =
-      d.platform?.gpu?.trim() ||
-      chipsetOriginal.match(/GPU:\s*(.+)$/i)?.[1]?.trim() ||
-      'Não informado pela API';
-
-    const tela = [
-      d.display?.type,
-      d.display?.size,
-      d.display?.resolution
-    ]
-      .filter(
-        (valor): valor is string => Boolean(valor?.trim())
-      )
-      .join(' — ') ||
-
-      d.screen_resolution ||
-      'Não informado pela API';
-
-    const bateriaOriginal =
-      d.battery?.type || d.battery_capacity || '';
-
-    const bateria =
-      bateriaOriginal.match(/[\d.,]+\s*mAh/i)?.[0] ||
-      bateriaOriginal ||
-      'Não informado pela API';
-
-    const cameras = [
-      d.main_camera?.modules
-        ? `Traseira: ${d.main_camera.modules}`
-        : '',
-
-      d.selfie_camera?.modules
-        ? `Frontal: ${d.selfie_camera.modules}`
-        : ''
-    ]
-      .filter(Boolean)
-      .join(' | ') ||
-
-      'Não informado pela API';
-
-    const celular: Celular = {
-      id: 1_000_000 + d.id,
-      nome: this.nomeCompletoApi(d),
-      precoLoja: null,
-      origem: 'api',
-
-      imagem:
-        d.image_url || '/img/projeto/celulares.jpg',
-
-      specs: {
-        armazenamento: capacidadeArmazenamento !== null
-          ? `${capacidadeArmazenamento}GB`
-          : 'Não informado pela API',
-
-        ram: capacidadeRam !== null
-          ? `${capacidadeRam}GB`
-          : 'Não informado pela API',
-
-        bateria,
-        processador,
-        gpu,
-        qualidadeImagem: tela,
-        camera: cameras
-      }
-    };
-
-    return this.prepararCelular(celular);
-  }
-
-  private obterRamGb(
-    d: DispositivoDetalhado
-  ): number | null {
-    const memoria = d.memory?.internal || '';
-
-    const textoRam =
-      memoria.match(/RAM\s*:\s*(.+)$/i)?.[1] ||
-
-      memoria.match(
-        /(\d+(?:[.,]\d+)?\s*(?:GB|MB|TB))\s*RAM/i
-      )?.[1] ||
-
-      d.hardware?.match(
-        /((?:\d+(?:[.,]\d+)?\s*(?:GB|MB|TB)\s*)+)RAM/i
-      )?.[1] ||
-
-      '';
-
-    const capacidades =
-      this.lerCapacidadesGb(textoRam);
-
-    return capacidades.length
-      ? Math.min(...capacidades)
-      : null;
-  }
-
-  private obterArmazenamentoGb(
-    d: DispositivoDetalhado
-  ): number | null {
-    const opcoes =
-      this.lerCapacidadesGb(d.storage || '');
-
-    if (opcoes.length) {
-      return Math.min(...opcoes);
-    }
-
-    const memoria = d.memory?.internal || '';
-    const antesDaRam = memoria.split(/\bRAM\b/i)[0];
-
-    const capacidades =
-      this.lerCapacidadesGb(antesDaRam);
-
-    if (
-      capacidades.length > 1 &&
-      /\bRAM\b/i.test(memoria) &&
-      !/RAM\s*:/i.test(memoria)
-    ) {
-      const valoresOriginais =
-        this.lerCapacidadesGbNaOrdem(antesDaRam);
-
-      valoresOriginais.pop();
-
-      return valoresOriginais.length
-        ? Math.min(...valoresOriginais)
-        : null;
-    }
-
-    return capacidades.length
-      ? Math.min(...capacidades)
-      : null;
-  }
-
-  private lerCapacidadesGb(texto: string): number[] {
-    return [
-      ...new Set(
-        this.lerCapacidadesGbNaOrdem(texto)
-      )
-    ].sort((a, b) => a - b);
-  }
-
-  private lerCapacidadesGbNaOrdem(
-    texto: string
-  ): number[] {
-    const capacidades: number[] = [];
-
-    const regex = /(\d+(?:[.,]\d+)?)\s*(TB|GB|MB)/gi;
-
-    for (const resultado of texto.matchAll(regex)) {
-      let valor = Number(
-        resultado[1].replace(',', '.')
-      );
-
-      const unidade = resultado[2].toUpperCase();
-
-      if (unidade === 'TB') {
-        valor *= 1024;
-      }
-
-      if (unidade === 'MB') {
-        valor /= 1024;
-      }
-
-      if (Number.isFinite(valor) && valor > 0) {
-        capacidades.push(
-          Number(valor.toFixed(2))
-        );
-      }
-    }
-
-    return capacidades;
-  }
-
-  // --------------------------------------------------
-  // INFORMAÇÕES DA CLASSIFICAÇÃO
-  // --------------------------------------------------
-
-  obterPosicaoFacilito(
-    celularId: number
-  ): number | null {
+  obterPosicaoFacilito(celularId: number): number | null {
     if (this.resultadoFacilito?.status !== 'concluida') {
       return null;
     }
 
-    const resultado =
-      this.resultadoFacilito.classificacao.find(
-        item => item.celularId === celularId
-      );
+    const resultado = this.resultadoFacilito.classificacao.find(
+      (item) => item.celularId === celularId,
+    );
 
     return resultado?.posicao ?? null;
   }
@@ -1088,51 +879,35 @@ export class Home implements OnInit, OnDestroy {
       return false;
     }
 
-    const posicao =
-      this.obterPosicaoFacilito(celularId);
+    const posicao = this.obterPosicaoFacilito(celularId);
 
     if (posicao === null) {
       return false;
     }
 
     return (
-      this.resultadoFacilito.classificacao.filter(
-        item => item.posicao === posicao
-      ).length > 1
+      this.resultadoFacilito.classificacao.filter((item) => item.posicao === posicao).length > 1
     );
   }
 
-  obterJustificativaFacilito(
-    celularId: number
-  ): string {
+  obterJustificativaFacilito(celularId: number): string {
     if (this.resultadoFacilito?.status !== 'concluida') {
       return '';
     }
 
     return (
-      this.resultadoFacilito.classificacao.find(
-        item => item.celularId === celularId
-      )?.justificativa ?? ''
+      this.resultadoFacilito.classificacao.find((item) => item.celularId === celularId)
+        ?.justificativa ?? ''
     );
   }
 
   obterNomeCelular(celularId: number): string {
-    const celular = this.listaComparacao.find(
-      item => item.id === celularId
-    );
+    const celular = this.listaComparacao.find((item) => item.id === celularId);
 
     return celular?.nome ?? 'Celular não identificado';
   }
 
-  // --------------------------------------------------
-  // EDIÇÃO DE INFORMAÇÕES
-  // --------------------------------------------------
-
-  atualizarSpec(
-    celular: Celular,
-    chave: keyof Specs,
-    novoValor: string | number
-  ): void {
+  atualizarSpec(celular: Celular, chave: keyof Specs, novoValor: string | number): void {
     this.invalidarResultadoFacilito();
 
     celular.specs[chave] = String(novoValor);
@@ -1141,10 +916,12 @@ export class Home implements OnInit, OnDestroy {
       'ram',
       'armazenamento',
       'gpu',
-      'qualidadeImagem',
+      'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras',
     ];
 
     if (campos.includes(chave as CampoEspecificacao)) {
@@ -1153,200 +930,82 @@ export class Home implements OnInit, OnDestroy {
         OrigemEspecificacaoFacilito
       >;
 
-      celular.origemEspecificacoes[
-        chave as CampoEspecificacao
-      ] = 'usuario';
+      celular.origemEspecificacoes[chave as CampoEspecificacao] = 'usuario';
     }
-
-    this.atualizarIndicadoresInformacao(celular);
   }
 
-  /*
-   * Compatibilidade temporária com o HTML anterior.
-   * O preço não participa do pedido enviado ao Facilito.
-   */
-  atualizarPrecoLoja(
+  private montarTextoDetalhesFacilito(celular: Celular, campo: CampoEspecificacao): string {
+    switch (campo) {
+      case 'tela':
+        return (celular.detalhesTecnicos?.tela ?? [])
+          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+      case 'processador':
+        return (celular.detalhesTecnicos?.processador ?? [])
+          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+      case 'bateria':
+        return (celular.detalhesTecnicos?.bateria ?? [])
+          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+      case 'camera':
+        return (celular.detalhesTecnicos?.camera ?? [])
+          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+      case 'recursosExtras':
+        return (celular.detalhesTecnicos?.recursosExtras ?? [])
+          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+          .join('; ');
+
+      default:
+        return '';
+    }
+  }
+
+  private montarValorCompletoFacilito(
     celular: Celular,
-    valor: number | null
-  ): void {
-    celular.precoLoja = this.normalizarPreco(valor);
-  }
+    campo: CampoEspecificacao,
+    valorOriginal: string,
+  ): string {
+    const detalhes = this.montarTextoDetalhesFacilito(celular, campo);
 
-  // --------------------------------------------------
-  // SUGESTÕES E ADIÇÃO DE CELULARES
-  // --------------------------------------------------
-
-  get sugestoesBusca(): Celular[] {
-    if (!this.termoBusca.trim()) {
-      return [];
+    if (!detalhes) {
+      return valorOriginal;
     }
 
-    const termo = this.termoBusca.toLowerCase();
-
-    return this.listaCelulares.filter(celular =>
-      celular.nome.toLowerCase().includes(termo)
-    );
+    return [valorOriginal.trim(), `Detalhes técnicos: ${detalhes}`]
+      .filter((parte) => parte.length > 0)
+      .join('. ');
   }
-
-  selecionarSugestao(celular: Celular): void {
-    this.termoBusca = celular.nome;
-
-    this.celularSelecionado =
-      this.prepararCelular(
-        structuredClone(celular)
-      );
-
-    this.resultadosApi = [];
-    this.erroBuscaApi = '';
-
-    this.mensagemBuscaApi =
-      'Celular selecionado. Clique em Adicionar para incluí-lo na comparação.';
-
-    this.buscaApiRealizada = false;
-  }
-
-  adicionarAComparacao(): void {
-    if (!this.celularSelecionado) {
-      alert(
-        'Por favor, selecione um celular da lista de sugestões.'
-      );
-      return;
-    }
-
-    if (this.listaComparacao.length >= 3) {
-      alert(
-        'Você já atingiu o limite de 3 celulares para comparar.'
-      );
-      return;
-    }
-
-    const jaExiste = this.listaComparacao.some(
-      celular =>
-        celular.id === this.celularSelecionado?.id
-    );
-
-    if (jaExiste) {
-      alert(
-        'Este celular já está na sua lista de comparação.'
-      );
-      return;
-    }
-
-    const novoCelular = this.prepararCelular(
-      structuredClone(this.celularSelecionado)
-    );
-
-    this.listaComparacao.push(novoCelular);
-
-    this.invalidarResultadoFacilito();
-
-    this.termoBusca = '';
-    this.celularSelecionado = null;
-    this.mensagemBuscaApi = '';
-    this.erroBuscaApi = '';
-    this.resultadosApi = [];
-    this.buscaApiRealizada = false;
-  }
-
-  removerDaComparacao(index: number): void {
-    if (
-      index < 0 ||
-      index >= this.listaComparacao.length
-    ) {
-      return;
-    }
-
-    this.listaComparacao.splice(index, 1);
-
-    this.invalidarResultadoFacilito();
-
-    this.listaComparacao.forEach(celular =>
-      this.atualizarIndicadoresInformacao(celular)
-    );
-  }
-
-  irParaCelular(index: number): void {
-    if (!this.listaComparacao[index]) {
-      alert(
-        `O slot ${index + 1} ainda está vazio! Adicione um celular primeiro.`
-      );
-      return;
-    }
-
-    const elemento = document.getElementById(
-      `card-celular-${index}`
-    );
-
-    elemento?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'start'
-    });
-  }
-
-  // --------------------------------------------------
-  // COMPATIBILIDADE COM O HTML ANTERIOR
-  // --------------------------------------------------
-
-  toggleFiltro(_key: string): void {
-    // A comparação atual não utiliza filtros.
-  }
-
-  filtroAtivo(_key: string): boolean {
-    return false;
-  }
-
-  private obterCampoDoFiltro(
-    _filtro: string
-  ): CampoEspecificacao | null {
-    return null;
-  }
-
-  private obterNomeDoFiltro(filtro: string): string {
-    return filtro;
-  }
-
-  // --------------------------------------------------
-  // MONTAGEM DO PEDIDO PARA O FACILITO.AI
-  // --------------------------------------------------
 
   private montarEspecificacoesFacilito(
-    celular: Celular
+    celular: Celular,
   ): Record<CampoEspecificacao, DadoEspecificacaoFacilito> {
     const campos: CampoEspecificacao[] = [
       'ram',
       'armazenamento',
       'gpu',
-      'qualidadeImagem',
+      'tela',
       'bateria',
       'processador',
-      'camera'
+      'camera',
+      'faixaPreco',
+      'recursosExtras',
     ];
 
-    const especificacoes = {} as Record<
-      CampoEspecificacao,
-      DadoEspecificacaoFacilito
-    >;
+    const especificacoes = {} as Record<CampoEspecificacao, DadoEspecificacaoFacilito>;
 
     for (const campo of campos) {
-      const valor = celular.specs[campo] ?? '';
-
-      const origemRegistrada =
-        celular.origemEspecificacoes?.[campo];
-
-      const fonte: OrigemEspecificacaoFacilito =
-        origemRegistrada ??
-        (
-          !this.temInformacao(valor)
-            ? 'indisponivel'
-            : celular.origem === 'api'
-              ? 'mobileapi'
-              : 'catalogo'
-        );
+      const valorOriginal = celular.specs[campo] ?? '';
+      const valor = this.montarValorCompletoFacilito(celular, campo, valorOriginal);
 
       especificacoes[campo] = {
         valor,
-        fonte
+        fonte: celular.origemEspecificacoes?.[campo] ?? 'catalogo',
       };
     }
 
@@ -1355,17 +1014,12 @@ export class Home implements OnInit, OnDestroy {
 
   private montarPedidoFacilito(): PedidoFacilito {
     return {
-      celulares: this.listaComparacao.map(celular => ({
+      celulares: this.listaComparacao.map((celular) => ({
         id: celular.id,
-        especificacoes:
-          this.montarEspecificacoesFacilito(celular)
-      }))
+        especificacoes: this.montarEspecificacoesFacilito(celular),
+      })),
     };
   }
-
-  // --------------------------------------------------
-  // COMPARAÇÃO COM O FACILITO.AI
-  // --------------------------------------------------
 
   async analisarComFacilito(): Promise<void> {
     if (this.facilitoCarregando) {
@@ -1373,14 +1027,12 @@ export class Home implements OnInit, OnDestroy {
     }
 
     if (this.listaComparacao.length < 2) {
-      this.erroFacilito =
-        'Adicione pelo menos dois celulares para comparar.';
+      this.erroFacilito = 'Adicione pelo menos dois celulares para comparar.';
       return;
     }
 
     if (this.listaComparacao.length > 3) {
-      this.erroFacilito =
-        'Você pode comparar no máximo três celulares por vez.';
+      this.erroFacilito = 'Você pode comparar no máximo três celulares por vez.';
       return;
     }
 
@@ -1394,8 +1046,7 @@ export class Home implements OnInit, OnDestroy {
 
     this.invalidarResultadoFacilito();
 
-    const versaoSolicitacao =
-      this.versaoComparacao;
+    const versaoSolicitacao = this.versaoComparacao;
 
     this.facilitoCarregando = true;
     this.erroFacilito = '';
@@ -1404,225 +1055,132 @@ export class Home implements OnInit, OnDestroy {
     const pedido = this.montarPedidoFacilito();
 
     try {
-      const resultado = await firstValueFrom(
-        this.facilitoService.comparar(pedido)
-      );
+      const resultado = await firstValueFrom(this.facilitoService.comparar(pedido));
 
-      // Ignora respostas de comparações que já foram alteradas.
-      if (
-        versaoSolicitacao !== this.versaoComparacao
-      ) {
+      if (versaoSolicitacao !== this.versaoComparacao) {
         return;
       }
 
       if (
         !resultado ||
-        typeof resultado.resumo !== 'string' ||
-        !Array.isArray(resultado.classificacao) ||
-        !Array.isArray(resultado.observacoes) ||
-        !Array.isArray(resultado.fontes)
+        resultado.status !== 'concluida' ||
+        !Array.isArray(resultado.classificacao)
       ) {
-        throw new Error(
-          'O resultado recebido não possui o formato esperado.'
-        );
+        throw new Error('O resultado recebido não possui o formato esperado.');
       }
 
-      // Mesmo uma resposta inconclusiva conta como análise realizada.
-      // Para tentar novamente, será necessário alterar os celulares escolhidos.
-      if (resultado.status === 'inconclusiva') {
-        this.assinaturaUltimaComparacao = assinaturaSolicitacao;
-        this.resultadoFacilito = resultado;
-        return;
-      }
+      resultado.observacoes = Array.isArray(resultado.observacoes) ? resultado.observacoes : [];
+      resultado.fontes = Array.isArray(resultado.fontes) ? resultado.fontes : [];
 
-      if (resultado.status !== 'concluida') {
-        throw new Error(
-          'Não foi possível confirmar a conclusão da avaliação.'
-        );
-      }
+      const idsSelecionados = this.listaComparacao.map((celular) => celular.id);
+      const classificacao = resultado.classificacao;
+      const idsRecebidos = classificacao.map((item) => item.celularId);
 
-      const idsSelecionados =
-        this.listaComparacao.map(
-          celular => celular.id
-        );
-
-      const classificacao =
-        resultado.classificacao;
-
-      const idsRecebidos = classificacao.map(
-        item => item.celularId
-      );
-
-      const idsUnicos =
-        new Set(idsRecebidos).size ===
-        idsRecebidos.length;
+      const idsUnicos = new Set(idsRecebidos).size === idsRecebidos.length;
 
       const todosOsAparelhosIncluidos =
         idsSelecionados.length === classificacao.length &&
-        idsSelecionados.every(
-          id => idsRecebidos.includes(id)
-        );
+        idsSelecionados.every((id) => idsRecebidos.includes(id));
 
-      // Posições iguais são permitidas para empates.
-      const posicoesValidas =
-        classificacao.every(item =>
+      const posicoesValidas = classificacao.every(
+        (item) =>
           idsSelecionados.includes(item.celularId) &&
           Number.isInteger(item.posicao) &&
           item.posicao >= 1 &&
           item.posicao <= this.listaComparacao.length &&
           typeof item.justificativa === 'string' &&
-          item.justificativa.trim().length > 0
-        );
+          item.justificativa.trim().length > 0,
+      );
 
-      if (
-        !idsUnicos ||
-        !todosOsAparelhosIncluidos ||
-        !posicoesValidas
-      ) {
-        throw new Error(
-          'Não foi possível validar a classificação recebida.'
-        );
+      if (!idsUnicos || !todosOsAparelhosIncluidos || !posicoesValidas) {
+        throw new Error('Não foi possível validar a classificação recebida.');
       }
 
       this.resultadoFacilito = resultado;
       this.assinaturaUltimaComparacao = assinaturaSolicitacao;
 
+      this.facilitoCarregando = false;
+      this.pararMensagensFacilito(false);
+      this.digitarFalaFacilito('Já fiz minha análise, aproveite!');
     } catch (erro: unknown) {
-      if (
-        versaoSolicitacao !== this.versaoComparacao
-      ) {
+      if (versaoSolicitacao !== this.versaoComparacao) {
         return;
       }
 
+      this.pararMensagensFacilito(true);
+
       const erroHttp = erro as {
-        error?: {
-          error?: unknown;
-          message?: unknown;
-        };
+        error?: { error?: unknown; message?: unknown };
         message?: unknown;
       };
 
       const mensagemServidor =
         typeof erroHttp.error?.error === 'string'
           ? erroHttp.error.error
-
           : typeof erroHttp.error?.message === 'string'
             ? erroHttp.error.message
-
             : typeof erroHttp.message === 'string'
               ? erroHttp.message
               : '';
 
       this.erroFacilito =
-        mensagemServidor ||
-        'Não consegui concluir a comparação. Tente novamente.';
-
+        mensagemServidor || 'Não consegui concluir a comparação. Tente novamente.';
     } finally {
       if (versaoSolicitacao === this.versaoComparacao) {
         this.facilitoCarregando = false;
-        this.pararMensagensFacilito();
+        this.pararRotacaoMensagens();
       }
     }
   }
 
-  // --------------------------------------------------
-  // SALVAMENTO DAS COMPARAÇÕES
-  // --------------------------------------------------
+  async salvarComparacao(): Promise<void> {
+    if (this.salvandoComparacao) return;
 
-  salvarComparacao(): void {
     if (!this.quantidadeCelularesValida) {
-      alert(
-        'Adicione dois ou três celulares antes de salvar.'
-      );
+      this.exibirMensagemSalvar('Adicione dois ou três celulares antes de salvar.', 'erro');
       return;
     }
 
     if (this.resultadoFacilito?.status !== 'concluida') {
-      alert(
-        'Faça uma comparação concluída com o Facilito.AI antes de salvar.'
+      this.exibirMensagemSalvar(
+        'Faça uma comparação concluída com o Facilito.AI antes de salvar.',
+        'erro',
       );
       return;
     }
 
-    if (!this.authService.usuarioLogado()) {
-      this.exibirAvisoModal = true;
+    const assinaturaAtual = this.obterAssinaturaComparacao();
+
+    if (assinaturaAtual === this.assinaturaUltimaSalva) {
+      this.exibirMensagemSalvar('Esta comparação já foi salva.', 'erro');
       return;
     }
 
-    const usuario = this.authService.getUsuario();
-
-    if (!usuario) {
-      this.exibirAvisoModal = true;
-      return;
-    }
-
-    const chave = `salvos_${usuario.id}`;
-
-    let salvosAnteriores: any[] = [];
+    const versaoAntes = this.versaoComparacao;
+    this.salvandoComparacao = true;
 
     try {
-      const dadosSalvos =
-        localStorage.getItem(chave);
+      const usuario = await this.authService.esperarSessao();
 
-      salvosAnteriores = dadosSalvos
-        ? JSON.parse(dadosSalvos)
-        : [];
-
-      if (!Array.isArray(salvosAnteriores)) {
-        salvosAnteriores = [];
+      if (!usuario) {
+        this.exibirAvisoModal = true;
+        return;
       }
 
+      if (versaoAntes !== this.versaoComparacao || !this.resultadoFacilito) {
+        return;
+      }
+
+      await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
+      this.assinaturaUltimaSalva = assinaturaAtual;
+      this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
-      console.error(
-        'Erro ao ler as comparações salvas:',
-        erro
-      );
-
-      alert(
-        'Não foi possível acessar suas comparações salvas.'
-      );
-
-      return;
-    }
-
-    const novaComparacao = {
-      id: Date.now(),
-      data: new Date().toISOString(),
-
-      celulares: structuredClone(
-        this.listaComparacao
-      ),
-
-      resultadoFacilito: structuredClone(
-        this.resultadoFacilito
-      )
-    };
-
-    salvosAnteriores.push(novaComparacao);
-
-    try {
-      localStorage.setItem(
-        chave,
-        JSON.stringify(salvosAnteriores)
-      );
-
-      alert('Comparação salva com sucesso!');
-
-    } catch (erro) {
-      console.error(
-        'Erro ao salvar a comparação:',
-        erro
-      );
-
-      alert(
-        'Não foi possível salvar a comparação. Tente novamente.'
-      );
+      console.error('Erro ao salvar a comparação:', erro);
+      this.exibirMensagemSalvar('Não foi possível salvar a comparação. Tente novamente.', 'erro');
+    } finally {
+      this.salvandoComparacao = false;
     }
   }
-
-  // --------------------------------------------------
-  // MODAL E DICIONÁRIO
-  // --------------------------------------------------
 
   fecharModal(): void {
     this.exibirAvisoModal = false;
@@ -1633,16 +1191,23 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
-    this.termoExibido =
-      this.dicionarioTermos[termoKey];
+    this.termoExibido = this.dicionarioTermos[termoKey];
 
-    const elemento =
-      document.getElementById('infoFacil');
+    const elemento = document.getElementById('infoFacil');
 
     elemento?.scrollIntoView({
       behavior: 'smooth',
-      block: 'nearest'
+      block: 'nearest',
     });
+
+    setTimeout(() => {
+      const elemento = document.getElementById('infoFacil');
+      if (elemento) {
+        elemento.scrollIntoView({
+          block: 'center',
+        });
+      }
+    }, 80);
   }
 
   fecharDicionario(): void {

@@ -63,6 +63,8 @@ label {
 
 .inputes span {
   font-size: 1.1rem;
+  display: flex;
+  align-items: center;
 }
 
 .inputes input {
@@ -82,10 +84,10 @@ label {
   box-shadow: 0 0 0 2px var(--verde-primario);
 }
 
-.acoes-conta{
+.acoes-conta {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
   width: 100%;
 }
 
@@ -191,6 +193,218 @@ label {
   gap: 15px;
 }
 
+.btn-olho {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: #6b7280;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.btn-olho:hover {
+  color: #111827;
+  background-color: #f3f4f6;
+}
+
+.erro-campo {
+  font-size: 0.82rem;
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.feedback {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.feedback.sucesso {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.feedback.erro {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+#btHome {
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda-inputs);
+  background-color: var(--verde-suave);
+  color: #111827;
+  font-weight: bold;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: border-color 0.2s, filter 0.2s;
+}
+
+#btHome:hover {
+  border-color: var(--verde-primario);
+  filter: brightness(0.96);
+}
+
+/* Modais */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background-color: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-card h3 {
+  font-size: 1.2rem;
+  color: #111827;
+  padding-right: 28px;
+}
+
+.modal-card p {
+  font-size: 0.92rem;
+  color: #4b5563;
+  line-height: 1.45;
+}
+
+.modal-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.btn-fechar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-fechar:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.input-modal-wrapper {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  padding: 0 12px;
+  background-color: white;
+  border: 1px solid var(--cor-borda-inputs);
+  border-radius: 8px;
+}
+
+.input-modal-wrapper:focus-within {
+  box-shadow: 0 0 0 2px var(--verde-primario);
+}
+
+.input-modal-senha {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 0.95rem;
+  background: transparent;
+}
+
+.erro-modal {
+  font-size: 0.85rem;
+  color: #dc2626 !important;
+  font-weight: 600;
+  margin-top: -6px;
+}
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.btn-cancelar,
+.btn-confirmar,
+.btn-confirmar-exclusao {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-cancelar {
+  border: 1px solid var(--cor-borda-inputs);
+  background-color: white;
+  color: #111827;
+}
+
+.btn-cancelar:hover {
+  background-color: #f3f4f6;
+}
+
+.btn-confirmar {
+  border: none;
+  background-color: var(--verde-secundario);
+  color: white;
+}
+
+.btn-confirmar:hover {
+  background-color: var(--verde-primario);
+}
+
+.btn-confirmar-exclusao {
+  border: none;
+  background-color: #dc2626;
+  color: white;
+}
+
+.btn-confirmar-exclusao:hover {
+  background-color: #b91c1c;
+}
+
 
 @media (min-width: 900px){
   header{
@@ -265,11 +479,23 @@ label {
     gap: 12px;
   }
 
-  #formulario {
-    padding: 25px 30px;
+#formulario {
+    padding: 20px 30px;
   }
 
   #formulario form {
-    gap: 5px;
+    gap: 10px;
   }
+
+  .acoes-conta {
+    gap: 8px;
+  }
+
+  #btSubmit,
+  #btLogout,
+  #btExcluir,
+  #btHome {
+    padding: 10px;
+  }
+  
 }

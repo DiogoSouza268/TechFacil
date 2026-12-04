@@ -8,13 +8,12 @@ import { authGuard } from './guards/auth-guard';
 import { Lgpd } from './pages/lgpd/lgpd';
 
 export const routes: Routes = [
-    {path: "", redirectTo: "home", pathMatch: "full"},
-    {path: "cadastrar", component: Cadastrar},
-    {path: "home", component: Home},
-    {path: "login", component: Login},
-    {path: "perfil", component: Perfil, canActivate: [authGuard]},
-    {path: "salvos", component: Salvos, canActivate: [authGuard]},
-    {path: "lgpd", component: Lgpd},
-    {path: '**', redirectTo: 'home' }
-    
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'cadastrar', component: Cadastrar },
+  { path: 'home', component: Home },
+  { path: 'login', component: Login },
+  { path: 'perfil', component: Perfil, canActivate: [authGuard] },
+  { path: 'salvos', component: Salvos, canActivate: [authGuard] },
+  { path: 'lgpd', component: Lgpd },
+  { path: '**', redirectTo: 'home' },
 ];

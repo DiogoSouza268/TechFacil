@@ -1,0 +1,67 @@
+.facilito-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.olho-facilito,
+.boca-facilito {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 1. Sempre ativo: pisca naturalmente de tempos em tempos */
+.olho-facilito {
+  animation: piscar-olhos 4.2s ease-in-out infinite;
+}
+
+/* 2. Pensando (carregando e sem falar): olha para os lados como se estivesse comparando */
+.facilito-svg.pensando:not(.falando) .grupo-olhos {
+  animation: olhar-pensando 2.4s ease-in-out infinite;
+}
+
+/* 3. Falando (enquanto as letras aparecem): sua animação original da boca */
+.facilito-svg.falando .boca-facilito {
+  animation: facilito-falando 260ms ease-in-out infinite alternate;
+}
+
+@keyframes piscar-olhos {
+  0%, 91%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes olhar-pensando {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  20%, 40% {
+    transform: translate(-4px, -2px);
+  }
+  60%, 80% {
+    transform: translate(4px, -2px);
+  }
+}
+
+@keyframes facilito-falando {
+  0%   { transform: scaleY(0.18); }
+  35%  { transform: scaleY(0.55); }
+  70%  { transform: scaleY(1.08); }
+  100% { transform: scaleY(0.32); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .olho-facilito,
+  .grupo-olhos,
+  .boca-facilito {
+    animation: none !important;
+    transform: none;
+  }
+
+  .facilito-svg.falando .boca-facilito {
+    transform: scaleY(0.55);
+  }
+}
