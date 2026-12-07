@@ -49,7 +49,15 @@
       </div>
     </div>
 
-    @if (comparacoesSalvas.length === 0) {
+    @if (carregando) {
+      <section class="sem-salvos">
+        <p>Carregando suas comparações...</p>
+      </section>
+    } @else if (erroCarregamento) {
+      <section class="sem-salvos">
+        <p>{{ erroCarregamento }}</p>
+      </section>
+    } @else if (comparacoesSalvas.length === 0) {
       <section class="sem-salvos">
         <div class="empty-icon">&#128194;</div>
         <h3>Nenhuma comparação salva</h3>
