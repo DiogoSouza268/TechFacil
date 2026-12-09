@@ -1,4 +1,3 @@
-import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
@@ -6,6 +5,7 @@ import { ComparacoesService } from '../../services/comparacoes.service';
 import { Menu } from '../../componentes/menu/menu';
 import { Celular } from '../home/home';
 import { ResultadoFacilito } from '../../services/facilito.service';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 
 export interface VencedorSalvo {
   nome: string;
@@ -34,10 +34,11 @@ export interface ComparacaoSalva {
 export class Salvos implements OnInit {
   authService = inject(Auth);
   private comparacoesService = inject(ComparacoesService);
+  private cdr = inject(ChangeDetectorRef);
   router = inject(Router);
 
   comparacoesSalvas: ComparacaoSalva[] = [];
-  carregando = false;
+  carregando = true;
   erroCarregamento = '';
   removendoId: number | null = null;
   imagemPadrao = 'assets/celular-padrao.svg';
@@ -65,6 +66,7 @@ export class Salvos implements OnInit {
       this.comparacoesSalvas = [];
     } finally {
       this.carregando = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -116,6 +118,7 @@ export class Salvos implements OnInit {
       this.erroCarregamento = 'Não foi possível remover a comparação. Tente novamente.';
     } finally {
       this.removendoId = null;
+      this.cdr.markForCheck();
     }
   }
 
