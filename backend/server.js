@@ -21,7 +21,6 @@ const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:4200')
   .filter(Boolean);
 
 app.disable('x-powered-by');
-app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '100kb' }));

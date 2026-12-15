@@ -22,11 +22,12 @@ const ROTULOS_ERRO = {
   camera: 'Câmeras',
 };
 
-const MODELOS_GRATUITOS = new Set([
-  'nvidia/nemotron-3-ultra-550b-a55b:free',
-  'nvidia/nemotron-3.5-super-vl:free',
-  'nvidia/nemotron-3.5-lightning:free',
-]);
+function modeloEhGratuito(modelo) {
+  return (
+    typeof modelo === 'string' &&
+    (modelo === 'openrouter/free' || modelo.endsWith(':free'))
+  );
+}
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
 const CACHE_MAX_ITENS = 200;
@@ -259,17 +260,17 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
         });
       }
 
-      if (!Array.isArray(modelos) || modelos.length === 0) {
+      const modelosNormalizados = (Array.isArray(modelos) ? modelos : [])
+        .map((modelo) => (typeof modelo === 'string' ? modelo.trim() : ''))
+        .filter(Boolean);
+
+      if (modelosNormalizados.length === 0) {
         return res.status(500).json({
           error: 'Nenhum modelo gratuito foi configurado para o Facilito.',
         });
       }
 
-      const modelosNormalizados = modelos.map((modelo) =>
-        typeof modelo === 'string' ? modelo.trim() : '',
-      );
-
-      if (modelosNormalizados.some((modelo) => !modelo || !MODELOS_GRATUITOS.has(modelo))) {
+      if (modelosNormalizados.some((modelo) => !modeloEhGratuito(modelo))) {
         console.error('[Facilito.AI] Configuração de modelos gratuitos inválida.');
         return res.status(500).json({
           error: 'A configuração dos modelos gratuitos é inválida.',
@@ -356,9 +357,9 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
             models: modelosParaEnviar,
             instructions: INSTRUCOES_FACILITO,
             input: entrada,
-            reasoning: { effort: 'none' },
+            reasoning: { effort: 'low' },
             temperature: 0,
-            max_output_tokens: 1200,
+            max_output_tokens: 3000,
           }),
           signal: AbortSignal.timeout(45000),
         }),
@@ -397,6 +398,7 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
       }
 
       console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
+      console.log('[Facilito.AI] Tentando modelos:', modelosParaEnviar);
 
       const texto = extrairTextoResposta(dadosResposta);
 
