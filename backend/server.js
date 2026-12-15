@@ -110,15 +110,26 @@ function resumirCarregamento(valor = '', tipo = 'fio') {
   return `${limpar(filtradas[0])} ${sufixo}`;
 }
 
-function montarSpecs(celular) {
-  const specsBanco = celular.specs && typeof celular.specs === 'object' ? celular.specs : {};
-  const dt =
-    celular.detalhesTecnicos && typeof celular.detalhesTecnicos === 'object'
-      ? celular.detalhesTecnicos
-      : {};
-  const versaoBase = (Array.isArray(celular.versoes) && celular.versoes[0]) || {};
+function normalizarListaDetalhes(lista) {
+  return Array.isArray(lista) ? lista : [];
+}
 
-  const cameras = Array.isArray(dt.camera) ? dt.camera : [];
+function formatarCelular(celular) {
+  const versoes = Array.isArray(celular.versoes) ? celular.versoes : [];
+  const processador = normalizarListaDetalhes(celular.processador);
+  const tela = normalizarListaDetalhes(celular.tela);
+  const bateria = normalizarListaDetalhes(celular.bateria);
+  const camera = normalizarListaDetalhes(celular.camera);
+  const recursosExtras = normalizarListaDetalhes(celular.recursosExtras);
+  const gpu =
+    typeof celular.gpu === 'string' && celular.gpu.trim()
+      ? celular.gpu.trim()
+      : buscarRotulo(processador, 'GPU');
+  const faixaPreco = typeof celular.faixaPreco === 'string' ? celular.faixaPreco.trim() : '';
+
+  const versaoBase = versoes[0] || {};
+
+  const cameras = camera;
   const ignorarCamera = new Set(['selfie', 'gravação de vídeo', 'aspectos']);
   const traseiras = cameras
     .filter((c) => !ignorarCamera.has(c?.rotulo?.toLowerCase() || ''))
@@ -136,23 +147,23 @@ function montarSpecs(celular) {
     ? `${traseiras} (traseiras)${selfie ? ` | ${selfie} (frontal)` : ''}${video ? ` | Vídeo: ${video}` : ''}`
     : '';
 
-  const tamanhoTela = buscarRotulo(dt.tela, 'Tamanho').replace('polegadas', 'pol');
-  const tipoTela = buscarRotulo(dt.tela, 'Tipo e fluidez').replace(/\s*\|\s*/g, ' / ');
-  const resolucaoBrilho = buscarRotulo(dt.tela, 'Resolução e brilho', 'Resolução').replace(
+  const tamanhoTela = buscarRotulo(tela, 'Tamanho').replace('polegadas', 'pol');
+  const tipoTela = buscarRotulo(tela, 'Tipo e fluidez').replace(/\s*\|\s*/g, ' / ');
+  const resolucaoBrilho = buscarRotulo(tela, 'Resolução e brilho', 'Resolução').replace(
     /\s*\|\s*/g,
     ' | ',
   );
   const resumoTela =
     [tamanhoTela, tipoTela, resolucaoBrilho].filter(Boolean).join(' | ') ||
-    buscarRotulo(dt.tela, 'Tela');
+    buscarRotulo(tela, 'Tela');
 
   const capacidadeBateria =
-    buscarRotulo(dt.bateria, 'Capacidade') || buscarRotulo(dt.bateria, 'Tipo', 'Bateria');
+    buscarRotulo(bateria, 'Capacidade') || buscarRotulo(bateria, 'Tipo', 'Bateria');
 
-  const cargaGeral = buscarRotulo(dt.bateria, 'Carregamento');
-  const cargaFioRaw = buscarRotulo(dt.bateria, 'Carregamento com fio') || cargaGeral;
+  const cargaGeral = buscarRotulo(bateria, 'Carregamento');
+  const cargaFioRaw = buscarRotulo(bateria, 'Carregamento com fio') || cargaGeral;
   const cargaSemFioRaw =
-    buscarRotulo(dt.bateria, 'Carregamento sem fio') ||
+    buscarRotulo(bateria, 'Carregamento sem fio') ||
     cargaGeral.split(/[|,;]/).find((p) => /\bwireless\b/i.test(p) && !/\breverse\b/i.test(p)) ||
     '';
 
@@ -164,17 +175,31 @@ function montarSpecs(celular) {
     .filter(Boolean)
     .join(' | ');
 
+  const specs = {
+    armazenamento: versaoBase.armazenamento || '',
+    ram: versaoBase.ram || '',
+    bateria: resumoBateria,
+    processador: buscarRotulo(processador, 'Chipset'),
+    gpu,
+    tela: resumoTela,
+    camera: resumoCamera,
+    faixaPreco,
+    recursosExtras: recursosExtras.map((r) => `${r.rotulo}: ${r.valor}`).join(' | '),
+  };
+
   return {
-    ...specsBanco,
-    armazenamento: versaoBase.armazenamento || specsBanco.armazenamento || '',
-    ram: versaoBase.ram || specsBanco.ram || '',
-    bateria: resumoBateria || specsBanco.bateria || '',
-    processador: buscarRotulo(dt.processador, 'Chipset') || specsBanco.processador || '',
-    gpu: buscarRotulo(dt.processador, 'GPU') || specsBanco.gpu || '',
-    tela: resumoTela || specsBanco.tela || '',
-    camera: resumoCamera || specsBanco.camera || '',
-    faixaPreco: specsBanco.faixaPreco || dt.faixaPreco || '',
-    recursosExtras: specsBanco.recursosExtras || '',
+    id: celular.id,
+    nome: celular.nome,
+    imagem: celular.imagem,
+    versoes,
+    processador,
+    gpu,
+    tela,
+    bateria,
+    camera,
+    recursosExtras,
+    faixaPreco,
+    specs,
   };
 }
 
@@ -210,9 +235,14 @@ app.get('/api/celulares', async (req, res) => {
         id,
         nome,
         imagem,
-        specs,
-        detalhes_tecnicos AS "detalhesTecnicos",
-        versoes
+        versoes,
+        processador,
+        gpu,
+        tela,
+        bateria,
+        camera,
+        recursos_extras AS "recursosExtras",
+        faixa_preco AS "faixaPreco"
       FROM celulares
       ORDER BY id ASC
     `;
@@ -223,11 +253,7 @@ app.get('/api/celulares', async (req, res) => {
     }
 
     const resultado = await pool.query(sql, parametros);
-
-    const celulares = resultado.rows.map((celular) => ({
-      ...celular,
-      specs: montarSpecs(celular),
-    }));
+    const celulares = resultado.rows.map((celular) => formatarCelular(celular));
 
     return res.json(celulares);
   } catch (erro) {
@@ -251,9 +277,14 @@ app.get('/api/celulares/:id', async (req, res) => {
         id,
         nome,
         imagem,
-        specs,
-        detalhes_tecnicos AS "detalhesTecnicos",
-        versoes
+        versoes,
+        processador,
+        gpu,
+        tela,
+        bateria,
+        camera,
+        recursos_extras AS "recursosExtras",
+        faixa_preco AS "faixaPreco"
       FROM celulares
       WHERE id = $1
       `,
@@ -264,12 +295,7 @@ app.get('/api/celulares/:id', async (req, res) => {
       return res.status(404).json({ error: 'Celular não encontrado.' });
     }
 
-    const celular = resultado.rows[0];
-
-    return res.json({
-      ...celular,
-      specs: montarSpecs(celular),
-    });
+    return res.json(formatarCelular(resultado.rows[0]));
   } catch (erro) {
     console.error('Erro ao buscar detalhes do celular:', erro);
     return res.status(500).json({ error: 'Não foi possível carregar os detalhes do celular.' });
