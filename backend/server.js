@@ -211,6 +211,15 @@ app.get('/api/celulares', async (req, res) => {
     const limite =
       Number.isInteger(limiteParam) && limiteParam > 0 ? Math.min(limiteParam, 50) : null;
 
+    if (req.query.resumo === '1') {
+          const resultado = await pool.query(`
+            SELECT id, nome, imagem
+            FROM celulares
+            ORDER BY nome ASC
+          `);
+          return res.json(resultado.rows);
+        }
+
     if (busca) {
       const parametros = [`%${busca}%`];
       let sql = `
