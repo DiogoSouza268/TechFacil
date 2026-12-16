@@ -51,7 +51,7 @@
             placeholder="Digite o celular que você viu na loja..."
             [(ngModel)]="termoBusca"
             (ngModelChange)="aoAlterarBusca()"
-            (focus)="termoBusca.trim() && !celularSelecionado && (mostrarSugestoes = true)"
+            (focus)="aoFocarBusca()"
             (keydown.enter)="adicionarAComparacao()"
             autocomplete="off">
 

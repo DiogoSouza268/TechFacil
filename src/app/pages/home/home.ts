@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
 import { CarouselSlide, Carrosel } from '../../componentes/carrosel/carrosel';
-import { CommonModule } from '@angular/common';
 import { Auth } from '../../services/auth';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -104,7 +103,7 @@ type CampoEspecificacao = EspecificacaoFacilito;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, Menu, Carrosel, CommonModule, FormsModule, FacilitoMascote],
+  imports: [RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -130,12 +129,29 @@ export class Home implements OnInit, OnDestroy {
   private timerSalvar: ReturnType<typeof setTimeout> | null = null;
 
   sugestoesBusca: SugestaoCelular[] = [];
-  carregandoSugestoes = false;
   carregandoDetalhes = false;
 
   catalogoLeve: SugestaoCelular[] = [];
   carregandoCatalogo = false;
   mostrarSugestoes = false;
+
+  private static cacheCatalogoLeve: SugestaoCelular[] | null = null;
+  erroCatalogo = false;
+  indiceSugestaoAtiva = -1;
+
+  private readonly linksLojasCache = new Map<string, LinkLojaPesquisa[]>();
+
+  private readonly camposEspecificacao: CampoEspecificacao[] = [
+    'ram',
+    'armazenamento',
+    'gpu',
+    'tela',
+    'bateria',
+    'processador',
+    'camera',
+    'faixaPreco',
+    'recursosExtras',
+  ];
 
   readonly secoesTecnicas: ConfigSecaoTecnica[] = [
     {
@@ -164,18 +180,18 @@ export class Home implements OnInit, OnDestroy {
     const alvo = event.target as HTMLElement | null;
     if (!alvo?.closest('.search-bar')) {
       this.mostrarSugestoes = false;
+      this.indiceSugestaoAtiva = -1;
     }
   }
 
   @HostListener('document:keydown.escape')
   aoPressionarEsc(): void {
     this.mostrarSugestoes = false;
+    this.indiceSugestaoAtiva = -1;
     if (this.termoExibido) this.fecharDicionario();
     if (this.exibirAvisoModal) this.fecharModal();
   }
 
-  private timerDebounceBusca: ReturnType<typeof setTimeout> | null = null;
-  private abortBusca: AbortController | null = null;
   private abortDetalhes: AbortController | null = null;
 
   resultadoFacilito: ResultadoFacilito | null = null;
@@ -387,11 +403,13 @@ export class Home implements OnInit, OnDestroy {
   ];
 
   opcoesArmazenamento(celular: Celular): string[] {
-    return [...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento))];
+    return [
+      ...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento).filter(Boolean)),
+    ];
   }
 
   opcoesRam(celular: Celular): string[] {
-    return [...new Set((celular.versoes ?? []).map((versao) => versao.ram))];
+    return [...new Set((celular.versoes ?? []).map((versao) => versao.ram).filter(Boolean))];
   }
 
   private aplicarVersaoCelular(celular: Celular, versao: VersaoCelular): void {
@@ -459,8 +477,13 @@ export class Home implements OnInit, OnDestroy {
   readonly imagemPadrao = '/img/projeto/celular-padrao.svg';
 
   obterDetalhesSecao(celular: Celular, secao: 'processador' | SecaoTecnicaLista): DetalheTecnico[] {
-    const lista = celular[secao] ?? celular.detalhesTecnicos?.[secao] ?? [];
-    if (secao === 'processador') {
+    const listaDireta = celular[secao];
+    const lista = listaDireta?.length ? listaDireta : (celular.detalhesTecnicos?.[secao] ?? []);
+
+    if (
+      secao === 'processador' &&
+      lista.some((item) => item?.rotulo?.trim().toLowerCase() === 'gpu')
+    ) {
       return lista.filter((item) => item?.rotulo?.trim().toLowerCase() !== 'gpu');
     }
     return lista;
@@ -608,8 +631,6 @@ export class Home implements OnInit, OnDestroy {
     this.pararMensagensFacilito(false);
     if (this.timerBusca) clearTimeout(this.timerBusca);
     if (this.timerSalvar) clearTimeout(this.timerSalvar);
-    if (this.timerDebounceBusca) clearTimeout(this.timerDebounceBusca);
-    this.abortBusca?.abort();
     this.abortDetalhes?.abort();
 
     this.facilitoService.salvarEstado<Celular>({
@@ -628,12 +649,27 @@ export class Home implements OnInit, OnDestroy {
       this.resultadoFacilito = estado.resultadoFacilito;
       this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
       this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
-      this.carregarCatalogoLeve();
     }
+    this.carregarCatalogoLeve();
   }
 
   private async carregarCatalogoLeve(): Promise<void> {
+    if (Home.cacheCatalogoLeve) {
+      this.catalogoLeve = Home.cacheCatalogoLeve;
+      this.erroCatalogo = false;
+      return;
+    }
+
+    if (this.catalogoLeve.length > 0) {
+      Home.cacheCatalogoLeve = this.catalogoLeve;
+    }
+
+    if (this.carregandoCatalogo) {
+      return;
+    }
+
     this.carregandoCatalogo = true;
+    this.erroCatalogo = false;
 
     try {
       const resposta = await fetch(`${environment.apiUrl}/celulares?resumo=1`);
@@ -641,12 +677,14 @@ export class Home implements OnInit, OnDestroy {
 
       const dados = await resposta.json();
       this.catalogoLeve = Array.isArray(dados) ? dados : [];
+      Home.cacheCatalogoLeve = this.catalogoLeve;
 
       if (this.termoBusca.trim().length > 0 && !this.celularSelecionado) {
         this.filtrarCatalogoLocal(this.termoBusca.trim());
       }
     } catch (erro) {
       console.error('Erro ao pré-carregar catálogo:', erro);
+      this.erroCatalogo = true;
     } finally {
       this.carregandoCatalogo = false;
     }
@@ -685,21 +723,9 @@ export class Home implements OnInit, OnDestroy {
       },
     };
 
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
     const origens = {} as Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
 
-    for (const campo of campos) {
+    for (const campo of this.camposEspecificacao) {
       origens[campo] = celular.origemEspecificacoes?.[campo] ?? 'catalogo';
     }
 
@@ -709,6 +735,12 @@ export class Home implements OnInit, OnDestroy {
   }
 
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
+    const chaveCache = `${celular.id}:${celular.specs?.armazenamento ?? ''}:${celular.specs?.ram ?? ''}`;
+    const emCache = this.linksLojasCache.get(chaveCache);
+    if (emCache) {
+      return emCache;
+    }
+
     const limparCampo = (valor?: string): string => {
       const texto = valor?.trim() ?? '';
       return /^(?:n[ãa]o informado|n\/a|-)$/i.test(texto) ? '' : texto;
@@ -734,15 +766,11 @@ export class Home implements OnInit, OnDestroy {
     }
 
     const pesquisaCodificada = encodeURIComponent(termoPesquisa);
-
-    const pesquisaSlug = termoPesquisa
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
+    const pesquisaSlug = this.normalizarTexto(termoPesquisa)
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
-    return [
+    const links: LinkLojaPesquisa[] = [
       {
         nome: 'Mercado Livre',
         url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
@@ -760,6 +788,9 @@ export class Home implements OnInit, OnDestroy {
         url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`,
       },
     ];
+
+    this.linksLojasCache.set(chaveCache, links);
+    return links;
   }
 
   private limparAvisoBusca(): void {
@@ -810,10 +841,14 @@ export class Home implements OnInit, OnDestroy {
   }
 
   private filtrarCatalogoLocal(termo: string): void {
-    const buscaNormalizada = this.normalizarTexto(termo);
+    const palavras = this.normalizarTexto(termo).split(/\s+/).filter(Boolean);
     this.sugestoesBusca = this.catalogoLeve
-      .filter((item) => this.normalizarTexto(item.nome).includes(buscaNormalizada))
+      .filter((item) => {
+        const nomeNormalizado = this.normalizarTexto(item.nome);
+        return palavras.every((palavra) => nomeNormalizado.includes(palavra));
+      })
       .slice(0, 10);
+    this.indiceSugestaoAtiva = -1;
   }
 
   aoAlterarBusca(): void {
@@ -830,12 +865,69 @@ export class Home implements OnInit, OnDestroy {
 
     if (!termoAtual) {
       this.sugestoesBusca = [];
+      this.indiceSugestaoAtiva = -1;
       this.mostrarSugestoes = false;
       return;
     }
 
+    if (this.erroCatalogo) {
+      this.carregarCatalogoLeve();
+    }
+
     this.mostrarSugestoes = true;
     this.filtrarCatalogoLocal(termoAtual);
+  }
+
+  aoFocarBusca(): void {
+    if (this.erroCatalogo) {
+      this.carregarCatalogoLeve();
+    }
+
+    if (this.termoBusca.trim() && !this.celularSelecionado) {
+      this.mostrarSugestoes = true;
+    }
+  }
+
+  aoPressionarTeclaBusca(event: KeyboardEvent): void {
+    const listaAberta = this.mostrarSugestoes && this.sugestoesBusca.length > 0;
+
+    if (event.key === 'ArrowDown' && listaAberta) {
+      event.preventDefault();
+      this.indiceSugestaoAtiva = (this.indiceSugestaoAtiva + 1) % this.sugestoesBusca.length;
+      return;
+    }
+
+    if (event.key === 'ArrowUp' && listaAberta) {
+      event.preventDefault();
+      this.indiceSugestaoAtiva =
+        (this.indiceSugestaoAtiva - 1 + this.sugestoesBusca.length) % this.sugestoesBusca.length;
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+
+      if (this.celularSelecionado) {
+        this.adicionarAComparacao();
+        return;
+      }
+
+      if (listaAberta) {
+        const alvo =
+          this.indiceSugestaoAtiva >= 0
+            ? this.sugestoesBusca[this.indiceSugestaoAtiva]
+            : this.sugestoesBusca.length === 1
+              ? this.sugestoesBusca[0]
+              : null;
+
+        if (alvo) {
+          this.selecionarSugestao(alvo);
+          return;
+        }
+      }
+
+      this.adicionarAComparacao();
+    }
   }
 
   limparBusca(): void {
@@ -844,6 +936,7 @@ export class Home implements OnInit, OnDestroy {
     this.termoBusca = '';
     this.celularSelecionado = null;
     this.sugestoesBusca = [];
+    this.indiceSugestaoAtiva = -1;
     this.mostrarSugestoes = false;
     this.limparAvisoBusca();
   }
@@ -854,15 +947,11 @@ export class Home implements OnInit, OnDestroy {
   }
 
   async selecionarSugestao(sugestao: SugestaoCelular): Promise<void> {
-    if (this.timerDebounceBusca) {
-      clearTimeout(this.timerDebounceBusca);
-      this.timerDebounceBusca = null;
-    }
-    this.abortBusca?.abort();
     this.mostrarSugestoes = false;
     this.limparAvisoBusca();
     this.termoBusca = sugestao.nome;
     this.sugestoesBusca = [];
+    this.indiceSugestaoAtiva = -1;
     this.celularSelecionado = null;
 
     this.abortDetalhes?.abort();
@@ -906,6 +995,10 @@ export class Home implements OnInit, OnDestroy {
   }
 
   adicionarAComparacao(): void {
+    if (this.carregandoDetalhes) {
+      return;
+    }
+
     if (!this.celularSelecionado) {
       this.exibirAvisoBusca('Por favor, selecione um celular da lista de sugestões.', 'erro');
       return;
@@ -990,17 +1083,6 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
-  obterJustificativaFacilito(celularId: number): string {
-    if (this.resultadoFacilito?.status !== 'concluida') {
-      return '';
-    }
-
-    return (
-      this.resultadoFacilito.classificacao.find((item) => item.celularId === celularId)
-        ?.justificativa ?? ''
-    );
-  }
-
   obterNomeCelular(celularId: number): string {
     const celular = this.listaComparacao.find((item) => item.id === celularId);
 
@@ -1012,19 +1094,7 @@ export class Home implements OnInit, OnDestroy {
 
     celular.specs[chave] = String(novoValor);
 
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
-    if (campos.includes(chave as CampoEspecificacao)) {
+    if (this.camposEspecificacao.includes(chave as CampoEspecificacao)) {
       celular.origemEspecificacoes ??= {} as Record<
         CampoEspecificacao,
         OrigemEspecificacaoFacilito
@@ -1035,35 +1105,19 @@ export class Home implements OnInit, OnDestroy {
   }
 
   private montarTextoDetalhesFacilito(celular: Celular, campo: CampoEspecificacao): string {
-    switch (campo) {
-      case 'tela':
-        return (celular.detalhesTecnicos?.tela ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'processador':
-        return (celular.detalhesTecnicos?.processador ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'bateria':
-        return (celular.detalhesTecnicos?.bateria ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'camera':
-        return (celular.detalhesTecnicos?.camera ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'recursosExtras':
-        return (celular.detalhesTecnicos?.recursosExtras ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      default:
-        return '';
+    if (
+      campo === 'tela' ||
+      campo === 'processador' ||
+      campo === 'bateria' ||
+      campo === 'camera' ||
+      campo === 'recursosExtras'
+    ) {
+      return this.obterDetalhesSecao(celular, campo)
+        .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+        .join('; ');
     }
+
+    return '';
   }
 
   private montarValorCompletoFacilito(
@@ -1085,21 +1139,9 @@ export class Home implements OnInit, OnDestroy {
   private montarEspecificacoesFacilito(
     celular: Celular,
   ): Record<CampoEspecificacao, DadoEspecificacaoFacilito> {
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
     const especificacoes = {} as Record<CampoEspecificacao, DadoEspecificacaoFacilito>;
 
-    for (const campo of campos) {
+    for (const campo of this.camposEspecificacao) {
       const valorOriginal = celular.specs[campo] ?? '';
       const valor = this.montarValorCompletoFacilito(celular, campo, valorOriginal);
 
