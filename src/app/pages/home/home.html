@@ -20,7 +20,7 @@
           Bem-vindo, <strong>{{ apelidoUsuario }}</strong>
         </a>
       } @else {
-        <a routerLink="/login" class="saudacao-usuario">
+        <a routerLink="/login" class="saudacao-usuario entrar">
           Entrar
         </a>
       }
@@ -51,28 +51,48 @@
             placeholder="Digite o celular que você viu na loja..."
             [(ngModel)]="termoBusca"
             (ngModelChange)="aoAlterarBusca()"
+            (focus)="termoBusca.trim() && !celularSelecionado && (mostrarSugestoes = true)"
+            (keydown.enter)="adicionarAComparacao()"
             autocomplete="off">
+
+          @if (termoBusca) {
+            <button
+              type="button"
+              class="btn-limpar-busca"
+              (click)="limparBusca()"
+              aria-label="Limpar busca"
+              title="Limpar busca">
+              &times;
+            </button>
+          }
 
           <button
             type="button"
             class="btn-adicionar"
+            [disabled]="carregandoDetalhes"
             (click)="adicionarAComparacao()">
             Adicionar
           </button>
 
-          @if (sugestoesBusca.length > 0 && termoBusca !== celularSelecionado?.nome) {
+          @if (mostrarSugestoes && termoBusca.trim().length > 0 && termoBusca !== celularSelecionado?.nome) {
             <ul class="lista-sugestoes">
-              @for (sugestao of sugestoesBusca; track sugestao.id) {
-                <li (click)="selecionarSugestao(sugestao)">
-                  <img
-                    [src]="sugestao.imagem || '/img/projeto/celular-padrao.svg'"
-                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
-                    [alt]="sugestao.nome"
-                    width="30"
-                    referrerpolicy="no-referrer"
-                    loading="lazy">
-                  <span>{{ sugestao.nome }}</span>
-                </li>
+              @if (carregandoCatalogo && catalogoLeve.length === 0) {
+                <li class="item-sugestao-status">Carregando catálogo de celulares...</li>
+              } @else if (sugestoesBusca.length === 0) {
+                <li class="item-sugestao-status">Nenhum celular encontrado para "{{ termoBusca.trim() }}".</li>
+              } @else {
+                @for (sugestao of sugestoesBusca; track sugestao.id) {
+                  <li (click)="selecionarSugestao(sugestao)">
+                    <img
+                      [src]="sugestao.imagem || imagemPadrao"
+                      (error)="aoErrarImagem($event)"
+                      [alt]="sugestao.nome"
+                      width="30"
+                      referrerpolicy="no-referrer"
+                      loading="lazy">
+                    <span>{{ sugestao.nome }}</span>
+                  </li>
+                }
               }
             </ul>
           }
@@ -95,9 +115,23 @@
       </div>
 
       <div class="comparacao-status">
+        
         <div class="status-info">
-          <h3>Comparando {{ listaComparacao.length }} celular(es)</h3>
+          <h3>
+            @if (listaComparacao.length === 0) {
+              Nenhum celular na comparação
+            } @else if (listaComparacao.length === 1) {
+              Comparando 1 celular (1/3)
+            } @else {
+              Comparando {{ listaComparacao.length }} celulares ({{ listaComparacao.length }}/3)
+            }
+          </h3>
 
+          @if (listaComparacao.length > 0) {
+            <button type="button" class="btn-limpar-tudo" (click)="limparComparacao()">
+              Limpar tudo
+            </button>
+          }
         </div>
 
         <div class="indicadores-container">
@@ -147,11 +181,7 @@
             class="card-comparativo"
             [class.is-vencedor-card]="resultadoFacilito?.status === 'concluida' && obterPosicaoFacilito(celular.id) === 1">
 
-            @let detalhesProcessador = celular.detalhesTecnicos?.processador ?? [];
-            @let detalhesBateria = celular.detalhesTecnicos?.bateria ?? [];
-            @let detalhesTela = celular.detalhesTecnicos?.tela ?? [];
-            @let detalhesCamera = celular.detalhesTecnicos?.camera ?? [];
-            @let detalhesRecursosExtras = celular.detalhesTecnicos?.recursosExtras ?? [];
+            @let detalhesProcessador = obterDetalhesSecao(celular, 'processador');
 
              @if (resultadoFacilito?.status === 'concluida') {
               @if (obterPosicaoFacilito(celular.id); as posicao) {
@@ -185,8 +215,8 @@
 
             <div class="celular-img">
               <img
-                [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
-                (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
+                [src]="celular.imagem || imagemPadrao"
+                (error)="aoErrarImagem($event)"
                 [alt]="celular.nome"
                 referrerpolicy="no-referrer"
                 loading="lazy">
@@ -199,7 +229,7 @@
             <div class="info">
 
               <div class="todas-infos">
-                @if (celular.versoes?.length) {
+                @if (opcoesArmazenamento(celular).length > 1) {
                   <div class="seletor-especificacao">
                     <div class="cabecalho-seletor-especificacao">
                       <label [for]="'armazenamento-' + celular.id">
@@ -253,7 +283,7 @@
               </div>
 
               <div class="todas-infos">
-                @if (celular.versoes?.length) {
+                @if (opcoesRam(celular).length > 1) {
                   <div class="seletor-especificacao">
                     <div class="cabecalho-seletor-especificacao">
                       <label [for]="'ram-' + celular.id">
@@ -355,139 +385,47 @@
                   <div class="lista-detalhes-tecnicos">
                     <div class="linha-detalhe-tecnico">
                       <span>Modelo</span>
-                      <strong>{{ celular.specs.gpu }}</strong>
+                      <strong>{{ obterGpu(celular) }}</strong>
                     </div>
                   </div>
                 </section>
               </div>
 
-              <div class="todas-infos">
-                <section class="grupo-detalhes-tecnicos">
-                  <div class="cabecalho-detalhes-tecnicos">
-                    <strong>Bateria</strong>
+              @for (secao of secoesTecnicas; track secao.chave) {
+                @let itensSecao = obterDetalhesSecao(celular, secao.chave);
 
-                    <button
-                      type="button"
-                      class="botao-info-especificacao"
-                      aria-label="Entenda a bateria"
-                      (click)="abrirDicionario('bateria')">
-                      <img src="/img/projeto/help.svg" alt="help-icon">
-                    </button>
-                  </div>
+                <div class="todas-infos">
+                  <section class="grupo-detalhes-tecnicos">
+                    <div class="cabecalho-detalhes-tecnicos">
+                      <strong>{{ secao.titulo }}</strong>
 
-                  <div class="lista-detalhes-tecnicos">
-                    @if (detalhesBateria.length) {
-                      @for (detalhe of detalhesBateria; track $index) {
+                      <button
+                        type="button"
+                        class="botao-info-especificacao"
+                        [attr.aria-label]="secao.ariaLabel"
+                        (click)="abrirDicionario(secao.dicionarioKey)">
+                        <img src="/img/projeto/help.svg" alt="help-icon">
+                      </button>
+                    </div>
+
+                    <div class="lista-detalhes-tecnicos">
+                      @if (itensSecao.length) {
+                        @for (detalhe of itensSecao; track $index) {
+                          <div class="linha-detalhe-tecnico">
+                            <span>{{ detalhe.rotulo }}</span>
+                            <strong>{{ detalhe.valor }}</strong>
+                          </div>
+                        }
+                      } @else {
                         <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
-                          <strong>{{ detalhe.valor }}</strong>
+                          <span>Resumo</span>
+                          <strong>{{ celular.specs[secao.chave] }}</strong>
                         </div>
                       }
-                    } @else {
-                      <div class="linha-detalhe-tecnico">
-                        <span>Resumo</span>
-                        <strong>{{ celular.specs.bateria }}</strong>
-                      </div>
-                    }
-                  </div>
-                </section>
-              </div>
-
-              <div class="todas-infos">
-                <section class="grupo-detalhes-tecnicos">
-                  <div class="cabecalho-detalhes-tecnicos">
-                    <strong>Tela</strong>
-
-                    <button
-                      type="button"
-                      class="botao-info-especificacao"
-                      aria-label="Entenda a tela"
-                      (click)="abrirDicionario('tela')">
-                      <img src="/img/projeto/help.svg" alt="help-icon">
-                    </button>
-                  </div>
-
-                  <div class="lista-detalhes-tecnicos">
-                    @if (detalhesTela.length) {
-                      @for (detalhe of detalhesTela; track $index) {
-                        <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
-                          <strong>{{ detalhe.valor }}</strong>
-                        </div>
-                      }
-                    } @else {
-                      <div class="linha-detalhe-tecnico">
-                        <span>Resumo</span>
-                        <strong>{{ celular.specs.tela }}</strong>
-                      </div>
-                    }
-                  </div>
-                </section>
-              </div>
-
-              <div class="todas-infos">
-                <section class="grupo-detalhes-tecnicos">
-                  <div class="cabecalho-detalhes-tecnicos">
-                    <strong>Câmeras</strong>
-
-                    <button
-                      type="button"
-                      class="botao-info-especificacao"
-                      aria-label="Entenda as câmeras"
-                      (click)="abrirDicionario('camera')">
-                      <img src="/img/projeto/help.svg" alt="help-icon">
-                    </button>
-                  </div>
-
-                  <div class="lista-detalhes-tecnicos">
-                    @if (detalhesCamera.length) {
-                      @for (detalhe of detalhesCamera; track $index) {
-                        <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
-                          <strong>{{ detalhe.valor }}</strong>
-                        </div>
-                      }
-                    } @else {
-                      <div class="linha-detalhe-tecnico">
-                        <span>Resumo</span>
-                        <strong>{{ celular.specs.camera }}</strong>
-                      </div>
-                    }
-                  </div>
-                </section>
-              </div>
-
-              <div class="todas-infos">
-                <section class="grupo-detalhes-tecnicos">
-                  <div class="cabecalho-detalhes-tecnicos">
-                    <strong>Recursos Extras</strong>
-
-                    <button
-                      type="button"
-                      class="botao-info-especificacao"
-                      aria-label="Entenda os recursos extras"
-                      (click)="abrirDicionario('recursosExtras')">
-                      <img src="/img/projeto/help.svg" alt="help-icon">
-                    </button>
-                  </div>
-
-                  <div class="lista-detalhes-tecnicos">
-                    @if (detalhesRecursosExtras.length) {
-                      @for (detalhe of detalhesRecursosExtras; track $index) {
-                        <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
-                          <strong>{{ detalhe.valor }}</strong>
-                        </div>
-                      }
-                    } @else {
-                      <div class="linha-detalhe-tecnico">
-                        <span>Resumo</span>
-                        <strong>{{ celular.specs.recursosExtras }}</strong>
-                      </div>
-                    }
-                  </div>
-                </section>
-              </div>
+                    </div>
+                  </section>
+                </div>
+              }
 
               <div class="todas-infos">
                 <section class="grupo-detalhes-tecnicos">
@@ -498,7 +436,7 @@
                   <div class="lista-detalhes-tecnicos">
                     <div class="linha-detalhe-tecnico">
                       <span>Faixa Média</span>
-                      <strong>{{ celular.specs.faixaPreco }}</strong>
+                      <strong>{{ obterFaixaPreco(celular) }}</strong>
                     </div>
                   </div>
                 </section>

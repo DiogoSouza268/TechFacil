@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
@@ -66,12 +66,28 @@ export interface VersaoCelular {
   ram: string;
 }
 
+type SecaoTecnicaLista = 'bateria' | 'tela' | 'camera' | 'recursosExtras';
+
+interface ConfigSecaoTecnica {
+  chave: SecaoTecnicaLista;
+  titulo: string;
+  dicionarioKey: string;
+  ariaLabel: string;
+}
+
 export interface Celular {
   id: number;
   nome: string;
-  versoes?: VersaoCelular[];
-  precoLoja?: number | null;
   imagem: string;
+  versoes?: VersaoCelular[];
+  processador?: DetalheTecnico[];
+  gpu?: string;
+  tela?: DetalheTecnico[];
+  bateria?: DetalheTecnico[];
+  camera?: DetalheTecnico[];
+  recursosExtras?: DetalheTecnico[];
+  faixaPreco?: string;
+  precoLoja?: number | null;
   specs: Specs;
   detalhesTecnicos?: DetalhesTecnicos;
   origemEspecificacoes?: Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
@@ -116,6 +132,47 @@ export class Home implements OnInit, OnDestroy {
   sugestoesBusca: SugestaoCelular[] = [];
   carregandoSugestoes = false;
   carregandoDetalhes = false;
+
+  catalogoLeve: SugestaoCelular[] = [];
+  carregandoCatalogo = false;
+  mostrarSugestoes = false;
+
+  readonly secoesTecnicas: ConfigSecaoTecnica[] = [
+    {
+      chave: 'bateria',
+      titulo: 'Bateria',
+      dicionarioKey: 'bateria',
+      ariaLabel: 'Entenda a bateria',
+    },
+    { chave: 'tela', titulo: 'Tela', dicionarioKey: 'tela', ariaLabel: 'Entenda a tela' },
+    {
+      chave: 'camera',
+      titulo: 'Câmeras',
+      dicionarioKey: 'camera',
+      ariaLabel: 'Entenda as câmeras',
+    },
+    {
+      chave: 'recursosExtras',
+      titulo: 'Recursos Extras',
+      dicionarioKey: 'recursosExtras',
+      ariaLabel: 'Entenda os recursos extras',
+    },
+  ];
+
+  @HostListener('document:click', ['$event'])
+  aoClicarFora(event: MouseEvent): void {
+    const alvo = event.target as HTMLElement | null;
+    if (!alvo?.closest('.search-bar')) {
+      this.mostrarSugestoes = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  aoPressionarEsc(): void {
+    this.mostrarSugestoes = false;
+    if (this.termoExibido) this.fecharDicionario();
+    if (this.exibirAvisoModal) this.fecharModal();
+  }
 
   private timerDebounceBusca: ReturnType<typeof setTimeout> | null = null;
   private abortBusca: AbortController | null = null;
@@ -399,7 +456,28 @@ export class Home implements OnInit, OnDestroy {
     return versoes;
   }
 
-  imagemPadrao = 'assets/celular-padrao.svg';
+  readonly imagemPadrao = '/img/projeto/celular-padrao.svg';
+
+  obterDetalhesSecao(celular: Celular, secao: 'processador' | SecaoTecnicaLista): DetalheTecnico[] {
+    const lista = celular[secao] ?? celular.detalhesTecnicos?.[secao] ?? [];
+    if (secao === 'processador') {
+      return lista.filter((item) => item?.rotulo?.trim().toLowerCase() !== 'gpu');
+    }
+    return lista;
+  }
+
+  obterGpu(celular: Celular): string {
+    return celular.gpu?.trim() || celular.specs?.gpu?.trim() || 'Não informado';
+  }
+
+  obterFaixaPreco(celular: Celular): string {
+    return (
+      celular.faixaPreco?.trim() ||
+      celular.specs?.faixaPreco?.trim() ||
+      celular.detalhesTecnicos?.faixaPreco?.trim() ||
+      'Não informado'
+    );
+  }
 
   aoErrarImagem(event: Event): void {
     const img = event.target as HTMLImageElement;
@@ -550,23 +628,58 @@ export class Home implements OnInit, OnDestroy {
       this.resultadoFacilito = estado.resultadoFacilito;
       this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
       this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+      this.carregarCatalogoLeve();
+    }
+  }
+
+  private async carregarCatalogoLeve(): Promise<void> {
+    this.carregandoCatalogo = true;
+
+    try {
+      const resposta = await fetch(`${environment.apiUrl}/celulares?resumo=1`);
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+
+      const dados = await resposta.json();
+      this.catalogoLeve = Array.isArray(dados) ? dados : [];
+
+      if (this.termoBusca.trim().length > 0 && !this.celularSelecionado) {
+        this.filtrarCatalogoLocal(this.termoBusca.trim());
+      }
+    } catch (erro) {
+      console.error('Erro ao pré-carregar catálogo:', erro);
+    } finally {
+      this.carregandoCatalogo = false;
     }
   }
 
   private prepararCelular(celular: Celular): Celular {
+    const processador = this.obterDetalhesSecao(celular, 'processador');
+    const bateria = this.obterDetalhesSecao(celular, 'bateria');
+    const tela = this.obterDetalhesSecao(celular, 'tela');
+    const camera = this.obterDetalhesSecao(celular, 'camera');
+    const recursosExtras = this.obterDetalhesSecao(celular, 'recursosExtras');
+    const gpu = this.obterGpu(celular);
+    const faixaPreco = this.obterFaixaPreco(celular);
+
     const preparado: Celular = {
       ...celular,
       versoes: this.incluirVersaoInicial(celular),
-      detalhesTecnicos: celular.detalhesTecnicos ?? {},
+      processador,
+      gpu,
+      tela,
+      bateria,
+      camera,
+      recursosExtras,
+      faixaPreco,
       specs: {
         armazenamento: celular.specs?.armazenamento ?? '',
         ram: celular.specs?.ram ?? '',
         bateria: celular.specs?.bateria ?? '',
         processador: celular.specs?.processador ?? '',
-        gpu: celular.specs?.gpu ?? '',
+        gpu: celular.specs?.gpu || gpu,
         tela: celular.specs?.tela ?? '',
         camera: celular.specs?.camera ?? '',
-        faixaPreco: celular.specs?.faixaPreco || celular.detalhesTecnicos?.faixaPreco || '',
+        faixaPreco: celular.specs?.faixaPreco || faixaPreco,
         recursosExtras: celular.specs?.recursosExtras ?? '',
         imagem: celular.specs?.imagem,
       },
@@ -689,6 +802,20 @@ export class Home implements OnInit, OnDestroy {
     }, 4000);
   }
 
+  private normalizarTexto(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  private filtrarCatalogoLocal(termo: string): void {
+    const buscaNormalizada = this.normalizarTexto(termo);
+    this.sugestoesBusca = this.catalogoLeve
+      .filter((item) => this.normalizarTexto(item.nome).includes(buscaNormalizada))
+      .slice(0, 10);
+  }
+
   aoAlterarBusca(): void {
     const termoAtual = this.termoBusca.trim();
 
@@ -701,55 +828,29 @@ export class Home implements OnInit, OnDestroy {
 
     this.limparAvisoBusca();
 
-    if (this.timerDebounceBusca) {
-      clearTimeout(this.timerDebounceBusca);
-    }
-
-    if (termoAtual.length < 2) {
-      this.abortBusca?.abort();
+    if (!termoAtual) {
       this.sugestoesBusca = [];
-      this.carregandoSugestoes = false;
+      this.mostrarSugestoes = false;
       return;
     }
 
-    this.timerDebounceBusca = setTimeout(() => {
-      this.buscarSugestoes(termoAtual);
-    }, 300);
+    this.mostrarSugestoes = true;
+    this.filtrarCatalogoLocal(termoAtual);
   }
 
-  private async buscarSugestoes(termo: string): Promise<void> {
-    this.abortBusca?.abort();
-    const controller = new AbortController();
-    this.abortBusca = controller;
-    this.carregandoSugestoes = true;
+  limparBusca(): void {
+    this.abortDetalhes?.abort();
+    this.carregandoDetalhes = false;
+    this.termoBusca = '';
+    this.celularSelecionado = null;
+    this.sugestoesBusca = [];
+    this.mostrarSugestoes = false;
+    this.limparAvisoBusca();
+  }
 
-    try {
-      const url = `${environment.apiUrl}/celulares?busca=${encodeURIComponent(termo)}&limite=10`;
-      const resposta = await fetch(url, { signal: controller.signal });
-
-      if (!resposta.ok) {
-        throw new Error(`HTTP ${resposta.status}`);
-      }
-
-      const dados = await resposta.json();
-
-      if (this.abortBusca !== controller) {
-        return;
-      }
-
-      this.sugestoesBusca = Array.isArray(dados) ? dados : [];
-    } catch (erro: unknown) {
-      if (erro instanceof DOMException && erro.name === 'AbortError') {
-        return;
-      }
-      console.error('Erro ao buscar celulares:', erro);
-      this.sugestoesBusca = [];
-      this.exibirAvisoBusca('Não foi possível buscar celulares agora. Tente novamente.', 'erro');
-    } finally {
-      if (this.abortBusca === controller) {
-        this.carregandoSugestoes = false;
-      }
-    }
+  limparComparacao(): void {
+    this.listaComparacao = [];
+    this.invalidarResultadoFacilito();
   }
 
   async selecionarSugestao(sugestao: SugestaoCelular): Promise<void> {
@@ -758,8 +859,7 @@ export class Home implements OnInit, OnDestroy {
       this.timerDebounceBusca = null;
     }
     this.abortBusca?.abort();
-    this.carregandoSugestoes = false;
-
+    this.mostrarSugestoes = false;
     this.limparAvisoBusca();
     this.termoBusca = sugestao.nome;
     this.sugestoesBusca = [];
@@ -1186,6 +1286,10 @@ export class Home implements OnInit, OnDestroy {
     this.exibirAvisoModal = false;
   }
 
+  fecharDicionario(): void {
+    this.termoExibido = null;
+  }
+
   abrirDicionario(termoKey: string): void {
     if (!this.dicionarioTermos[termoKey]) {
       return;
@@ -1193,24 +1297,11 @@ export class Home implements OnInit, OnDestroy {
 
     this.termoExibido = this.dicionarioTermos[termoKey];
 
-    const elemento = document.getElementById('infoFacil');
-
-    elemento?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-    });
-
     setTimeout(() => {
-      const elemento = document.getElementById('infoFacil');
-      if (elemento) {
-        elemento.scrollIntoView({
-          block: 'center',
-        });
-      }
-    }, 80);
-  }
-
-  fecharDicionario(): void {
-    this.termoExibido = null;
+      document.getElementById('infoFacil')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 50);
   }
 }
