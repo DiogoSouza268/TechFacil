@@ -1418,3 +1418,61 @@ main.main-content {
   object-fit: contain;
   flex-shrink: 0;
 }
+
+.facilito-mascote img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.facilito-apresentacao .erro-facilito p {
+  max-width: none;
+  color: #b91c1c;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.acoes-erro-facilito {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-erro-primario,
+.btn-erro-secundario {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-erro-primario {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+}
+
+.btn-erro-primario:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.btn-erro-primario:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-erro-secundario {
+  background: #ffffff;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.btn-erro-secundario:hover {
+  background: #fee2e2;
+}

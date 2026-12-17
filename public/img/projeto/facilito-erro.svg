@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Facilito com expressão de erro">
+
+  <style>
+    .mascote {
+      transform-box: view-box;
+      transform-origin: 100px 157px;
+      animation:
+        tremer 0.45s ease-in-out 1,
+        suspiro 3.2s ease-in-out 0.6s infinite;
+    }
+
+    @keyframes tremer {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+
+    @keyframes suspiro {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(2.5px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mascote {
+        animation: none;
+      }
+    }
+  </style>
+
+  
+  <rect width="200" height="200" fill="#059669" />
+
+  
+  <rect x="18" y="18" width="164" height="164" rx="40" fill="#FFFFFF" />
+
+  
+  <g class="mascote" fill="#059669">
+    
+    <rect x="72" y="42" width="8" height="22" rx="4" transform="rotate(-32 76 53)" />
+    <rect x="120" y="42" width="8" height="22" rx="4" transform="rotate(32 124 53)" />
+
+    
+    <rect x="135" y="102" width="14" height="42" rx="7" transform="rotate(-40 142 123)" />
+
+    
+    <rect x="60" y="55" width="80" height="102" rx="38" />
+
+    
+    <g fill="none" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round">
+      <path d="M 77 82 L 89 94 M 89 82 L 77 94" />
+      <path d="M 111 82 L 123 94 M 123 82 L 111 94" />
+    </g>
+
+    
+    <path d="M 83 118 Q 100 104 117 118" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+  </g>
+</svg>

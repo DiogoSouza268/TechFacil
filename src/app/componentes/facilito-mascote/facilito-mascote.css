@@ -4,46 +4,185 @@
   display: block;
 }
 
+.mascote-corpo {
+  transform-box: view-box;
+  transform-origin: 100px 157px;
+  animation: respirar 3.6s ease-in-out infinite;
+}
+
+.antena-esq {
+  transform-box: view-box;
+  transform-origin: 79px 61px;
+  transition: transform 0.25s ease;
+}
+
+.antena-dir {
+  transform-box: view-box;
+  transform-origin: 121px 61px;
+  transition: transform 0.25s ease;
+}
+
+.braco-facilito {
+  transform-box: view-box;
+  transform-origin: 130px 110px;
+  transition: transform 0.25s ease;
+}
+
 .olho-facilito,
-.boca-facilito {
+.boca-facilito,
+.icone-dica,
+.icone-alerta,
+.brilho-1,
+.brilho-2,
+.notas-divertido {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-/* 1. Sempre ativo: pisca naturalmente de tempos em tempos */
+/* Camadas que só aparecem conforme a reação ativa */
+.olhos-normais,
+.olho-dir {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.olhos-felizes,
+.olho-piscando,
+.sobrancelhas-alerta {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.brilhos-aceno,
+.icone-dica,
+.icone-alerta,
+.notas-divertido {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 1. Sempre ativo: pisca naturalmente */
 .olho-facilito {
   animation: piscar-olhos 4.2s ease-in-out infinite;
 }
 
-/* 2. Pensando (carregando e sem falar): olha para os lados como se estivesse comparando */
-.facilito-svg.pensando:not(.falando) .grupo-olhos {
+/* 2. Pensando (pausa entre falas sem expressão fechada) */
+.facilito-svg.pensando:not(.falando):not(.reacao-aceno):not(.reacao-divertido) .grupo-olhos {
   animation: olhar-pensando 2.4s ease-in-out infinite;
 }
 
-/* 3. Falando (enquanto as letras aparecem): sua animação original da boca */
+/* 3. Falando (mantém sua animação original da boca) */
 .facilito-svg.falando .boca-facilito {
   animation: facilito-falando 260ms ease-in-out infinite alternate;
 }
 
+/* 4. Reação: ACENO (olhos ^ ^, braço acenando, brilhos) */
+.facilito-svg.reacao-aceno .olhos-normais {
+  opacity: 0;
+}
+
+.facilito-svg.reacao-aceno .olhos-felizes {
+  opacity: 1;
+}
+
+.facilito-svg.reacao-aceno .braco-facilito {
+  animation: acenar 0.8s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-aceno .brilhos-aceno {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.facilito-svg.reacao-aceno .brilho-1 {
+  animation: pulsar-brilho 1.5s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-aceno .brilho-2 {
+  animation: pulsar-brilho 1.5s ease-in-out 0.35s infinite;
+}
+
+/* 5. Reação: DICA (lâmpada brilhando e antenas atentas) */
+.facilito-svg.reacao-dica .icone-dica {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.facilito-svg.reacao-dica .raios-dica {
+  animation: piscar-raios 1.2s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-dica .antena-esq {
+  animation: antena-esq-balancar 1.6s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-dica .antena-dir {
+  animation: antena-dir-balancar 1.6s ease-in-out 0.15s infinite;
+}
+
+/* 6. Reação: ALERTA (sobrancelhas atentas, triângulo pulsando) */
+.facilito-svg.reacao-alerta .sobrancelhas-alerta {
+  opacity: 1;
+}
+
+.facilito-svg.reacao-alerta .icone-alerta {
+  opacity: 1;
+  transform: scale(1);
+  animation: pulsar-alerta 1.3s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-alerta .antena-esq {
+  animation: antena-alerta-esq 0.9s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-alerta .antena-dir {
+  animation: antena-alerta-dir 0.9s ease-in-out infinite;
+}
+
+/* 7. Reação: DIVERTIDO (piscadinha e balanço leve) */
+.facilito-svg.reacao-divertido .olho-dir {
+  opacity: 0;
+}
+
+.facilito-svg.reacao-divertido .olho-esq {
+  animation: none;
+}
+
+.facilito-svg.reacao-divertido .olho-piscando {
+  opacity: 1;
+}
+
+.facilito-svg.reacao-divertido .mascote-corpo {
+  animation: balancar-divertido 1.4s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-divertido .notas-divertido {
+  opacity: 1;
+  transform: scale(1);
+  animation: pulsar-brilho 1.4s ease-in-out infinite;
+}
+
+/* ================= KEYFRAMES ================= */
+
+@keyframes respirar {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2.5px); }
+}
+
 @keyframes piscar-olhos {
-  0%, 91%, 100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.08);
-  }
+  0%, 91%, 100% { transform: scaleY(1); }
+  95%           { transform: scaleY(0.08); }
 }
 
 @keyframes olhar-pensando {
-  0%, 100% {
-    transform: translate(0, 0);
-  }
-  20%, 40% {
-    transform: translate(-4px, -2px);
-  }
-  60%, 80% {
-    transform: translate(4px, -2px);
-  }
+  0%, 100% { transform: translate(0, 0); }
+  20%, 40% { transform: translate(-4px, -2px); }
+  60%, 80% { transform: translate(4px, -2px); }
 }
 
 @keyframes facilito-falando {
@@ -53,12 +192,67 @@
   100% { transform: scaleY(0.32); }
 }
 
+@keyframes acenar {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-28deg); }
+}
+
+@keyframes pulsar-brilho {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50%      { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes piscar-raios {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+
+@keyframes antena-esq-balancar {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-8deg); }
+}
+
+@keyframes antena-dir-balancar {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(8deg); }
+}
+
+@keyframes antena-alerta-esq {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-10deg); }
+  75%      { transform: rotate(4deg); }
+}
+
+@keyframes antena-alerta-dir {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(10deg); }
+  75%      { transform: rotate(-4deg); }
+}
+
+@keyframes pulsar-alerta {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.08); }
+}
+
+@keyframes balancar-divertido {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+  50%      { transform: rotate(2.5deg) translateY(-3px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mascote-corpo,
   .olho-facilito,
   .grupo-olhos,
-  .boca-facilito {
+  .boca-facilito,
+  .antena-esq,
+  .antena-dir,
+  .braco-facilito,
+  .brilho-1,
+  .brilho-2,
+  .raios-dica,
+  .icone-alerta,
+  .notas-divertido {
     animation: none !important;
-    transform: none;
   }
 
   .facilito-svg.falando .boca-facilito {

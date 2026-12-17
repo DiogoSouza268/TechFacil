@@ -14,7 +14,7 @@ import {
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito,
 } from '../../services/facilito.service';
-import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
+import { FacilitoMascote, type ReacaoFacilito } from '../../componentes/facilito-mascote/facilito-mascote';
 import { ComparacoesService } from '../../services/comparacoes.service';
 
 export interface Specs {
@@ -47,6 +47,11 @@ export interface DetalhesTecnicos {
 interface LinkLojaPesquisa {
   nome: string;
   url: string;
+}
+
+interface MensagemFacilito {
+  texto: string;
+  reacao: ReacaoFacilito;
 }
 
 interface SpecDetalhe {
@@ -205,34 +210,112 @@ export class Home implements OnInit, OnDestroy {
   private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
-  private filaMensagensFacilito: string[] = [];
 
-  private readonly mensagensAberturaFacilito: string[] = [
-    'Gostei da escolha dos celulares!',
-    'Enquanto analiso seus celulares, vou te contar algumas dicas e curiosidades!',
+  
+
+  private versaoComparacao = 0;
+
+  private assinaturaUltimaComparacao: string | null = null;
+  private assinaturaUltimaSalva: string | null = null;
+
+  reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
+
+  private filaMensagensFacilito: MensagemFacilito[] = [];
+
+  private readonly mensagensAberturaFacilito: MensagemFacilito[] = [
+    { texto: 'Gostei da escolha dos celulares!', reacao: 'aceno' },
+    {
+      texto: 'Enquanto analiso seus celulares, vou te contar algumas dicas e curiosidades!',
+      reacao: 'aceno',
+    },
   ];
 
-  private readonly curiosidadesFacilito: string[] = [
-    'Molhou o celular? Nada de colocar no pote de arroz! O arroz não seca a água.',
-    'Deixe a tela para apagar automaticamente após 15 ou 30 segundos sem fazer nada.',
-    'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
-    'Se a memória do celular estiver cheia, ele fica lento e cansado. Deixe sempre um espacinho livre para ele respirar!',
-    'Esqueça aquela história de deixar o celular novo carregando por 12 horas seguidas. Hoje em dia, deu 100%, já pode usar!',
-    'Antigamente era proibido entrar com celular no banco. Hoje, o banco não deixa você fazer nada sem ele!',
-    'Usar carregador pirata barato é igual comer comida estragada: uma hora vai dar dor de cabeça no seu aparelho!',
-    'Deixar o brilho da tela no máximo o dia inteiro bebe a bateria igual água no verão!',
-    'Evite deixar a bateria chegar no 0% toda hora. Colocar para carregar quando bate uns 20% faz ela viver muito mais!',
-    'O celular já aposentou o despertador, a lanterna, o espelho, a calculadora e até o relógio de pulso de muita gente!',
-    'Recebeu mensagem dizendo que ganhou um prêmio sem participar de nada? Desconfie na hora! Não clique em links estranhos.',
-    'Não crie uma senha com 123456 ou com a data do seu aniversário. Capricha na criatividade para proteger suas coisas!',
-    'Deixar o celular vibrando gasta mais bateria do que deixar só tocando som baixinho. Fica a dica!',
-    'Vai para a praia ou piscina? Areia e água salgada são o terror dos celulares. Guarde ele bem longe do mar!',
-    'Não deixe o celular carregando em cima da cama ou do sofá: o tecido esquenta o aparelho e faz mal para a bateria.',
-    'Levar o celular para o banheiro faz uma ida rápida de 2 minutos virar uma expedição de meia hora!',
-    'Não precisa baixar aplicativo que promete limpar memória ou esfriar o celular. A maioria só enche a tela de propaganda!',
+  private readonly curiosidadesFacilito: MensagemFacilito[] = [
+    {
+      texto: 'Molhou o celular? Nada de colocar no pote de arroz! O arroz não seca a água.',
+      reacao: 'alerta',
+    },
+    {
+      texto: 'Deixe a tela para apagar automaticamente após 15 ou 30 segundos sem fazer nada.',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Se a memória do celular estiver cheia, ele fica lento e cansado. Deixe sempre um espacinho livre para ele respirar!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Esqueça aquela história de deixar o celular novo carregando por 12 horas seguidas. Hoje em dia, deu 100%, já pode usar!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Antigamente era proibido entrar com celular no banco. Hoje, o banco não deixa você fazer nada sem ele!',
+      reacao: 'divertido',
+    },
+    {
+      texto:
+        'Usar carregador pirata barato é igual comer comida estragada: uma hora vai dar dor de cabeça no seu aparelho!',
+      reacao: 'alerta',
+    },
+    {
+      texto: 'Deixar o brilho da tela no máximo o dia inteiro bebe a bateria igual água no verão!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Evite deixar a bateria chegar no 0% toda hora. Colocar para carregar quando bate uns 20% faz ela viver muito mais!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'O celular já aposentou o despertador, a lanterna, o espelho, a calculadora e até o relógio de pulso de muita gente!',
+      reacao: 'divertido',
+    },
+    {
+      texto:
+        'Recebeu mensagem dizendo que ganhou um prêmio sem participar de nada? Desconfie na hora! Não clique em links estranhos.',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Não crie uma senha com 123456 ou com a data do seu aniversário. Capricha na criatividade para proteger suas coisas!',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Deixar o celular vibrando gasta mais bateria do que deixar só tocando som baixinho. Fica a dica!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Vai para a praia ou piscina? Areia e água salgada são o terror dos celulares. Guarde ele bem longe do mar!',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Não deixe o celular carregando em cima da cama ou do sofá: o tecido esquenta o aparelho e faz mal para a bateria.',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Levar o celular para o banheiro faz uma ida rápida de 2 minutos virar uma expedição de meia hora!',
+      reacao: 'divertido',
+    },
+    {
+      texto:
+        'Não precisa baixar aplicativo que promete limpar memória ou esfriar o celular. A maioria só enche a tela de propaganda!',
+      reacao: 'alerta',
+    },
   ];
 
-  private embaralharMensagens(lista: string[]): string[] {
+  private embaralharMensagens<T>(lista: T[]): T[] {
     const copia = [...lista];
     for (let i = copia.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -256,9 +339,10 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
-    const frase = this.filaMensagensFacilito[this.indiceMensagemFacilito];
+    const item = this.filaMensagensFacilito[this.indiceMensagemFacilito];
+    this.reacaoFacilitoAtual = item.reacao;
 
-    this.digitarFalaFacilito(frase, () => {
+    this.digitarFalaFacilito(item.texto, () => {
       if (!this.facilitoCarregando) {
         return;
       }
@@ -275,11 +359,6 @@ export class Home implements OnInit, OnDestroy {
       }, 2200);
     });
   }
-
-  private versaoComparacao = 0;
-
-  private assinaturaUltimaComparacao: string | null = null;
-  private assinaturaUltimaSalva: string | null = null;
 
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
@@ -657,6 +736,7 @@ export class Home implements OnInit, OnDestroy {
 
     if (limparTexto) {
       this.mensagemFacilitoAtual = '';
+      this.reacaoFacilitoAtual = 'nenhuma';
     }
 
     this.indiceMensagemFacilito = 0;
@@ -685,6 +765,7 @@ export class Home implements OnInit, OnDestroy {
       this.resultadoFacilito = estado.resultadoFacilito;
       this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
       this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+      this.reacaoFacilitoAtual = estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
     }
     this.carregarCatalogoLeve();
   }
@@ -768,7 +849,6 @@ export class Home implements OnInit, OnDestroy {
 
     return preparado;
   }
-
 
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
     const chaveCache = `${celular.id}:${celular.specs?.armazenamento ?? ''}:${celular.specs?.ram ?? ''}`;
@@ -1289,6 +1369,7 @@ export class Home implements OnInit, OnDestroy {
 
       this.facilitoCarregando = false;
       this.pararMensagensFacilito(false);
+      this.reacaoFacilitoAtual = 'aceno';
       this.digitarFalaFacilito('Já fiz minha análise, aproveite!');
     } catch (erro: unknown) {
       if (versaoSolicitacao !== this.versaoComparacao) {
@@ -1298,27 +1379,47 @@ export class Home implements OnInit, OnDestroy {
       this.pararMensagensFacilito(true);
 
       const erroHttp = erro as {
+        status?: number;
         error?: { error?: unknown; message?: unknown };
         message?: unknown;
       };
+
+      const mensagemInterna =
+        typeof erroHttp.message === 'string' && !/^Http failure response/i.test(erroHttp.message)
+          ? erroHttp.message
+          : '';
 
       const mensagemServidor =
         typeof erroHttp.error?.error === 'string'
           ? erroHttp.error.error
           : typeof erroHttp.error?.message === 'string'
             ? erroHttp.error.message
-            : typeof erroHttp.message === 'string'
-              ? erroHttp.message
-              : '';
+            : mensagemInterna;
+
+      const status = erroHttp.status;
+      const textoBase =
+        status === 0
+          ? 'Sem conexão com o servidor. Confira sua internet e tente novamente.'
+          : mensagemServidor || 'Não consegui concluir a comparação.';
+
+      const jaSugereTentar = /tente novamente/i.test(textoBase);
 
       this.erroFacilito =
-        mensagemServidor || 'Não consegui concluir a comparação. Tente novamente.';
+        status === 400 || status === 429
+          ? textoBase
+          : jaSugereTentar
+            ? `${textoBase} Se continuar falhando, reinicie a página.`
+            : `${textoBase} Tente novamente ou reinicie a página.`;
     } finally {
       if (versaoSolicitacao === this.versaoComparacao) {
         this.facilitoCarregando = false;
         this.pararRotacaoMensagens();
       }
     }
+  }
+
+  recarregarPagina(): void {
+    window.location.reload();
   }
 
   async salvarComparacao(): Promise<void> {

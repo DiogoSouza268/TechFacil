@@ -534,17 +534,24 @@
       <div class="facilito-apresentacao">
 
         <div class="facilito-mascote">
-          <app-facilito-mascote
-            [falando]="facilitoFalando"
-            [pensando]="facilitoCarregando">
-          </app-facilito-mascote>
+          @if (erroFacilito) {
+            <img
+              src="/img/projeto/facilito-erro.svg"
+              alt="Facilito com expressão de erro">
+          } @else {
+            <app-facilito-mascote
+              [falando]="facilitoFalando"
+              [pensando]="facilitoCarregando"
+              [reacao]="reacaoFacilitoAtual">
+            </app-facilito-mascote>
+          }
         </div>
 
         @if (mensagemFacilitoAtual) {
           <p class="facilito-fala" aria-live="polite">
             {{ mensagemFacilitoAtual }}
           </p>
-        }        
+        }
 
         <h2>Oi! Eu sou o Facilito!</h2>
 
@@ -576,9 +583,24 @@
         }
 
         @if (erroFacilito) {
-          <p class="erro-facilito" role="alert">
-            {{ erroFacilito }}
-          </p>
+          <div class="erro-facilito" role="alert">
+            <p>{{ erroFacilito }}</p>
+            <div class="acoes-erro-facilito">
+              <button
+                type="button"
+                class="btn-erro-primario"
+                (click)="analisarComFacilito()"
+                [disabled]="!podeSolicitarComparacaoFacilito">
+                Tentar novamente
+              </button>
+              <button
+                type="button"
+                class="btn-erro-secundario"
+                (click)="recarregarPagina()">
+                Reiniciar página
+              </button>
+            </div>
+          </div>
         }
       </div>
 
