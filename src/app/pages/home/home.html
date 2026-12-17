@@ -279,7 +279,7 @@
                     <div class="lista-detalhes-tecnicos">
                       <div class="linha-detalhe-tecnico">
                         <span>Capacidade</span>
-                        <strong>{{ celular.specs.armazenamento }}</strong>
+                        <strong>{{ celular.specs.armazenamento || 'Não informado' }}</strong>
                       </div>
                     </div>
                   </section> 
@@ -333,7 +333,7 @@
                     <div class="lista-detalhes-tecnicos">
                       <div class="linha-detalhe-tecnico">
                         <span>Capacidade</span>
-                        <strong>{{ celular.specs.ram }}</strong>
+                        <strong>{{ celular.specs.ram || 'Não informado'}}</strong>
                       </div>
                     </div>
                   </section>
@@ -365,7 +365,7 @@
                     } @else {
                       <div class="linha-detalhe-tecnico">
                         <span>Resumo</span>
-                        <strong>{{ celular.specs.processador }}</strong>
+                        <strong>{{ celular.specs.processador || 'Não informado' }}</strong>
                       </div>
                     }
                   </div>
@@ -423,7 +423,7 @@
                       } @else {
                         <div class="linha-detalhe-tecnico">
                           <span>Resumo</span>
-                          <strong>{{ celular.specs[secao.chave] }}</strong>
+                          <strong>{{ celular.specs[secao.chave] || 'Não informado'}}</strong>
                         </div>
                       }
                     </div>
@@ -458,8 +458,8 @@
 
                   <p>
                     Pesquise ofertas do {{ celular.nome }}@if (temVersao) {
-                      utilizando a versão de {{ celular.specs.armazenamento }} e {{ celular.specs.ram }} de RAM
-                    }.
+                      utilizando a versão de {{ celular.specs.armazenamento }} e {{ celular.specs.ram }} de RAM.
+                    }
                   </p>
                 </div>
 
@@ -631,7 +631,7 @@
 
               @if (celularEstaEmpatado(posicao.celularId)) {
                 <span class="aviso-empate">
-                  🤝 Empate nesta posição
+                  <img src="/img/projeto/balanca.svg" alt="" aria-hidden="true"> Empate nesta posição
                 </span>
               }
             </article>

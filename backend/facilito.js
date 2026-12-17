@@ -23,17 +23,14 @@ const ROTULOS_ERRO = {
 };
 
 function modeloEhGratuito(modelo) {
-  return (
-    typeof modelo === 'string' &&
-    (modelo === 'openrouter/free' || modelo.endsWith(':free'))
-  );
+  return typeof modelo === 'string' && (modelo === 'openrouter/free' || modelo.endsWith(':free'));
 }
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
 const CACHE_MAX_ITENS = 200;
 const cacheComparacoes = new Map();
 
-const INSTRUCOES_FACILITO = `Você é o Facilito (TechFácil). Compare os celulares de forma justa e imparcial, em português brasileiro simples e amigável para leigos.
+const INSTRUCOES_FACILITO = `Você é o Facilito. Compare os celulares de forma justa e imparcial, em português brasileiro simples e amigável voltado para pessoas que não entendem de hardware e para idosos.
 
 REGRAS:
 - Avalie todo o conjunto: CPU, GPU, RAM, Armazenamento, Tela, Bateria e Câmeras.
@@ -72,7 +69,6 @@ function limparEspecificacao(campo, valorBruto) {
     return limpo.slice(0, indice).trim().slice(0, 260);
   }
 
-  // Em CPU, Tela e Bateria, os detalhes técnicos já contêm tudo sem repetir o início
   const detalhes = limpo.slice(indice + marcador.length).trim();
   return (detalhes || limpo.slice(0, indice)).slice(0, 320);
 }
@@ -91,10 +87,7 @@ function criarChaveCache(celulares) {
     .sort((a, b) => a.id - b.id)
     .map((cel) => ({
       id: cel.id,
-      specs: Object.keys(CARACTERISTICAS).map((campo) => [
-        campo,
-        cel.especificacoes[campo].valor,
-      ]),
+      specs: Object.keys(CARACTERISTICAS).map((campo) => [campo, cel.especificacoes[campo].valor]),
     }));
 
   return crypto.createHash('sha256').update(JSON.stringify(assinatura)).digest('hex');
@@ -357,7 +350,7 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
             models: modelosParaEnviar,
             instructions: INSTRUCOES_FACILITO,
             input: entrada,
-            reasoning: { effort: 'low' },
+            reasoning: { effort: 'none' },
             temperature: 0,
             max_output_tokens: 3000,
           }),
@@ -397,8 +390,8 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
         });
       }
 
-      console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
-      console.log('[Facilito.AI] Tentando modelos:', modelosParaEnviar);
+      //console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
+      //console.log('[Facilito.AI] Tentando modelos:', modelosParaEnviar);
 
       const texto = extrairTextoResposta(dadosResposta);
 

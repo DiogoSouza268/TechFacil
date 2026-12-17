@@ -40,7 +40,6 @@ app.use(
   }),
 );
 
-// Verifica se o backend está ativo.
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
@@ -203,7 +202,6 @@ function formatarCelular(celular) {
   };
 }
 
-// Busca sugestões ou lista celulares cadastrados no PostgreSQL.
 app.get('/api/celulares', async (req, res) => {
   try {
     const busca = typeof req.query.busca === 'string' ? req.query.busca.trim() : '';

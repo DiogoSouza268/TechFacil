@@ -64,12 +64,6 @@ header.header-home {
   gap: 12px;
 }
 
-@media (max-width:900px){
-  .header-actions{
-    display: none;
-  }
-}
-
 .btn-salvos-header {
   display: flex;
   align-items: center;
@@ -140,8 +134,13 @@ main.main-content {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
+.search-bar:focus-within {
+  box-shadow: 0 0 0 3px rgba(0, 135, 90, 0.16);
+}
+
 .search-bar input {
   border: none;
+  min-width: 0;
   background: transparent;
   flex: 1;
   font-size: 0.88rem;
@@ -196,6 +195,12 @@ main.main-content {
   background-color: #f8fafc;
 }
 
+.lista-sugestoes li.ativa {
+  background-color: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
 .comparacao-status {
   display: flex;
   justify-content: space-between;
@@ -241,8 +246,7 @@ main.main-content {
   line-height: 1.45;
 }
 
-.dica-toque img,
-.icone-dica {
+.dica-toque img{
   width: 18px;
   height: 18px;
   vertical-align: text-bottom;
@@ -399,6 +403,7 @@ main.main-content {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
   margin-bottom: 16px;
 }
 
@@ -520,6 +525,7 @@ main.main-content {
 
 .btn-entendi {
   width: 100%;
+  margin-top: 14px;
   padding: 10px;
   background-color: #00875a;
   color: #ffffff;
@@ -532,10 +538,7 @@ main.main-content {
 
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
@@ -596,7 +599,7 @@ main.main-content {
 
 .secao-compras {
   width: 100%;
-  margin: 24px 0;
+  margin: auto 0 0;
   padding: 20px;
   background: #ffffff;
   border: 1px solid #dbe4ec;
@@ -798,14 +801,21 @@ main.main-content {
   cursor: not-allowed;
 }
 
-.erro-facilito {
+.orientacao-facilito {
+  max-width: 260px;
+  color: #64748b;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.facilito-apresentacao .erro-facilito {
   width: 100%;
   padding: 10px;
   background: #fef2f2;
-  color: #b91c1c !important;
+  color: #b91c1c;
   border: 1px solid #fecaca;
   border-radius: 10px;
-  font-size: 0.82rem !important;
+  font-size: 0.82rem;
   box-sizing: border-box;
 }
 
@@ -896,7 +906,9 @@ main.main-content {
 }
 
 .aviso-empate {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center; 
+  gap: 6px;
   margin-top: 10px;
   padding: 6px 10px;
   background: #ecfdf5;
@@ -904,6 +916,13 @@ main.main-content {
   border-radius: 20px;
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+.aviso-empate img {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .observacoes-facilito {
@@ -960,6 +979,10 @@ main.main-content {
     padding: 16px;
   }
 
+  .header-actions{
+    display: none;
+  }
+
   .facilito-apresentacao {
     padding: 22px 16px;
   }
@@ -1006,10 +1029,6 @@ main.main-content {
   }
 }
 
-.desktop-only {
-  display: none;
-}
-
 .aviso-resultado-busca {
   width: 100%;
   margin-top: 12px;
@@ -1050,10 +1069,6 @@ main.main-content {
 
   .indicadores-container{
     display: none;
-  }
-  
-  .desktop-only {
-    display: inline-block;
   }
 
   .mobile-only {
@@ -1162,26 +1177,23 @@ main.main-content {
   color: #8a5a00;
   border: 1px solid #f0c343;
 }
-.badge-posicao.posicao-1 .icone-medalha {
-  color: #e0a800;
-}
+
 
 .badge-posicao.posicao-2 {
   background-color: #f1f4f8;
   color: #475569;
   border: 1px solid #cbd5e1;
 }
-.badge-posicao.posicao-2 .icone-medalha {
-  color: #94a3b8;
-}
+
 
 .badge-posicao.posicao-3 {
   background-color: #fdf0e6;
   color: #8c4516;
   border: 1px solid #e2a77b;
 }
-.badge-posicao.posicao-3 .icone-medalha {
-  color: #cd7f32;
+
+.badge-posicao.badge-empate {
+  border-style: dashed;
 }
 
 .badge-posicao {
@@ -1321,6 +1333,7 @@ main.main-content {
   background-color: #fee2e2;
   border-color: #fca5a5;
   color: #991b1b;
+  border-left-color: #dc2626;
 }
 
 .feedback-salvar {
@@ -1332,6 +1345,7 @@ main.main-content {
   font-size: 0.92rem;
   font-weight: 600;
   text-align: center;
+  grid-column: 1 / -1;
 }
 
 .feedback-salvar.sucesso {
@@ -1396,23 +1410,6 @@ main.main-content {
 .btn-limpar-tudo:hover {
   border-color: #ef4444;
   color: #ef4444;
-}
-
-.info {
-  flex: 1;
-}
-
-.secao-compras {
-  margin-top: auto;
-  margin-bottom: 0;
-}
-
-.btn-entendi {
-  margin-top: 14px;
-}
-
-.feedback-salvar {
-  grid-column: 1 / -1;
 }
 
 .lista-sugestoes li img {

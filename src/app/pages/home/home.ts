@@ -205,14 +205,76 @@ export class Home implements OnInit, OnDestroy {
   private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
-  private readonly mensagensFacilito: string[] = [
-    'Gostei das suas escolhas! 😊',
-    'Você é nota 10 por pesquisar antes de escolher!',
-    'Vamos analisar cada detalhe juntos!',
-    'Estou comparando os aparelhos com atenção!',
-    'Cada detalhe conta para fazer uma boa escolha!',
-    'Já estou organizando as informações para você!',
+  private filaMensagensFacilito: string[] = [];
+
+  private readonly mensagensAberturaFacilito: string[] = [
+    'Gostei da escolha dos celulares!',
+    'Enquanto analiso seus celulares, vou te contar algumas dicas e curiosidades!',
   ];
+
+  private readonly curiosidadesFacilito: string[] = [
+    'Molhou o celular? Nada de colocar no pote de arroz! O arroz não seca a água.',
+    'Deixe a tela para apagar automaticamente após 15 ou 30 segundos sem fazer nada.',
+    'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
+    'Se a memória do celular estiver cheia, ele fica lento e cansado. Deixe sempre um espacinho livre para ele respirar!',
+    'Esqueça aquela história de deixar o celular novo carregando por 12 horas seguidas. Hoje em dia, deu 100%, já pode usar!',
+    'Antigamente era proibido entrar com celular no banco. Hoje, o banco não deixa você fazer nada sem ele!',
+    'Usar carregador pirata barato é igual comer comida estragada: uma hora vai dar dor de cabeça no seu aparelho!',
+    'Deixar o brilho da tela no máximo o dia inteiro bebe a bateria igual água no verão!',
+    'Evite deixar a bateria chegar no 0% toda hora. Colocar para carregar quando bate uns 20% faz ela viver muito mais!',
+    'O celular já aposentou o despertador, a lanterna, o espelho, a calculadora e até o relógio de pulso de muita gente!',
+    'Recebeu mensagem dizendo que ganhou um prêmio sem participar de nada? Desconfie na hora! Não clique em links estranhos.',
+    'Não crie uma senha com 123456 ou com a data do seu aniversário. Capricha na criatividade para proteger suas coisas!',
+    'Deixar o celular vibrando gasta mais bateria do que deixar só tocando som baixinho. Fica a dica!',
+    'Vai para a praia ou piscina? Areia e água salgada são o terror dos celulares. Guarde ele bem longe do mar!',
+    'Não deixe o celular carregando em cima da cama ou do sofá: o tecido esquenta o aparelho e faz mal para a bateria.',
+    'Levar o celular para o banheiro faz uma ida rápida de 2 minutos virar uma expedição de meia hora!',
+    'Não precisa baixar aplicativo que promete limpar memória ou esfriar o celular. A maioria só enche a tela de propaganda!',
+  ];
+
+  private embaralharMensagens(lista: string[]): string[] {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+  }
+
+  private iniciarMensagensFacilito(): void {
+    this.pararMensagensFacilito();
+    this.filaMensagensFacilito = [
+      ...this.mensagensAberturaFacilito,
+      ...this.embaralharMensagens(this.curiosidadesFacilito),
+    ];
+    this.indiceMensagemFacilito = 0;
+    this.reproduzirProximaMensagemCarregamento();
+  }
+
+  private reproduzirProximaMensagemCarregamento(): void {
+    if (!this.facilitoCarregando || this.filaMensagensFacilito.length === 0) {
+      return;
+    }
+
+    const frase = this.filaMensagensFacilito[this.indiceMensagemFacilito];
+
+    this.digitarFalaFacilito(frase, () => {
+      if (!this.facilitoCarregando) {
+        return;
+      }
+
+      this.timeoutProximaFala = setTimeout(() => {
+        this.indiceMensagemFacilito++;
+
+        if (this.indiceMensagemFacilito >= this.filaMensagensFacilito.length) {
+          this.filaMensagensFacilito = this.embaralharMensagens(this.curiosidadesFacilito);
+          this.indiceMensagemFacilito = 0;
+        }
+
+        this.reproduzirProximaMensagemCarregamento();
+      }, 2200);
+    });
+  }
 
   private versaoComparacao = 0;
 
@@ -574,32 +636,6 @@ export class Home implements OnInit, OnDestroy {
     }, 35);
   }
 
-  private iniciarMensagensFacilito(): void {
-    this.pararMensagensFacilito();
-    this.indiceMensagemFacilito = 0;
-    this.reproduzirProximaMensagemCarregamento();
-  }
-
-  private reproduzirProximaMensagemCarregamento(): void {
-    if (!this.facilitoCarregando) {
-      return;
-    }
-
-    const frase = this.mensagensFacilito[this.indiceMensagemFacilito];
-
-    this.digitarFalaFacilito(frase, () => {
-      if (!this.facilitoCarregando) {
-        return;
-      }
-
-      this.timeoutProximaFala = setTimeout(() => {
-        this.indiceMensagemFacilito =
-          (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
-        this.reproduzirProximaMensagemCarregamento();
-      }, 2200);
-    });
-  }
-
   private pararDigitacao(): void {
     if (this.intervaloDigitacao !== null) {
       clearInterval(this.intervaloDigitacao);
@@ -660,10 +696,6 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.catalogoLeve.length > 0) {
-      Home.cacheCatalogoLeve = this.catalogoLeve;
-    }
-
     if (this.carregandoCatalogo) {
       return;
     }
@@ -677,7 +709,10 @@ export class Home implements OnInit, OnDestroy {
 
       const dados = await resposta.json();
       this.catalogoLeve = Array.isArray(dados) ? dados : [];
-      Home.cacheCatalogoLeve = this.catalogoLeve;
+
+      if (this.catalogoLeve.length > 0) {
+        Home.cacheCatalogoLeve = this.catalogoLeve;
+      }
 
       if (this.termoBusca.trim().length > 0 && !this.celularSelecionado) {
         this.filtrarCatalogoLocal(this.termoBusca.trim());
@@ -733,6 +768,7 @@ export class Home implements OnInit, OnDestroy {
 
     return preparado;
   }
+
 
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
     const chaveCache = `${celular.id}:${celular.specs?.armazenamento ?? ''}:${celular.specs?.ram ?? ''}`;
@@ -888,19 +924,29 @@ export class Home implements OnInit, OnDestroy {
     }
   }
 
+  private rolarSugestaoAtiva(): void {
+    document
+      .getElementById(`sugestao-${this.indiceSugestaoAtiva}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }
+
   aoPressionarTeclaBusca(event: KeyboardEvent): void {
     const listaAberta = this.mostrarSugestoes && this.sugestoesBusca.length > 0;
 
     if (event.key === 'ArrowDown' && listaAberta) {
       event.preventDefault();
       this.indiceSugestaoAtiva = (this.indiceSugestaoAtiva + 1) % this.sugestoesBusca.length;
+      this.rolarSugestaoAtiva();
       return;
     }
 
     if (event.key === 'ArrowUp' && listaAberta) {
       event.preventDefault();
       this.indiceSugestaoAtiva =
-        (this.indiceSugestaoAtiva - 1 + this.sugestoesBusca.length) % this.sugestoesBusca.length;
+        this.indiceSugestaoAtiva <= 0
+          ? this.sugestoesBusca.length - 1
+          : this.indiceSugestaoAtiva - 1;
+      this.rolarSugestaoAtiva();
       return;
     }
 
