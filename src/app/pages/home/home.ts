@@ -246,71 +246,56 @@ export class Home implements OnInit, OnDestroy {
     },
     {
       texto:
-        'Se a memória do celular estiver cheia, ele fica lento e cansado. Deixe sempre um espacinho livre para ele respirar!',
+        'Se a memória encher, o celular fica lento e cansado. Sempre deixe um espaço livre!',
       reacao: 'dica',
     },
     {
       texto:
-        'Esqueça aquela história de deixar o celular novo carregando por 12 horas seguidas. Hoje em dia, deu 100%, já pode usar!',
+        'Memória cheia deixa o celular lento. Deixe sempre um espacinho livre para ele respirar!',
       reacao: 'curioso',
     },
     {
       texto:
-        'Antigamente era proibido entrar com celular no banco. Hoje, o banco não deixa você fazer nada sem ele!',
-      reacao: 'divertido',
-    },
-    {
-      texto:
-        'Usar carregador pirata barato é igual comer comida estragada: uma hora vai dar dor de cabeça no seu aparelho!',
+        'Carregador pirata é igual comida estragada: uma hora dá dor de barriga no seu aparelho!',
       reacao: 'alerta',
     },
     {
-      texto: 'Deixar o brilho da tela no máximo o dia inteiro bebe a bateria igual água no verão!',
+      texto: 'Deixar o brilho no máximo o dia inteiro acaba com a bateria rapidinho!',
       reacao: 'dica',
     },
     {
       texto:
-        'Evite deixar a bateria chegar no 0% toda hora. Colocar para carregar quando bate uns 20% faz ela viver muito mais!',
+        'Não deixe a bateria chegar a 0%: plugar nos 20% aumenta a vida útil dela!',
       reacao: 'dica',
     },
     {
       texto:
-        'O celular já aposentou o despertador, a lanterna, o espelho, a calculadora e até o relógio de pulso de muita gente!',
-      reacao: 'divertido',
-    },
-    {
-      texto:
-        'Recebeu mensagem dizendo que ganhou um prêmio sem participar de nada? Desconfie na hora! Não clique em links estranhos.',
+        'Ganhou um prêmio sem participar de nada? Desconfie na hora e não clique em links estranhos!',
       reacao: 'alerta',
     },
     {
       texto:
-        'Não crie uma senha com 123456 ou com a data do seu aniversário. Capricha na criatividade para proteger suas coisas!',
+        'Nada de senha "123456" ou data de aniversário. Capriche na criatividade para se proteger!',
       reacao: 'alerta',
     },
     {
       texto:
-        'Deixar o celular vibrando gasta mais bateria do que deixar só tocando som baixinho. Fica a dica!',
+        'Deixar o celular vibrando gasta mais bateria do que um toque baixinho. Fica a dica!',
       reacao: 'dica',
     },
     {
       texto:
-        'Vai para a praia ou piscina? Areia e água salgada são o terror dos celulares. Guarde ele bem longe do mar!',
+        'Vai curtir o mar ou a piscina? Deixe o celular guardado longe da água salgada e da areia!',
       reacao: 'alerta',
     },
     {
       texto:
-        'Não deixe o celular carregando em cima da cama ou do sofá: o tecido esquenta o aparelho e faz mal para a bateria.',
+        'Deixar o celular carregando no sofá ou na cama esquenta o aparelho e danifica a bateria.',
       reacao: 'alerta',
     },
     {
       texto:
-        'Levar o celular para o banheiro faz uma ida rápida de 2 minutos virar uma expedição de meia hora!',
-      reacao: 'divertido',
-    },
-    {
-      texto:
-        'Não precisa baixar aplicativo que promete limpar memória ou esfriar o celular. A maioria só enche a tela de propaganda!',
+        'Esqueça aplicativos que prometem limpar memória ou esfriar o aparelho: quase todos só mostram anúncios!',
       reacao: 'curioso',
     },
   ];

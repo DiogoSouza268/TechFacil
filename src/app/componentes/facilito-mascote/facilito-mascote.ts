@@ -6,7 +6,7 @@ export type ReacaoFacilito =
 | 'dica' // Fala e tem uma lampada no canto superior direito
 | 'alerta' // Cara de malvado com um sinal de alerta no canto
 | 'divertido' // Pisca o olho direito com 1 estrela no canto superior direito
-| 'curioso'; // 
+| 'curioso'; // Lupa no canto superior direito 
 
 
 @Component({
