@@ -515,18 +515,31 @@ export class Home implements OnInit, OnDestroy {
 
   homeCarosel: CarouselSlide[] = [
     {
-      image: '/img/projeto/celulares.jpg',
-      title: 'Aprenda a escolher qual o melhor aparelho',
+      image: '/img/projeto/comparacao.webp',
+      title: 'O Facilito te ajuda a escolher o melhor ideal', 
     },
     {
-      image: '/img/projeto/familia-unida.jpg',
-      title: 'O celular perfeito para todos os membros da família',
+      image: '/img/projeto/dicas.webp',
+      title: 'O facilito te da conselhos sobre o uso de celulares', 
     },
     {
-      image: '/img/projeto/hardware_smartphone.jpg',
-      title: 'Venha aprender sobre as peças de um celular',
+      image: '/img/projeto/dicionario.webp',
+      title: 'Venha entender sobre o que cada peça faz', 
     },
+    {
+      image: '/img/projeto/ondeComprar.webp',
+      title: 'Te ajudamos a encontrar o celular para compra',
+    }
   ];
+/*
+O facilito compara os celulares
+Te amostramos links de onde comprar o celular ideal
+Você pode salvar as suas comparações e compartilha-las com outras pessoas
+Te explicamos o que cada parte fisica do celular faz
+O facilito te fala curiosidades sobre celulares
+*/
+
+
 
   opcoesArmazenamento(celular: Celular): string[] {
     return [
