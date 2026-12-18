@@ -545,6 +545,7 @@
               [reacao]="reacaoFacilitoAtual">
             </app-facilito-mascote>
           }
+          
         </div>
 
         @if (mensagemFacilitoAtual) {
@@ -602,7 +603,56 @@
             </div>
           </div>
         }
+
+        <!-- ativar modo dev para ver animaçoes do facilito
+        @if (modoDev) {
+          <div class="preview-mascote-dev">
+            <small>Preview (só em dev)</small>
+
+            <div class="preview-botoes">
+              @for (reacao of reacoesPreview; track reacao) {
+                <button
+                  type="button"
+                  [class.ativo]="!erroFacilito && reacaoFacilitoAtual === reacao"
+                  (click)="testarReacao(reacao)">
+                  {{ reacao }}
+                </button>
+              }
+
+              <button
+                type="button"
+                class="btn-dev-erro"
+                [class.ativo]="!!erroFacilito"
+                (click)="testarErroPreview()">
+                erro
+              </button>
+            </div>
+
+            <div class="preview-botoes">
+              <button
+                type="button"
+                [class.ativo]="facilitoFalando"
+                (click)="alternarFalandoPreview()">
+                Falando
+              </button>
+              <button
+                type="button"
+                [class.ativo]="facilitoCarregando"
+                (click)="alternarPensandoPreview()">
+                Pensando
+              </button>
+              <button type="button" (click)="simularFilaCuriosidades()">
+                Rodar fila
+              </button>
+              <button type="button" (click)="limparPreviewFacilito()">
+                Limpar
+              </button>
+            </div>
+          </div>
+        } -->
+
       </div>
+      
 
       <div class="facilito-resultado">
 

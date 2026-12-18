@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, HostListener, isDevMode } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
@@ -1493,4 +1493,65 @@ export class Home implements OnInit, OnDestroy {
       });
     }, 50);
   }
+
+  /* ativar modo dev para ver animaçoes do facilito
+
+  readonly modoDev = isDevMode();
+  readonly reacoesPreview: ReacaoFacilito[] = [
+    'nenhuma',
+    'aceno',
+    'dica',
+    'alerta',
+    'divertido',
+    'curioso'
+  ];
+
+  testarReacao(reacao: ReacaoFacilito): void {
+    this.pararMensagensFacilito(false);
+    this.erroFacilito = '';
+    this.facilitoCarregando = false;
+    this.reacaoFacilitoAtual = reacao;
+
+    const exemplo = this.curiosidadesFacilito.find((item) => item.reacao === reacao);
+    const texto =
+      reacao === 'aceno'
+        ? 'Gostei da escolha dos celulares!'
+        : (exemplo?.texto ?? '');
+
+    if (texto) {
+      this.digitarFalaFacilito(texto);
+    } else {
+      this.mensagemFacilitoAtual = '';
+    }
+  }
+
+  testarErroPreview(): void {
+    this.pararMensagensFacilito(true);
+    this.facilitoCarregando = false;
+    this.erroFacilito =
+      'Pré-visualização do estado de erro. Tente novamente ou reinicie a página.';
+  }
+
+  simularFilaCuriosidades(): void {
+    this.erroFacilito = '';
+    this.facilitoCarregando = true;
+    this.iniciarMensagensFacilito();
+  }
+
+  alternarFalandoPreview(): void {
+    const proximoEstado = !this.facilitoFalando;
+    this.pararDigitacao();
+    this.facilitoFalando = proximoEstado;
+  }
+
+  alternarPensandoPreview(): void {
+    this.facilitoCarregando = !this.facilitoCarregando;
+  }
+
+  limparPreviewFacilito(): void {
+    this.pararMensagensFacilito(true);
+    this.facilitoCarregando = false;
+    this.erroFacilito = '';
+  }
+    */
 }

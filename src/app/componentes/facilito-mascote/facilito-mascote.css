@@ -34,7 +34,10 @@
 .icone-alerta,
 .brilho-1,
 .brilho-2,
-.notas-divertido {
+.notas-divertido,
+.icone-curioso,
+.lupa-movimento,
+.sobrancelha-dir-curioso {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -48,7 +51,8 @@
 
 .olhos-felizes,
 .olho-piscando,
-.sobrancelhas-alerta {
+.sobrancelhas-alerta,
+.sobrancelhas-curioso {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -57,7 +61,8 @@
 .brilhos-aceno,
 .icone-dica,
 .icone-alerta,
-.notas-divertido {
+.notas-divertido,
+.icone-curioso {
   opacity: 0;
   pointer-events: none;
   transform: scale(0.6);
@@ -265,6 +270,23 @@
   50%      { transform: rotate(2.5deg) translateY(-3px); }
 }
 
+@keyframes levantar-sobrancelha {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2px); }
+}
+
+@keyframes investigar-lupa {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25%      { transform: translate(-3.5px, -2px) rotate(-8deg); }
+  50%      { transform: translate(-2px, 2.5px) rotate(4deg); }
+  75%      { transform: translate(2.5px, -1.5px) rotate(-4deg); }
+}
+
+@keyframes inclinar-curioso {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50%      { transform: rotate(-3.5deg) translateY(-2px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mascote-corpo,
   .olho-facilito,
@@ -277,7 +299,9 @@
   .brilho-2,
   .raios-dica,
   .icone-alerta,
-  .notas-divertido {
+  .notas-divertido,
+  .lupa-movimento,
+  .sobrancelha-dir-curioso {
     animation: none !important;
   }
 
