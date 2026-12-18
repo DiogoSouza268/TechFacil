@@ -1,11 +1,11 @@
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { ComparacoesService } from '../../services/comparacoes.service';
 import { Menu } from '../../componentes/menu/menu';
 import { Celular } from '../home/home';
-import { ResultadoFacilito } from '../../services/facilito.service';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { FacilitoService, ResultadoFacilito } from '../../services/facilito.service';
+import { ChangeDetectorRef, Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
 
 export interface VencedorSalvo {
   nome: string;
@@ -27,32 +27,54 @@ export interface ComparacaoSalva {
 @Component({
   selector: 'app-salvos',
   standalone: true,
-  imports: [CommonModule, RouterLink, Menu],
+  imports: [DatePipe, RouterLink, Menu],
   templateUrl: './salvos.html',
   styleUrl: './salvos.css',
 })
-export class Salvos implements OnInit {
-  authService = inject(Auth);
-  private comparacoesService = inject(ComparacoesService);
-  private cdr = inject(ChangeDetectorRef);
-  router = inject(Router);
+export class Salvos implements OnInit, OnDestroy {
+  private readonly authService = inject(Auth);
+  private readonly comparacoesService = inject(ComparacoesService);
+  private readonly facilitoService = inject(FacilitoService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
 
   comparacoesSalvas: ComparacaoSalva[] = [];
   carregando = true;
   erroCarregamento = '';
+  erroAcao = '';
   removendoId: number | null = null;
-  imagemPadrao = 'assets/celular-padrao.svg';
+  confirmandoExclusaoId: number | null = null;
+
+  readonly imagemPadrao = '/img/projeto/celular-padrao.svg';
+
+  private timerErroAcao: ReturnType<typeof setTimeout> | null = null;
+  private destruido = false;
 
   async ngOnInit(): Promise<void> {
     await this.carregarComparacoes();
   }
 
-  async carregarComparacoes(): Promise<void> {
+  ngOnDestroy(): void {
+    this.destruido = true;
+    this.limparErroAcao();
+  }
+
+  @HostListener('document:keydown.escape')
+  aoPressionarEsc(): void {
+    if (this.confirmandoExclusaoId !== null) {
+      this.cancelarExclusao();
+    }
+  }
+
+ async carregarComparacoes(): Promise<void> {
     this.carregando = true;
     this.erroCarregamento = '';
+    this.limparErroAcao();
 
     try {
       const usuario = await this.authService.esperarSessao();
+      if (this.destruido) return;
+
       if (!usuario) {
         this.router.navigate(['/login'], {
           queryParams: { aviso: 'necessario-login' },
@@ -60,11 +82,28 @@ export class Salvos implements OnInit {
         return;
       }
 
-      this.comparacoesSalvas = await this.comparacoesService.listar();
-    } catch {
-      this.erroCarregamento = 'Não foi possível carregar suas comparações salvas.';
+      const dados = await this.comparacoesService.listar();
+      if (this.destruido) return;
+
+      this.comparacoesSalvas = (Array.isArray(dados) ? dados : [])
+        .map((item) => ({
+          ...item,
+          celulares: Array.isArray(item.celulares) ? item.celulares : [],
+          filtros: Array.isArray(item.filtros) ? item.filtros : [],
+        }))
+        .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+    } catch (erro: unknown) {
+      if (this.destruido) return;
+      console.error('Erro ao carregar comparações salvas:', erro);
+
+      const status = (erro as { status?: number })?.status;
+      this.erroCarregamento =
+        status === 0
+          ? 'Sem conexão com o servidor. Confira sua internet e tente novamente.'
+          : 'Não foi possível carregar suas comparações salvas.';
       this.comparacoesSalvas = [];
     } finally {
+      if (this.destruido) return;
       this.carregando = false;
       this.cdr.markForCheck();
     }
@@ -83,48 +122,48 @@ export class Salvos implements OnInit {
     return resultado?.justificativa ?? '';
   }
 
-  celularEstaEmpatado(item: ComparacaoSalva, nomeCelular: string): boolean {
+  celularEstaEmpatado(item: ComparacaoSalva, celular: Celular): boolean {
     if (item.resultadoFacilito) {
-      const celular = item.celulares.find((aparelho) => aparelho.nome === nomeCelular);
-
-      if (!celular) return false;
-
       const posicao = this.obterPosicao(item, celular.id);
       if (posicao === null) return false;
 
       const classificacao = item.resultadoFacilito.classificacao ?? [];
-      const quantidadeNaPosicao = classificacao.filter(
-        (resultado) => resultado.posicao === posicao,
-      ).length;
-
-      return quantidadeNaPosicao > 1;
+      return classificacao.filter((resultado) => resultado.posicao === posicao).length > 1;
     }
 
-    return item.empatados?.some((celular) => celular.nome === nomeCelular) ?? false;
+    return item.empatados?.some((aparelho) => aparelho.nome === celular.nome) ?? false;
   }
 
-  async removerComparacao(id: number): Promise<void> {
-    if (this.removendoId !== null) return;
-
-    this.removendoId = id;
-    this.erroCarregamento = '';
-
-    try {
-      await this.comparacoesService.remover(id);
-      this.comparacoesSalvas = this.comparacoesSalvas.filter(
-        (comparacao) => comparacao.id !== id,
-      );
-    } catch {
-      this.erroCarregamento = 'Não foi possível remover a comparação. Tente novamente.';
-    } finally {
-      this.removendoId = null;
-      this.cdr.markForCheck();
+  obterCelularesOrdenados(item: ComparacaoSalva): Celular[] {
+    if (item.resultadoFacilito?.status !== 'concluida') {
+      return item.celulares;
     }
+
+    return [...item.celulares].sort((a, b) => {
+      const posA = this.obterPosicao(item, a.id) ?? Number.MAX_SAFE_INTEGER;
+      const posB = this.obterPosicao(item, b.id) ?? Number.MAX_SAFE_INTEGER;
+      return posA - posB;
+    });
   }
 
-  irParaHome(): void {
+  abrirNaHome(item: ComparacaoSalva): void {
+    const concluida = item.resultadoFacilito?.status === 'concluida';
+    const assinatura = item.celulares
+      .map((c) => `${c.id}:${c.specs?.armazenamento ?? ''}:${c.specs?.ram ?? ''}`)
+      .sort()
+      .join('|');
+
+    this.facilitoService.salvarEstado<Celular>({
+      listaComparacao: structuredClone(item.celulares),
+      resultadoFacilito: concluida ? structuredClone(item.resultadoFacilito!) : null,
+      assinaturaUltimaComparacao: concluida ? assinatura : null,
+      mensagemFacilitoAtual: concluida ? 'Já fiz minha análise, aproveite!' : '',
+    });
+
     this.router.navigate(['/home']);
   }
+
+  
 
   get apelidoUsuario(): string | null {
     return this.authService.getUsuario()?.nome?.trim() || null;
@@ -135,5 +174,69 @@ export class Salvos implements OnInit {
     if (img.dataset['fallback']) return;
     img.dataset['fallback'] = 'true';
     img.src = this.imagemPadrao;
+  }
+
+  obterVersaoCelular(celular: Celular): string {
+    const limpar = (valor?: string): string => {
+      const texto = valor?.trim() ?? '';
+      return /^(?:n[ãa]o informado|n\/a|-)$/i.test(texto) ? '' : texto;
+    };
+
+    const armazenamento = limpar(celular.specs?.armazenamento);
+    const ram = limpar(celular.specs?.ram);
+    const ramFormatada = ram ? (/\bram\b/i.test(ram) ? ram : `${ram} RAM`) : '';
+
+    return [armazenamento, ramFormatada].filter(Boolean).join(' • ');
+  }
+
+  solicitarConfirmacaoExclusao(id: number): void {
+    if (this.removendoId !== null) return;
+    this.confirmandoExclusaoId = this.confirmandoExclusaoId === id ? null : id;
+  }
+
+  cancelarExclusao(): void {
+    this.confirmandoExclusaoId = null;
+  }
+
+  async removerComparacao(id: number): Promise<void> {
+    if (this.removendoId !== null) return;
+
+    this.removendoId = id;
+    this.confirmandoExclusaoId = null;
+    this.limparErroAcao();
+
+    try {
+      await this.comparacoesService.remover(id);
+      if (this.destruido) return;
+      this.comparacoesSalvas = this.comparacoesSalvas.filter(
+        (comparacao) => comparacao.id !== id,
+      );
+    } catch (erro: unknown) {
+      if (this.destruido) return;
+      console.error('Erro ao remover comparação:', erro);
+      this.exibirErroAcao('Não foi possível remover a comparação. Tente novamente.');
+    } finally {
+      if (this.destruido) return;
+      this.removendoId = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  limparErroAcao(): void {
+    if (this.timerErroAcao) {
+      clearTimeout(this.timerErroAcao);
+      this.timerErroAcao = null;
+    }
+    this.erroAcao = '';
+  }
+
+  private exibirErroAcao(mensagem: string): void {
+    this.limparErroAcao();
+    this.erroAcao = mensagem;
+    this.timerErroAcao = setTimeout(() => {
+      this.erroAcao = '';
+      this.timerErroAcao = null;
+      this.cdr.markForCheck();
+    }, 5000);
   }
 }
