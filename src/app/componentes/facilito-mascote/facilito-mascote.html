@@ -6,6 +6,7 @@
   [class.reacao-dica]="reacao === 'dica'"
   [class.reacao-alerta]="reacao === 'alerta'"
   [class.reacao-divertido]="reacao === 'divertido'"
+  [class.reacao-curioso]="reacao === 'curioso'"
   xmlns="http://www.w3.org/2000/svg"
   viewBox="0 0 200 200"
   role="img"
@@ -66,6 +67,30 @@
     <circle cx="141" cy="61" r="2.2" />
   </g>
 
+  <!-- Lupa da reação 'curioso' (desvendando mitos) -->
+  <g class="icone-curioso" aria-hidden="true">
+    <g class="lupa-movimento">
+      <circle
+        cx="150"
+        cy="48"
+        r="9.5"
+        fill="#e0f2fe"
+        stroke="#0284c7"
+        stroke-width="3.2" />
+      <path
+        d="M 145.5 45.5 A 5.5 5.5 0 0 1 150 42.5"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="2"
+        stroke-linecap="round" />
+      <path
+        d="M 157 55 L 165 63"
+        stroke="#0284c7"
+        stroke-width="4"
+        stroke-linecap="round" />
+    </g>
+  </g>
+
   <!-- Mascote Android -->
   <g class="mascote-corpo" fill="#059669">
     <!-- Antena Esquerda -->
@@ -123,6 +148,17 @@
         stroke-linecap="round">
         <path d="M 75 75 L 90 79" />
         <path d="M 125 75 L 110 79" />
+      </g>
+
+      <!-- Sobrancelhas investigativas (curioso / mito) -->
+      <g
+        class="sobrancelhas-curioso"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="3.4"
+        stroke-linecap="round">
+        <path d="M 75 77.5 L 90.5 77.5" />
+        <path class="sobrancelha-dir-curioso" d="M 109 75.5 Q 117 69 125 75.5" />
       </g>
     </g>
 

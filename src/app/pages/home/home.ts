@@ -225,24 +225,24 @@ export class Home implements OnInit, OnDestroy {
   private readonly mensagensAberturaFacilito: MensagemFacilito[] = [
     { texto: 'Gostei da escolha dos celulares!', reacao: 'aceno' },
     {
-      texto: 'Enquanto analiso seus celulares, vou te contar algumas dicas e curiosidades!',
-      reacao: 'aceno',
+      texto: 'Enquanto avalio seus aparelhos, te conto algumas dicas e curiosidades!',
+      reacao: 'divertido',
     },
   ];
 
   private readonly curiosidadesFacilito: MensagemFacilito[] = [
     {
-      texto: 'Molhou o celular? Nada de colocar no pote de arroz! O arroz não seca a água.',
+      texto: 'Celular molhado? Nunca coloque no arroz! Não seca e pode estragar o aparelho.',
       reacao: 'alerta',
     },
     {
-      texto: 'Deixe a tela para apagar automaticamente após 15 ou 30 segundos sem fazer nada.',
+      texto: 'Configure a tela para apagar após 15 ou 30 segundos de inatividade.',
       reacao: 'dica',
     },
     {
       texto:
         'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
-      reacao: 'dica',
+      reacao: 'curioso',
     },
     {
       texto:
@@ -252,7 +252,7 @@ export class Home implements OnInit, OnDestroy {
     {
       texto:
         'Esqueça aquela história de deixar o celular novo carregando por 12 horas seguidas. Hoje em dia, deu 100%, já pode usar!',
-      reacao: 'dica',
+      reacao: 'curioso',
     },
     {
       texto:
@@ -311,7 +311,7 @@ export class Home implements OnInit, OnDestroy {
     {
       texto:
         'Não precisa baixar aplicativo que promete limpar memória ou esfriar o celular. A maioria só enche a tela de propaganda!',
-      reacao: 'alerta',
+      reacao: 'curioso',
     },
   ];
 

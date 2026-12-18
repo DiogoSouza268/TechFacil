@@ -167,6 +167,32 @@
   animation: pulsar-brilho 1.4s ease-in-out infinite;
 }
 
+/* 8. Reação: CURIOSO (sobrancelha arqueada, lupa investigando, corpo inclinado) */
+.facilito-svg.reacao-curioso .sobrancelhas-curioso {
+  opacity: 1;
+}
+
+.facilito-svg.reacao-curioso .sobrancelha-dir-curioso {
+  animation: levantar-sobrancelha 2s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-curioso .icone-curioso {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.facilito-svg.reacao-curioso .lupa-movimento {
+  animation: investigar-lupa 2.4s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-curioso .mascote-corpo {
+  animation: inclinar-curioso 2.4s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-curioso .antena-dir {
+  animation: antena-dir-balancar 2s ease-in-out infinite;
+}
+
 /* ================= KEYFRAMES ================= */
 
 @keyframes respirar {
