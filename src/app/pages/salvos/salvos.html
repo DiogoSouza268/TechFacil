@@ -95,14 +95,20 @@
       <div class="lista-salvos">
 
         @for (item of comparacoesSalvas; track item.id) {
+          
           <article class="card-salvo" [class.removendo]="removendoId === item.id">
 
             <div class="topo-card">
-              <span class="data">
-                <img src="/img/projeto/calendario.svg" alt="" aria-hidden="true">
-                Salvo em:
-                {{ item.data | date:'dd/MM/yyyy HH:mm' }}
-              </span>
+              <div class="meta-card">
+                <span class="data">
+                  <img src="/img/projeto/calendario.svg" alt="" aria-hidden="true">
+                  {{ item.data | date:'dd/MM/yyyy • HH:mm' }}
+                </span>
+
+                @if (item.resultadoFacilito?.status === 'concluida') {
+                  <span class="selo-ia">Análise Facilito.AI</span>
+                }
+              </div>
 
               <div class="acoes-topo">
                 @if (confirmandoExclusaoId === item.id) {
@@ -149,7 +155,6 @@
             @if (item.filtros && item.filtros.length > 0) {
               <div class="filtros-usados">
                 <small>Filtros aplicados</small>
-
                 <div class="tags-filtros">
                   @for (filtro of item.filtros; track filtro) {
                     <span class="tag">{{ filtro }}</span>
@@ -158,90 +163,34 @@
               </div>
             }
 
-            <!-- Resultado do Facilito.AI -->
+            <!-- Resumo limpo da análise (sem mascote estático) -->
             @if (item.resultadoFacilito) {
-
-              <section class="bloco-vencedor">
-
-                <div class="vencedor-header">
-                  <img src="/img/projeto/facilito.svg" alt="" aria-hidden="true" class="facilito-avatar">
-
-                  <div>
-                    <h4>Recomendação do Facilito.AI</h4>
-                  </div>
-                </div>
-
-                @if (item.resultadoFacilito.resumo) {
-                  <p class="motivos">
-                    {{ item.resultadoFacilito.resumo }}
-                  </p>
-                }
-
-              </section>
-              @if (
-                item.resultadoFacilito.observacoes &&
-                item.resultadoFacilito.observacoes.length > 0
-              ) {
-                <div class="observacoes-salvas">
-
-                  <strong class="titulo-observacoes">
-                    <img src="/img/projeto/warning.svg" alt="" aria-hidden="true">
-                    Observações:
-                  </strong>
-
-                  <ul>
-                    @for (
-                      observacao of item.resultadoFacilito.observacoes;
-                      track $index
-                    ) {
-                      <li>{{ observacao }}</li>
-                    }
-                  </ul>
-                </div>
+              @if (item.resultadoFacilito.resumo) {
+                <section class="resumo-analise">
+                  <span class="rotulo-resumo">Resumo da comparação</span>
+                  <p>{{ item.resultadoFacilito.resumo }}</p>
+                </section>
               }
-
             } @else {
-
               <!-- Compatibilidade com comparações antigas -->
               @if (item.empatados && item.empatados.length > 1) {
                 <div class="bloco-empate">
                   <div class="vencedor-header">
-
-                    <img
-                      src="/img/projeto/empate.svg"
-                      alt=""
-                      aria-hidden="true"
-                      class="icone-empate-header"
-                    >
-
-                    <div>
-                      <h4>Empate técnico!</h4>
-                    </div>
+                    <img src="/img/projeto/empate.svg" alt="" aria-hidden="true" class="icone-empate-header">
+                    <h4>Empate técnico</h4>
                   </div>
                 </div>
               } @else if (item.vencedor) {
-                <div class="bloco-vencedor">
-                  <div class="vencedor-header">
-
-                    <div>
-                      <h4>Vencedor: {{ item.vencedor.nome }}</h4>
-                    </div>
-                  </div>
-
-                  @if (
-                    item.vencedor.motivos &&
-                    item.vencedor.motivos.length > 0
-                  ) {
-                    <p class="motivos">
-                      <strong>Motivos:</strong>
-                      {{ item.vencedor.motivos.join(', ') }}
-                    </p>
+                <div class="resumo-analise">
+                  <span class="rotulo-resumo">Vencedor: {{ item.vencedor.nome }}</span>
+                  @if (item.vencedor.motivos && item.vencedor.motivos.length > 0) {
+                    <p>{{ item.vencedor.motivos.join(', ') }}</p>
                   }
                 </div>
               }
             }
 
-            <!-- Aparelhos da comparação -->
+            <!-- Aparelhos da comparação (protagonistas do card) -->
             <div class="celulares-grid">
 
               @for (celular of obterCelularesOrdenados(item); track celular.id) {
@@ -343,7 +292,24 @@
               }
 
             </div>
-          </article>
+
+            <!-- Observações abaixo dos celulares (igual à Home) -->
+            @if (item.resultadoFacilito?.observacoes?.length) {
+              <div class="observacoes-salvas">
+                <strong class="titulo-observacoes">
+                  <img src="/img/projeto/warning.svg" alt="" aria-hidden="true">
+                  Observações importantes
+                </strong>
+
+                <ul>
+                  @for (observacao of item.resultadoFacilito!.observacoes; track $index) {
+                    <li>{{ observacao }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+          </article>          
         }
 
       </div>
