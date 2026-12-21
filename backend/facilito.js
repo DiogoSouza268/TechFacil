@@ -30,7 +30,7 @@ REGRAS DE AVALIAÇÃO:
 - Peso igual para tudo: todas as categorias disponíveis (CPU, GPU, RAM, Armazenamento, Tela, Bateria, Câmeras e Extras) têm exatamente o mesmo peso. Não dê prioridade a nenhuma categoria sobre as outras; vence quem se sair melhor no equilíbrio geral dos itens comparáveis.
 - Nunca cite preço ou custo-benefício; vence quem entregar um conjunto técnico melhor.
 - Use SOMENTE os dados fornecidos. Nunca invente horas de bateria, testes ou recursos que não estejam listados.
-- Se algum item não aparecer na ficha de um aparelho, significa APENAS que não foi informado. NUNCA diga que o aparelho "não tem" esse recurso, nem diga que o concorrente tem "mais" daquilo (ex.: "mais anos de atualização" ou "tem caneta enquanto o outro não tem"). Só diga "não tem" quando a ficha disser explicitamente "Sem", "Não" ou "No" (ex.: "Sem NFC", "microSD: No").
+- Se algum item estiver marcado como "[NAO INFORMADO - proibido comparar]" ou não aparecer na ficha de um aparelho, significa APENAS que não foi informado. NUNCA diga que o aparelho "não tem" esse recurso, nem diga que o concorrente tem "mais" daquilo (ex.: "mais anos de atualização" ou "tem caneta enquanto o outro não tem"). Só diga "não tem" quando a ficha disser explicitamente "Sem", "Não" ou "No" (ex.: "Sem NFC", "microSD: No").
 - Não chute vantagens por ano de lançamento ou versão do Android (ex.: não presuma "menos anos de atualização" se o número de anos não estiver escrito).
 - Conferência exata antes de declarar vencedor: só diga "mais brilhante", "mais fluida", "mais rápido ao carregar" ou "mais anos de atualização" se o valor for realmente maior. Se os valores forem iguais (ex.: 120 Hz vs 120 Hz, 2600 nits vs 2600 nits, 6 anos vs 6 anos), trate como empate.
 - Peso igual por categoria: mesmo que "Extras" liste vários detalhes juntos, ele vale como UMA única categoria (o mesmo peso de Tela, Bateria ou Câmeras), nunca como várias vitórias separadas.
@@ -39,7 +39,7 @@ REGRAS DE AVALIAÇÃO:
 
 LINGUAGEM DAS JUSTIFICATIVAS (MUITO IMPORTANTE):
 - Escreva em português brasileiro simples, acolhedor e do dia a dia, como quem explica para um familiar que não entende de hardware nem software.
-- NUNCA use siglas ou jargões técnicos nas justificativas (evite: chipset, CPU, GPU, nm, GHz, RAM, UFS, AMOLED, LTPO, LCD, Hz, nits, ppi, MP, OIS, PDAF, f/, mAh, W, IP68, IP54, NFC, som estéreo,  eSIM, USB-C, 4K/8K sem explicar).
+- NUNCA use siglas ou jargões técnicos nas justificativas (evite: chipset, CPU, GPU, nm, GHz, RAM, UFS, AMOLED, LTPO, LCD, Hz, nits, ppi, MP, OIS, PDAF, f/, mAh, W, IP68, IP54, NFC, som estéreo, eSIM, USB-C, 4K/8K sem explicar).
 - Troque SEMPRE o termo técnico pelo benefício prático no uso real:
   - Desempenho/RAM -> "abre aplicativos mais rápido e aguenta jogos pesados sem travar", "consegue deixar vários aplicativos abertos sem lentidão".
   - Tela -> "tela mais fluida ao rolar", "mais brilhante e fácil de enxergar no sol", "cores mais vivas".
@@ -57,8 +57,11 @@ FORMATO DAS JUSTIFICATIVAS:
   - Empate (só se forem tecnicamente equivalentes): use posições competitivas (ex.: dois em 1º, próximo em 3º) e explique o destaque prático de cada um.
 - Seja direto e fácil de ler: 2 a 3 frases curtas (máx. 360 caracteres por aparelho).
 
-Responda SOMENTE com JSON válido, sem Markdown. Preencha primeiro "analise" comparando tecnicamente quem vence ou empata em cada item (use > e =, ex.: "C1=C3>C2") e depois monte "classificacao":
-{"analise":"CPU: ... | GPU: ... | RAM: ... | Arm: ... | Tela: ... | Bat: ... | Cam: ... | Extras: ...","classificacao":[{"celular":"C1","posicao":1,"justificativa":"O {{C1}} supera o {{C2}} porque..."}]}`;
+Responda SOMENTE com JSON válido, sem Markdown. Siga esta ordem:
+1. Em "analise", compare cada item usando >, = ou "N/A" (quando estiver em CATEGORIAS NAO COMPARAVEIS).
+2. Em "placar", conte quantas categorias cada celular venceu (1 ponto por vitória isolada; empate ou N/A não pontua; mesmo peso para todas). Liste um contador para cada aparelho enviado (ex.: "C1: 2 | C2: 1" ou "C1: 4 | C2: 2 | C3: 0").
+3. Em "classificacao", ordene do maior placar para o menor e siga EXATAMENTE a "analise": não diga que venceu em item marcado como "=" ou "N/A", não cite como vantagem um recurso que o outro também tem e mencione o ponto forte de quem vencer uma categoria isolada (como RAM).
+{"analise":"CPU: ... | GPU: ... | RAM: ... | Arm: ... | Tela: ... | Bat: ... | Cam: ... | Extras: ...","placar":"C1: 0 | C2: 0","classificacao":[{"celular":"C1","posicao":1,"justificativa":"O {{C1}} supera o {{C2}} porque..."}]}`;
 
 function textoSeguro(valor, maximo = 300) {
   return typeof valor === 'string' ? valor.trim().replace(/\s+/g, ' ').slice(0, maximo) : '';
@@ -181,6 +184,32 @@ function extrairTextoResposta(dados) {
   return '';
 }
 
+function normalizarReferencia(valor) {
+  if (typeof valor !== 'string') return '';
+  const limpo = valor.replace(/[{}\[\]]/g, '').trim();
+  const match = limpo.match(/^(?:C|CELULAR[_\s]*)(\d+)$/i);
+  return match ? `C${match[1]}` : limpo.toUpperCase();
+}
+
+function normalizarClassificacao(resultado) {
+  if (!resultado || !Array.isArray(resultado.classificacao)) return;
+
+  resultado.classificacao = resultado.classificacao.map((item) => {
+    if (!item || typeof item !== 'object') return item;
+
+    const posicaoNum =
+      typeof item.posicao === 'string'
+        ? Number(item.posicao.replace(/[º°]/g, '').trim())
+        : item.posicao;
+
+    return {
+      ...item,
+      celular: normalizarReferencia(item.celular),
+      posicao: Number.isInteger(posicaoNum) ? posicaoNum : item.posicao,
+    };
+  });
+}
+
 function validarResultado(resultado, referencias, quantidadeCelulares) {
   if (!resultado || !Array.isArray(resultado.classificacao)) {
     return false;
@@ -237,15 +266,19 @@ function substituirMarcadoresPorNomes(texto, celulares) {
 function montarEntradaCompacta(celulares) {
   const referencias = new Map();
 
+  const naoComparaveis = Object.entries(CARACTERISTICAS)
+    .filter(([campo]) => celulares.some((cel) => !cel.especificacoes[campo]?.valor))
+    .map(([, rotulo]) => rotulo);
+
   const blocos = celulares.map((celular, indice) => {
     const n = indice + 1;
     const referencia = `C${n}`;
     referencias.set(referencia, celular.id);
 
     const specs = Object.entries(CARACTERISTICAS)
-      .filter(([campo]) => Boolean(celular.especificacoes[campo]?.valor))
       .map(([campo, rotulo]) => {
         const dado = celular.especificacoes[campo];
+        if (!dado?.valor) return `- ${rotulo}: [NAO INFORMADO - proibido comparar]`;
         return `- ${rotulo}: ${dado.valor}${dado.editado ? ' (editado)' : ''}`;
       })
       .join('\n');
@@ -253,9 +286,14 @@ function montarEntradaCompacta(celulares) {
     return `${referencia} (marcador {{${referencia}}}):\n${specs}`;
   });
 
+  const avisoRodape =
+    naoComparaveis.length > 0
+      ? `\n\nCATEGORIAS NAO COMPARAVEIS (marque "N/A" na analise e NAO cite como vantagem ou desvantagem nas justificativas): ${naoComparaveis.join(', ')}`
+      : '';
+
   return {
     referencias,
-    entrada: blocos.join('\n\n'),
+    entrada: blocos.join('\n\n') + avisoRodape,
   };
 }
 
@@ -413,7 +451,7 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
             models: modelosParaEnviar,
             instructions: INSTRUCOES_FACILITO,
             input: entrada,
-            reasoning: { effort: 'low' },
+            reasoning: { effort: 'none' },
             temperature: 0,
             max_output_tokens: 3000,
           }),
@@ -453,12 +491,20 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
         });
       }
 
-      //console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
-      //console.log('[Facilito.AI] Tentando modelos:', modelosParaEnviar);
+      console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
 
       const texto = extrairTextoResposta(dadosResposta);
 
       if (!texto) {
+        console.error('[Facilito.AI] Resposta vazia do OpenRouter:', {
+          modelo: dadosResposta?.model,
+          status: dadosResposta?.status,
+          incompleto: dadosResposta?.incomplete_details,
+          tiposSaida: Array.isArray(dadosResposta?.output)
+            ? dadosResposta.output.map((item) => item?.type)
+            : null,
+        });
+
         return res.status(502).json({
           error: 'O Facilito não conseguiu gerar uma resposta válida. Tente novamente.',
         });
@@ -476,11 +522,17 @@ export function registrarRotaFacilito(app, { apiKey, modelos }) {
       }
 
       if (resultado?.analise) {
-        console.log('[Facilito.AI] Checagem:', resultado.analise);
+        console.log(
+          '[Facilito.AI] Checagem:',
+          resultado.analise,
+          resultado?.placar ? `| Placar: ${resultado.placar}` : '',
+        );
       }
 
+      normalizarClassificacao(resultado);
+
       if (!validarResultado(resultado, referencias, celulares.length)) {
-        console.error('[Facilito.AI] Resultado não passou na validação.');
+        console.error('[Facilito.AI] Resultado não passou na validação:', resultado?.classificacao);
         return res.status(502).json({
           error: 'O Facilito não conseguiu validar a comparação. Tente novamente.',
         });
