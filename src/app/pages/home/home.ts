@@ -348,164 +348,197 @@ export class Home implements OnInit, OnDestroy {
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
-      resumo: 'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar.',
+      resumo:
+        'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar ou recarregar.',
       specs: [
         {
-          nome: 'Capacidade (GB)',
+          nome: 'Capacidade (4 GB a 16 GB)',
           explicacao:
-            'Quanto maior (6 GB, 8 GB, 12 GB), mais apps ficam abertos ao mesmo tempo sem recarregar.',
+            '4 GB atende tarefas simples; 6 GB a 8 GB garante boa fluidez no dia a dia; 12 GB ou 16 GB entrega folga para jogos pesados, muitos apps abertos e recursos de IA.',
         },
         {
-          nome: 'Tipo (LPDDR4X / LPDDR5)',
-          explicacao: 'Gerações mais novas são mais rápidas e consomem menos bateria.',
+          nome: 'Versões do aparelho',
+          explicacao:
+            'Muitos celulares são vendidos em mais de uma combinação de RAM e armazenamento. Trocar a opção no card atualiza a comparação para a versão exata que você pretende comprar.',
         },
       ],
     },
     armazenamento: {
       titulo: 'Armazenamento',
-      resumo: 'Espaço interno onde ficam salvos o sistema, aplicativos, fotos e vídeos.',
+      resumo:
+        'Espaço interno onde ficam salvos o sistema, os aplicativos, as fotos, os vídeos e os arquivos.',
       specs: [
         {
-          nome: 'Capacidade (GB / TB)',
+          nome: 'Capacidade (128 GB a 2 TB)',
           explicacao:
-            'Define quanto conteúdo cabe no aparelho (128 GB atende o básico; 256 GB ou mais dá folga).',
+            '128 GB atende uso básico e moderado; 256 GB é o mais equilibrado hoje; 512 GB, 1 TB ou 2 TB (1 TB = 1.024 GB) são ideais para quem grava muitos vídeos em 4K/8K ou baixa jogos grandes.',
         },
         {
-          nome: 'Tecnologia (UFS)',
+          nome: 'Espaço livre real',
           explicacao:
-            'Mede a velocidade de leitura e gravação. Versões maiores (UFS 3.1, 4.0) abrem apps e salvam arquivos mais rápido.',
+            'Parte dessa memória já vem ocupada pelo sistema (Android ou iOS) e pelos apps de fábrica. Em alguns modelos, dá para expandir com cartão microSD — confira em Recursos Extras.',
         },
       ],
     },
     processador: {
       titulo: 'Processador (CPU)',
       resumo:
-        'É o cérebro do celular, responsável pela velocidade geral e pela economia de energia.',
+        'É o cérebro do celular: define a velocidade para abrir apps, rodar jogos e economizar bateria.',
       specs: [
         {
-          nome: 'Modelo (Chipset)',
+          nome: 'Chipset (Snapdragon, Dimensity, Exynos, Apple A)',
           explicacao:
-            'Linhas como Snapdragon, Dimensity e Apple A indicam o nível de desempenho e recursos extras do aparelho.',
+            'É o conjunto principal do aparelho. O nome e a geração indicam se o celular é focado em uso básico, intermediário ou desempenho máximo.',
         },
         {
-          nome: 'Velocidade (GHz)',
+          nome: 'Litografia (2 nm, 3 nm, 4 nm, 6 nm)',
           explicacao:
-            'Indica o ritmo de trabalho dos núcleos. Números maiores ajudam em tarefas pesadas, mas a geração do chip conta mais.',
+            'Indica o tamanho microscópico dos circuitos em nanômetros. Quanto menor o número (ex.: 2 nm ou 3 nm), mais moderno, rápido e econômico na bateria o chip tende a ser.',
         },
         {
-          nome: 'Núcleos (Cores)',
+          nome: 'CPU — Núcleos e velocidade (GHz)',
           explicacao:
-            'Dividem as tarefas simultâneas, equilibrando potência quando você exige muito e economia no uso leve.',
+            'Hexa-core (6) ou Octa-core (8) dividem o trabalho em grupos (ex.: 2x rápidos para tarefas pesadas + 6x econômicos para o uso leve). O GHz mostra o ritmo de cada núcleo, mas a geração do chip conta mais.',
         },
       ],
     },
     gpu: {
       titulo: 'Placa de Vídeo (GPU)',
-      resumo: 'Parte do chip dedicada aos gráficos, animações do sistema e jogos.',
+      resumo:
+        'Parte do chip dedicada aos gráficos: cuida de jogos, animações da tela e edição de vídeo.',
       specs: [
         {
-          nome: 'Desempenho gráfico',
+          nome: 'Famílias (Adreno, Mali, Xclipse, Apple GPU)',
           explicacao:
-            'Determina se jogos pesados rodam com boa qualidade visual e sem quedas bruscas de quadros (FPS).',
+            'Cada fabricante usa sua própria linha gráfica. Dentro da mesma família, números mais altos costumam entregar jogos com melhores gráficos e taxa de quadros mais estável.',
         },
         {
-          nome: 'Edição e vídeo',
+          nome: 'Frequência (MHz / GHz) e núcleos (cores / MP / MC)',
           explicacao:
-            'Acelera a renderização de vídeos, filtros e efeitos visuais em aplicativos de edição.',
+            'Quando aparecem ao lado do nome (como "1,3 GHz", "7-core" ou "MP2"), indicam o ritmo e a quantidade de blocos gráficos trabalhando juntos.',
         },
       ],
     },
     tela: {
       titulo: 'Tela',
-      resumo: 'Define a nitidez, as cores e a fluidez de tudo o que aparece no aparelho.',
+      resumo:
+        'Define o tamanho, a nitidez, a qualidade das cores, a suavidade dos movimentos e a resistência frontal.',
       specs: [
         {
-          nome: 'Painel (AMOLED / IPS)',
+          nome: 'Tamanho (polegadas)',
           explicacao:
-            'AMOLED entrega preto real e cores mais vivas; IPS costuma ser mais econômico e fiel em tons claros.',
+            'Medida da diagonal da tela. Por volta de 6,1" a 6,3" o aparelho é mais compacto; de 6,7" a 6,9" oferece tela grande para vídeos e leitura.',
         },
         {
-          nome: 'Taxa de atualização (Hz)',
+          nome: 'Tipo e fluidez (AMOLED, OLED, LCD, LTPO e Hz)',
           explicacao:
-            'Quantas vezes a imagem atualiza por segundo. 90 Hz ou 120 Hz deixam a rolagem bem mais suave que 60 Hz.',
+            'AMOLED/OLED entregam preto real e cores vivas; PLS LCD é mais simples. A taxa em Hz (90 Hz ou 120 Hz) deixa a rolagem mais suave, e telas LTPO reduzem os Hz sozinhas para poupar bateria.',
         },
         {
-          nome: 'Brilho (nits)',
+          nome: 'Resolução e brilho (pixels, ppi e nits)',
           explicacao:
-            'Quanto maior o valor em nits, mais fácil enxergar a tela sob luz forte do sol.',
+            'Mais pixels e maior densidade (ppi) deixam textos mais nítidos (ex.: 720p = HD+, 1080p = Full HD+, 1440p = Quad HD+). Já os nits medem o brilho: typ é o uso normal, HBM é o brilho forte sob o sol e peak é o pico em cenas HDR.',
         },
         {
-          nome: 'Resolução (HD+ / FHD+)',
+          nome: 'Proteção e recursos (Gorilla Glass, Ceramic Shield, HDR)',
           explicacao:
-            'Indica a quantidade de pixels. Quanto maior, mais nítidos ficam textos e detalhes.',
-        },
-        {
-          nome: 'Proteção (Gorilla Glass)',
-          explicacao:
-            'Camada de vidro reforçado que reduz o risco de riscos e trincas em quedas leves.',
+            'Vidros reforçados (Victus, Armor, Ceramic Shield) protegem contra riscos e quedas leves; revestimento antirreflexo ajuda na claridade; HDR10+ e Dolby Vision ampliam cores e contraste em filmes.',
         },
       ],
     },
     bateria: {
       titulo: 'Bateria',
-      resumo: 'Mostra a autonomia longe da tomada e a velocidade de recarga.',
+      resumo:
+        'Mostra o tipo da bateria, quanto tempo o celular aguenta longe da tomada e a velocidade de recarga.',
       specs: [
+        {
+          nome: 'Tipo (Li-Ion / Li-Po)',
+          explicacao:
+            'São os dois tipos padrão de bateria (íon de lítio e polímero de lítio). Ambos são seguros e comuns; na prática, a autonomia depende mais da capacidade e da eficiência do chip.',
+        },
         {
           nome: 'Capacidade (mAh)',
           explicacao:
-            'Reserva total de energia. Aparelhos a partir de 5.000 mAh costumam aguentar um dia inteiro com tranquilidade.',
+            'Reserva total de energia. 5.000 mAh ou 6.000 mAh costumam garantir um dia inteiro com folga (iPhones geralmente têm menos mAh, mas compensam com a otimização do iOS).',
         },
         {
-          nome: 'Carregamento (W)',
+          nome: 'Carregamento com fio (W e USB-PD)',
           explicacao:
-            'Potência em watts. Quanto maior (33 W, 67 W, 120 W), menos tempo o celular leva para chegar a 100%.',
+            'Potência em watts: quanto maior (25 W, 45 W, 60 W), menos tempo na tomada. USB-PD é o padrão rápido universal; carregamento reverso com fio permite usar o celular para carregar acessórios.',
+        },
+        {
+          nome: 'Carregamento sem fio (W, MagSafe e Qi2)',
+          explicacao:
+            'Recarga por indução, apenas encostando o celular na base. MagSafe e Qi2 usam ímãs para encaixar o carregador na posição ideal e desperdiçar menos energia.',
         },
       ],
     },
     camera: {
       titulo: 'Câmeras',
-      resumo: 'Conjunto de lentes responsável pela qualidade das fotos e vídeos.',
+      resumo:
+        'Conjunto de lentes e recursos que definem a qualidade de fotos, zoom, retratos e vídeos.',
       specs: [
         {
-          nome: 'Megapixels (MP)',
+          nome: 'Tipos de lente (Wide, Ultrawide, Telephoto, Periscope, Macro)',
           explicacao:
-            'Define o tamanho e o nível de detalhe da imagem, mas sozinho não garante uma foto boa.',
+            'Wide é a câmera principal; Ultrawide abre o ângulo para paisagens e grupos; Telephoto e Periscope aproximam objetos com zoom óptico (3x, 4x, 5x) sem perder qualidade; Macro foca bem de perto; Profundidade/Auxiliary ajudam no desfoque.',
         },
         {
-          nome: 'Estabilização Óptica (OIS)',
+          nome: 'Megapixels (MP) e tamanho do sensor (ex.: 1/1.3")',
           explicacao:
-            'Compensa tremores da mão, gerando vídeos mais estáveis e fotos noturnas menos borradas.',
+            'MP indica o tamanho da imagem, mas o sensor pesa muito na qualidade: quanto menor o número após a barra (1/1.3 é bem maior que 1/2.76), mais luz a câmera capta.',
         },
         {
           nome: 'Abertura (f/)',
           explicacao:
-            'Quanto menor o número (ex.: f/1.8 entra mais luz que f/2.2), melhor o resultado em ambientes escuros.',
+            'Controla a entrada de luz na lente. Quanto menor o número (ex.: f/1.4 ou f/1.8 entra mais luz que f/2.2), melhores ficam as fotos noturnas e o desfoque natural do fundo.',
         },
         {
-          nome: 'Lentes extras',
+          nome: 'Foco e estabilização (AF, PDAF, OIS, Laser AF, LiDAR)',
           explicacao:
-            'Ultrawide amplia o campo de visão; Telefoto aproxima objetos distantes sem perder tanta qualidade.',
+            'AF, PDAF, Dual Pixel e Laser AF deixam o foco mais rápido e preciso; OIS (e sensor-shift OIS) compensa tremores da mão em fotos noturnas e vídeos; LiDAR mede distância em 3D para retratos e foco no escuro.',
+        },
+        {
+          nome: 'Aspectos e gravação de vídeo (Full HD, 4K, 8K e fps)',
+          explicacao:
+            'HDR e Dolby Vision equilibram áreas claras e escuras. Em vídeo, Full HD (1080p), 4K e 8K indicam nitidez, enquanto fps (30, 60 ou 120) indica fluidez — 60 fps deixa movimentos suaves e 120 fps permite câmera lenta detalhada.',
         },
       ],
     },
     recursosExtras: {
       titulo: 'Recursos Extras',
       resumo:
-        'Funcionalidades adicionais que melhoram a praticidade, conectividade e durabilidade no dia a dia.',
+        'Detalhes do dia a dia que afetam durabilidade, conexões, som, segurança e tempo de vida útil do aparelho.',
       specs: [
         {
-          nome: 'Conectividade (5G / NFC)',
+          nome: 'Sistema e atualizações',
           explicacao:
-            '5G oferece internet móvel mais rápida; NFC permite pagamentos por aproximação.',
+            'Mostra a versão do Android ou iOS e por quantos anos o modelo recebe novidades e correções de segurança — mais anos garantem o aparelho atualizado por mais tempo.',
         },
         {
-          nome: 'Proteção (IP67 / IP68)',
-          explicacao: 'Indica o nível de resistência contra poeira e contato com água.',
+          nome: 'Conectividade (5G, Wi-Fi, Bluetooth, NFC, eSIM, UWB)',
+          explicacao:
+            '5G é a rede móvel rápida; Wi-Fi 6 e 7 entregam internet mais veloz que Wi-Fi 5; NFC permite pagar por aproximação; eSIM é o chip virtual; UWB localiza acessórios compatíveis com alta precisão.',
         },
         {
-          nome: 'Áudio e sensores',
+          nome: 'Resistência e corpo (IP54 / IP68 e materiais)',
           explicacao:
-            'Inclui itens como som estéreo, leitor de digitais na tela e entrada para fone ou cartão microSD.',
+            'Na sigla IP, o primeiro número mede proteção contra poeira e o segundo contra água: IP54 protege contra respingos, enquanto IP68 aguenta submersão em água doce. Titânio, alumínio e vidro reforçam o acabamento.',
+        },
+        {
+          nome: 'Áudio e entradas (Estéreo/Mono, USB-C, P2, microSD)',
+          explicacao:
+            'Som estéreo usa dois alto-falantes (melhor que mono); USB-C 3.2 transfere arquivos muito mais rápido que 2.0 e suporta saída de vídeo (DisplayPort); P2 (3,5 mm) é a entrada de fone com fio; microSD expande a memória.',
+        },
+        {
+          nome: 'Segurança e sensores',
+          explicacao:
+            'Face ID faz reconhecimento facial 3D; leitores de digitais na tela podem ser ultrassônicos (mais rápidos e precisos, inclusive com o dedo úmido) ou ópticos, além da opção na lateral.',
+        },
+        {
+          nome: 'Diferenciais (UFS, carregamento reverso e extras)',
+          explicacao:
+            'UFS 3.1 e 4.0 medem a velocidade da memória interna (quanto maior, mais rápido o aparelho abre apps). Carregamento reverso recarrega fones ou outro celular usando a bateria do aparelho.',
         },
       ],
     },
