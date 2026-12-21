@@ -54,6 +54,8 @@ export class Salvos implements OnInit, OnDestroy {
 
   readonly imagemPadrao = '/img/projeto/celular-padrao.svg';
 
+  copiadoId: number | null = null;
+  private timerCopiado: ReturnType<typeof setTimeout> | null = null;
   private timerErroAcao: ReturnType<typeof setTimeout> | null = null;
   private destruido = false;
 
@@ -64,6 +66,10 @@ export class Salvos implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destruido = true;
     this.limparErroAcao();
+    if (this.timerCopiado) {
+      clearTimeout(this.timerCopiado);
+      this.timerCopiado = null;
+    }
   }
 
   @HostListener('document:keydown.escape')
@@ -171,6 +177,54 @@ export class Salvos implements OnInit, OnDestroy {
     });
 
     this.router.navigate(['/home']);
+  }
+
+  private montarLinkComparacao(item: ComparacaoSalva): string {
+    const params = new URLSearchParams();
+    const celulares = this.obterCelularesOrdenados(item).slice(0, 3);
+
+    for (const celular of celulares) {
+      const arm = (celular.specs?.armazenamento ?? '').trim();
+      const ram = (celular.specs?.ram ?? '').trim();
+      params.append('c', `${celular.id}~${arm}~${ram}`);
+    }
+
+    return `${window.location.origin}/home?${params.toString()}`;
+  }
+
+async copiarLink(item: ComparacaoSalva): Promise<void> {
+    const link = this.montarLinkComparacao(item);
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const campo = document.createElement('textarea');
+        campo.value = link;
+        campo.style.position = 'fixed';
+        campo.style.opacity = '0';
+        document.body.appendChild(campo);
+        campo.select();
+        document.execCommand('copy');
+        document.body.removeChild(campo);
+      }
+
+      if (this.destruido) return;
+
+      this.copiadoId = item.id;
+      if (this.timerCopiado) clearTimeout(this.timerCopiado);
+      this.timerCopiado = setTimeout(() => {
+        if (this.destruido) return;
+        this.copiadoId = null;
+        this.timerCopiado = null;
+        this.cdr.markForCheck();
+      }, 2500);
+
+      this.cdr.markForCheck();
+    } catch (erro) {
+      console.error('Erro ao copiar link:', erro);
+      this.exibirErroAcao('Não foi possível copiar o link. Tente novamente.');
+    }
   }
 
   get apelidoUsuario(): string | null {

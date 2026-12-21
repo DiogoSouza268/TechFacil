@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, OnDestroy, HostListener, isDevMode } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
 import { CarouselSlide, Carrosel } from '../../componentes/carrosel/carrosel';
@@ -118,6 +118,8 @@ type CampoEspecificacao = EspecificacaoFacilito;
 export class Home implements OnInit, OnDestroy {
   authService = inject(Auth);
   private facilitoService = inject(FacilitoService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   exibirAvisoModal = false;
 
@@ -761,21 +763,116 @@ O facilito te fala curiosidades sobre celulares
     });
   }
 
-  ngOnInit(): void {
-    const estado = this.facilitoService.obterEstado<Celular>();
-    if (estado) {
-      this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
-      this.resultadoFacilito = estado.resultadoFacilito;
-      this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
-      if (estado.assinaturaUltimaSalva) {
-        this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
+ngOnInit(): void {
+    const compartilhados = this.route.snapshot.queryParamMap.getAll('c');
+
+    if (compartilhados.length > 0) {
+      this.carregarComparacaoCompartilhada(compartilhados);
+    } else {
+      const estado = this.facilitoService.obterEstado<Celular>();
+      if (estado) {
+        this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
+        this.resultadoFacilito = estado.resultadoFacilito;
+        this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
+        if (estado.assinaturaUltimaSalva) {
+          this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
+        }
+        this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+        this.reacaoFacilitoAtual =
+          estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
       }
-      this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
-      this.reacaoFacilitoAtual =
-        estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
     }
+
     this.carregarCatalogoLeve();
     this.carregarAssinaturasSalvas();
+  }
+
+  private async carregarComparacaoCompartilhada(itensParam: string[]): Promise<void> {
+    const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
+    const pedidos: { id: number; armazenamento: string; ram: string }[] = [];
+    const idsVistos = new Set<number>();
+
+    for (const item of itensParam) {
+      const [idTexto, armazenamento = '', ram = ''] = item.split('~');
+      const id = Number(idTexto);
+
+      if (!Number.isInteger(id) || id <= 0 || idsVistos.has(id)) continue;
+
+      idsVistos.add(id);
+      pedidos.push({
+        id,
+        armazenamento: armazenamento.trim(),
+        ram: ram.trim(),
+      });
+
+      if (pedidos.length === 3) break;
+    }
+
+    if (pedidos.length === 0) {
+      return;
+    }
+
+    const versaoInicial = this.versaoComparacao;
+    this.tipoAvisoBusca = 'info';
+    this.mensagemBusca = 'Carregando comparação compartilhada...';
+
+    const resultados = await Promise.all(
+      pedidos.map(async (pedido) => {
+        try {
+          const resposta = await fetch(`${environment.apiUrl}/celulares/${pedido.id}`);
+          if (!resposta.ok) return null;
+
+          const completo: Celular = await resposta.json();
+          const preparado = this.prepararCelular(completo);
+
+          if (pedido.armazenamento || pedido.ram) {
+            const versoes = preparado.versoes ?? [];
+            const versaoExata = versoes.find(
+              (v) =>
+                (!pedido.armazenamento ||
+                  normalizar(v.armazenamento) === normalizar(pedido.armazenamento)) &&
+                (!pedido.ram || normalizar(v.ram) === normalizar(pedido.ram)),
+            );
+
+            if (versaoExata) {
+              preparado.specs.armazenamento = versaoExata.armazenamento;
+              preparado.specs.ram = versaoExata.ram;
+            } else {
+              if (pedido.armazenamento) preparado.specs.armazenamento = pedido.armazenamento;
+              if (pedido.ram) preparado.specs.ram = pedido.ram;
+              preparado.versoes = this.incluirVersaoInicial(preparado);
+            }
+          }
+
+          return preparado;
+        } catch {
+          return null;
+        }
+      }),
+    );
+
+    if (versaoInicial !== this.versaoComparacao) {
+      return;
+    }
+
+    const carregados = resultados.filter((celular): celular is Celular => celular !== null);
+
+    if (carregados.length > 0) {
+      this.listaComparacao = carregados;
+      this.invalidarResultadoFacilito();
+      this.exibirAvisoBusca(
+        'Comparação compartilhada carregada! Clique em Analisar com Facilito.AI para ver o veredito.',
+        'info',
+      );
+    } else {
+      this.exibirAvisoBusca('Não foi possível carregar os celulares deste link.', 'erro');
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
   }
 
   private async carregarAssinaturasSalvas(): Promise<void> {
