@@ -732,14 +732,19 @@
         </div>
       }
 
-      <button
-        id="salvarCompa"
+     <button
         type="button"
-        [disabled]="resultadoFacilito?.status !== 'concluida' || salvandoComparacao || comparacaoJaSalva"
-        (click)="salvarComparacao()"
-        >
-        
-        {{ salvandoComparacao ? 'Salvando...' : (comparacaoJaSalva ? 'Comparação salva' : 'Salvar comparação') }}
+        class="salvarCompa"
+        [disabled]="salvandoComparacao || comparacaoJaSalva"
+        [title]="comparacaoJaSalva ? 'Altere o armazenamento ou a RAM de algum aparelho para salvar uma nova versão' : 'Salvar comparação'"
+        (click)="salvarComparacao()">
+        @if (comparacaoJaSalva) {
+          Já salva
+        } @else if (salvandoComparacao) {
+          Salvando...
+        } @else {
+          Salvar comparação
+        }
       </button>
 
       @if (exibirAvisoModal) {

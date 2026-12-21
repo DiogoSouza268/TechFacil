@@ -5,7 +5,14 @@ import { ComparacoesService } from '../../services/comparacoes.service';
 import { Menu } from '../../componentes/menu/menu';
 import { Celular } from '../home/home';
 import { FacilitoService, ResultadoFacilito } from '../../services/facilito.service';
-import { ChangeDetectorRef, Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  HostListener,
+} from '@angular/core';
 
 export interface VencedorSalvo {
   nome: string;
@@ -66,7 +73,7 @@ export class Salvos implements OnInit, OnDestroy {
     }
   }
 
- async carregarComparacoes(): Promise<void> {
+  async carregarComparacoes(): Promise<void> {
     this.carregando = true;
     this.erroCarregamento = '';
     this.limparErroAcao();
@@ -148,8 +155,10 @@ export class Salvos implements OnInit, OnDestroy {
 
   abrirNaHome(item: ComparacaoSalva): void {
     const concluida = item.resultadoFacilito?.status === 'concluida';
+    const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
+
     const assinatura = item.celulares
-      .map((c) => `${c.id}:${c.specs?.armazenamento ?? ''}:${c.specs?.ram ?? ''}`)
+      .map((c) => `${c.id}:${normalizar(c.specs?.armazenamento)}:${normalizar(c.specs?.ram)}`)
       .sort()
       .join('|');
 
@@ -157,13 +166,12 @@ export class Salvos implements OnInit, OnDestroy {
       listaComparacao: structuredClone(item.celulares),
       resultadoFacilito: concluida ? structuredClone(item.resultadoFacilito!) : null,
       assinaturaUltimaComparacao: concluida ? assinatura : null,
+      assinaturaUltimaSalva: assinatura,
       mensagemFacilitoAtual: concluida ? 'Já fiz minha análise, aproveite!' : '',
     });
 
     this.router.navigate(['/home']);
   }
-
-  
 
   get apelidoUsuario(): string | null {
     return this.authService.getUsuario()?.nome?.trim() || null;
@@ -208,9 +216,7 @@ export class Salvos implements OnInit, OnDestroy {
     try {
       await this.comparacoesService.remover(id);
       if (this.destruido) return;
-      this.comparacoesSalvas = this.comparacoesSalvas.filter(
-        (comparacao) => comparacao.id !== id,
-      );
+      this.comparacoesSalvas = this.comparacoesSalvas.filter((comparacao) => comparacao.id !== id);
     } catch (erro: unknown) {
       if (this.destruido) return;
       console.error('Erro ao remover comparação:', erro);

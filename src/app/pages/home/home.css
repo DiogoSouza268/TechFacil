@@ -964,7 +964,7 @@ main.main-content {
   line-height: 1.6;
 }
 
-#salvarCompa {
+.salvarCompa {
   grid-column: 1 / -1;
   justify-self: end;
   width: auto;
@@ -980,11 +980,11 @@ main.main-content {
   transition: background 0.2s, opacity 0.2s;
 }
 
-#salvarCompa:hover:not(:disabled) {
+.salvarCompa:hover:not(:disabled) {
   background: #047857;
 }
 
-#salvarCompa:disabled {
+.salvarCompa:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1013,7 +1013,7 @@ main.main-content {
     padding: 18px;
   }
 
-  #salvarCompa {
+  .salvarCompa {
     width: 100%;
     justify-self: stretch;
   }
@@ -1107,7 +1107,7 @@ main.main-content {
     max-width: 100%;
   }
 
-  #salvarCompa {
+  .salvarCompa {
     width: auto;
     padding: 12px 28px;
   }

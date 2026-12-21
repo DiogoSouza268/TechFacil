@@ -1,7 +1,7 @@
 
 <header class="header-home">
   <div class="header-left">
-    <a routerLink="/home" id="logo-techfacil" title="Voltar para a página inicial">
+    <div id="logo-techfacil">
       <img
         src="/img/projeto/facilito.svg"
         alt="TechFácil Logo"
@@ -12,7 +12,7 @@
         <h2 class="logo-title">TechFácil</h2>
         <span class="logo-subtitle">Celular certo, sem complicação</span>
       </div>
-    </a>
+    </div>
   </div>
 
   <div class="header-actions">
@@ -38,54 +38,112 @@
     <div class="header-salvos">
       <div class="header-content">
         <span class="badge-icon">
-          <img src="/img/projeto/salvos.svg" alt="favorito">
+          <img src="/img/projeto/salvos.svg" alt="" aria-hidden="true">
         </span>
 
         <div>
           <h2>Comparações Salvas</h2>
-          <p>Consulte suas comparações e recomendações</p>
+          <p>
+            @if (!carregando && !erroCarregamento && comparacoesSalvas.length > 0) {
+              {{ comparacoesSalvas.length }}
+              {{ comparacoesSalvas.length === 1 ? 'comparação salva' : 'comparações salvas' }}
+            } @else {
+              Consulte suas comparações e recomendações
+            }
+          </p>
         </div>
       </div>
     </div>
 
+    @if (erroAcao) {
+      <div class="alerta-acao" role="alert">
+        <span>{{ erroAcao }}</span>
+        <button
+          type="button"
+          class="btn-fechar-alerta"
+          aria-label="Fechar aviso"
+          (click)="limparErroAcao()">
+          &times;
+        </button>
+      </div>
+    }
+
     @if (carregando) {
-      <section class="sem-salvos">
-        <p>Carregando suas comparações...</p>
+      <section class="sem-salvos" role="status" aria-live="polite">
+        <p class="sem-salvos-texto">Carregando suas comparações...</p>
       </section>
     } @else if (erroCarregamento) {
-      <section class="sem-salvos">
+      <section class="sem-salvos" role="alert">
+        <h3>Ops! Algo deu errado</h3>
         <p>{{ erroCarregamento }}</p>
+
+        <button type="button" class="btn-home" (click)="carregarComparacoes()">
+          Tentar novamente
+        </button>
       </section>
     } @else if (comparacoesSalvas.length === 0) {
       <section class="sem-salvos">
-        <div class="empty-icon">&#128194;</div>
+        <div class="empty-icon" aria-hidden="true">&#128194;</div>
         <h3>Nenhuma comparação salva</h3>
         <p>Você ainda não possui comparações gravadas no seu perfil.</p>
 
-        <button type="button" class="btn-home" (click)="irParaHome()">
+        <a routerLink="/home" class="btn-home">
           Criar uma comparação &#x2192;
-        </button>
+        </a>
       </section>
     } @else {
       <div class="lista-salvos">
 
         @for (item of comparacoesSalvas; track item.id) {
-          <article class="card-salvo">
+          <article class="card-salvo" [class.removendo]="removendoId === item.id">
 
             <div class="topo-card">
               <span class="data">
-                <img src="/img/projeto/calendario.svg" alt="calendario"> 
+                <img src="/img/projeto/calendario.svg" alt="" aria-hidden="true">
                 Salvo em:
                 {{ item.data | date:'dd/MM/yyyy HH:mm' }}
               </span>
 
-              <button
-                type="button"
-                class="btn-excluir"
-                (click)="removerComparacao(item.id)"
-              >
-                <img src="/img/projeto/delete.svg" alt="deletar">
-              </button>
+              <div class="acoes-topo">
+                @if (confirmandoExclusaoId === item.id) {
+                  <span class="texto-confirmacao">Excluir?</span>
+                  <button
+                    type="button"
+                    class="btn-confirmar-exclusao"
+                    [disabled]="removendoId !== null"
+                    (click)="removerComparacao(item.id)">
+                    Sim
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-cancelar-exclusao"
+                    (click)="cancelarExclusao()">
+                    Não
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-abrir-home"
+                    [disabled]="removendoId !== null"
+                    (click)="abrirNaHome(item)">
+                    Abrir na Home
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-excluir"
+                    [disabled]="removendoId !== null"
+                    [attr.aria-label]="'Excluir comparação salva em ' + (item.data | date:'dd/MM/yyyy')"
+                    title="Excluir comparação"
+                    (click)="solicitarConfirmacaoExclusao(item.id)">
+                    @if (removendoId === item.id) {
+                      Removendo...
+                    } @else {
+                      <img src="/img/projeto/delete.svg" alt="" aria-hidden="true">
+                    }
+                  </button>
+                }
+              </div>
             </div>
 
             @if (item.filtros && item.filtros.length > 0) {
@@ -106,16 +164,18 @@
               <section class="bloco-vencedor">
 
                 <div class="vencedor-header">
-                  <img src="/img/projeto/facilito.svg" alt="facilito" style="width: 50px;">
+                  <img src="/img/projeto/facilito.svg" alt="" aria-hidden="true" class="facilito-avatar">
 
                   <div>
                     <h4>Recomendação do Facilito.AI</h4>
                   </div>
                 </div>
 
-                <p class="motivos">
-                  {{ item.resultadoFacilito.resumo }}
-                </p>
+                @if (item.resultadoFacilito.resumo) {
+                  <p class="motivos">
+                    {{ item.resultadoFacilito.resumo }}
+                  </p>
+                }
 
               </section>
               @if (
@@ -123,7 +183,11 @@
                 item.resultadoFacilito.observacoes.length > 0
               ) {
                 <div class="observacoes-salvas">
-                  <strong id="obs"> <img src="/img/projeto/warning.svg" alt="alerta">Observações:</strong>
+
+                  <strong class="titulo-observacoes">
+                    <img src="/img/projeto/warning.svg" alt="" aria-hidden="true">
+                    Observações:
+                  </strong>
 
                   <ul>
                     @for (
@@ -142,7 +206,13 @@
               @if (item.empatados && item.empatados.length > 1) {
                 <div class="bloco-empate">
                   <div class="vencedor-header">
-                    <span class="trofeu"><img src="/img/projeto/empate.svg" alt="">empate</span>
+
+                    <img
+                      src="/img/projeto/empate.svg"
+                      alt=""
+                      aria-hidden="true"
+                      class="icone-empate-header"
+                    >
 
                     <div>
                       <h4>Empate técnico!</h4>
@@ -174,21 +244,25 @@
             <!-- Aparelhos da comparação -->
             <div class="celulares-grid">
 
-              @for (celular of item.celulares; track celular.id) {
+              @for (celular of obterCelularesOrdenados(item); track celular.id) {
+                @let posicao = obterPosicao(item, celular.id);
+                @let empatado = celularEstaEmpatado(item, celular);
+                @let justificativa = obterJustificativa(item, celular.id);
+                @let versao = obterVersaoCelular(celular);
 
                 <div
                   class="item-celular"
                   [class.is-vencedor]="
                     item.resultadoFacilito?.status === 'concluida'
-                      ? obterPosicao(item, celular.id) === 1
+                      ? posicao === 1
                       : item.vencedor?.nome === celular.nome
                   "
-                  [class.is-empatado]="celularEstaEmpatado(item, celular.nome)"
+                  [class.is-empatado]="empatado"
                 >
-
                   <img
-                    [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
-                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
+                    class="foto-celular"
+                    [src]="celular.imagem || imagemPadrao"
+                    (error)="aoErrarImagem($event)"
                     [alt]="celular.nome"
                     referrerpolicy="no-referrer"
                     loading="lazy"
@@ -198,14 +272,23 @@
                     {{ celular.nome }}
                   </p>
 
+                  @if (versao) {
+                    <span class="versao-celular">{{ versao }}</span>
+                  }
+
                   @if (item.resultadoFacilito?.status === 'concluida') {
 
-                    @if (celularEstaEmpatado(item, celular.nome)) {
+                    @if (empatado) {
                       <span class="badge-empate">
-                        <img src="/img/projeto/empate.svg" alt="empate"> Empate
+                        <img src="/img/projeto/empate.svg" alt="" aria-hidden="true">
+                        @if (posicao) {
+                          {{ posicao }}º lugar • Empate
+                        } @else {
+                          Empate
+                        }
                       </span>
                     } @else {
-                      @switch (obterPosicao(item, celular.id)) {
+                      @switch (posicao) {
                         @case (1) {
                           <span class="badge-podio ouro">
                             <svg class="icone-podio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -231,28 +314,26 @@
                           </span>
                         }
                       }
-                      
                     }
 
-                    @if (obterJustificativa(item, celular.id)) {
+                    @if (justificativa) {
                       <p class="motivos">
-                        {{ obterJustificativa(item, celular.id) }}
+                        {{ justificativa }}
                       </p>
                     }
 
                   } @else {
 
                     <!-- Resultado de comparações antigas -->
-                    @if (
-                      item.empatados &&
-                      celularEstaEmpatado(item, celular.nome)
-                    ) {
+                    @if (item.empatados && empatado) {
                       <span class="badge-empate">
-                        <img src="/img/projeto/empate.svg" alt="empate"> Empate técnico
+                        <img src="/img/projeto/empate.svg" alt="" aria-hidden="true">
+                        Empate técnico
                       </span>
                     } @else if (item.vencedor?.nome === celular.nome) {
                       <span class="badge-campeao">
-                        <img src="/img/projeto/lugar-1.svg" alt="vencedor"> Vencedor
+                        <img src="/img/projeto/lugar-1.svg" alt="" aria-hidden="true">
+                        Vencedor
                       </span>
                     }
 

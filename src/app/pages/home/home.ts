@@ -14,7 +14,10 @@ import {
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito,
 } from '../../services/facilito.service';
-import { FacilitoMascote, type ReacaoFacilito } from '../../componentes/facilito-mascote/facilito-mascote';
+import {
+  FacilitoMascote,
+  type ReacaoFacilito,
+} from '../../componentes/facilito-mascote/facilito-mascote';
 import { ComparacoesService } from '../../services/comparacoes.service';
 
 export interface Specs {
@@ -210,13 +213,11 @@ export class Home implements OnInit, OnDestroy {
   private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
-
-  
-
   private versaoComparacao = 0;
 
   private assinaturaUltimaComparacao: string | null = null;
-  private assinaturaUltimaSalva: string | null = null;
+  private assinaturasSalvas = new Set<string>();
+  
 
   reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
 
@@ -245,8 +246,7 @@ export class Home implements OnInit, OnDestroy {
       reacao: 'curioso',
     },
     {
-      texto:
-        'Se a memória encher, o celular fica lento e cansado. Sempre deixe um espaço livre!',
+      texto: 'Se a memória encher, o celular fica lento e cansado. Sempre deixe um espaço livre!',
       reacao: 'dica',
     },
     {
@@ -264,8 +264,7 @@ export class Home implements OnInit, OnDestroy {
       reacao: 'dica',
     },
     {
-      texto:
-        'Não deixe a bateria chegar a 0%: plugar nos 20% aumenta a vida útil dela!',
+      texto: 'Não deixe a bateria chegar a 0%: plugar nos 20% aumenta a vida útil dela!',
       reacao: 'dica',
     },
     {
@@ -279,8 +278,7 @@ export class Home implements OnInit, OnDestroy {
       reacao: 'alerta',
     },
     {
-      texto:
-        'Deixar o celular vibrando gasta mais bateria do que um toque baixinho. Fica a dica!',
+      texto: 'Deixar o celular vibrando gasta mais bateria do que um toque baixinho. Fica a dica!',
       reacao: 'dica',
     },
     {
@@ -516,30 +514,28 @@ export class Home implements OnInit, OnDestroy {
   homeCarosel: CarouselSlide[] = [
     {
       image: '/img/projeto/comparacao.webp',
-      title: 'O Facilito te ajuda a escolher o melhor ideal', 
+      title: 'O Facilito te ajuda a escolher o melhor ideal',
     },
     {
       image: '/img/projeto/dicas.webp',
-      title: 'O facilito te da conselhos sobre o uso de celulares', 
+      title: 'O facilito te da conselhos sobre o uso de celulares',
     },
     {
       image: '/img/projeto/dicionario.webp',
-      title: 'Venha entender sobre o que cada peça faz', 
+      title: 'Venha entender sobre o que cada peça faz',
     },
     {
       image: '/img/projeto/ondeComprar.webp',
       title: 'Te ajudamos a encontrar o celular para compra',
-    }
+    },
   ];
-/*
+  /*
 O facilito compara os celulares
 Te amostramos links de onde comprar o celular ideal
 Você pode salvar as suas comparações e compartilha-las com outras pessoas
 Te explicamos o que cada parte fisica do celular faz
 O facilito te fala curiosidades sobre celulares
 */
-
-
 
   opcoesArmazenamento(celular: Celular): string[] {
     return [
@@ -663,24 +659,33 @@ O facilito te fala curiosidades sobre celulares
     );
   }
 
-  get comparacaoJaSalva(): boolean {
-    return (
-      this.assinaturaUltimaSalva !== null &&
-      this.assinaturaUltimaSalva === this.obterAssinaturaComparacao()
-    );
-  }
-
   get podeSolicitarComparacaoFacilito(): boolean {
     return (
       !this.facilitoCarregando && this.quantidadeCelularesValida && !this.comparacaoJaAnalisada
     );
   }
 
-  private obterAssinaturaComparacao(): string {
-    return this.listaComparacao
-      .map((celular) => `${celular.id}:${celular.specs.armazenamento}:${celular.specs.ram}`)
+  get comparacaoJaSalva(): boolean {
+    return (
+      this.listaComparacao.length >= 2 &&
+      this.assinaturasSalvas.has(this.obterAssinaturaComparacao())
+    );
+  }
+
+  private gerarAssinatura(celulares: Celular[]): string {
+    const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
+
+    return celulares
+      .map(
+        (celular) =>
+          `${celular.id}:${normalizar(celular.specs?.armazenamento)}:${normalizar(celular.specs?.ram)}`,
+      )
       .sort()
       .join('|');
+  }
+
+  private obterAssinaturaComparacao(): string {
+    return this.gerarAssinatura(this.listaComparacao);
   }
 
   invalidarResultadoFacilito(): void {
@@ -688,7 +693,6 @@ O facilito te fala curiosidades sobre celulares
     this.versaoComparacao++;
     this.resultadoFacilito = null;
     this.assinaturaUltimaComparacao = null;
-    this.assinaturaUltimaSalva = null;
     this.erroFacilito = '';
     this.facilitoCarregando = false;
   }
@@ -751,6 +755,7 @@ O facilito te fala curiosidades sobre celulares
       listaComparacao: this.listaComparacao,
       resultadoFacilito: this.resultadoFacilito,
       assinaturaUltimaComparacao: this.assinaturaUltimaComparacao,
+      assinaturaUltimaSalva: this.comparacaoJaSalva ? this.obterAssinaturaComparacao() : null,
       mensagemFacilitoAtual:
         this.resultadoFacilito?.status === 'concluida' ? 'Já fiz minha análise, aproveite!' : '',
     });
@@ -762,10 +767,36 @@ O facilito te fala curiosidades sobre celulares
       this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
       this.resultadoFacilito = estado.resultadoFacilito;
       this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
+      if (estado.assinaturaUltimaSalva) {
+        this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
+      }
       this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
-      this.reacaoFacilitoAtual = estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
+      this.reacaoFacilitoAtual =
+        estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
     }
     this.carregarCatalogoLeve();
+    this.carregarAssinaturasSalvas();
+  }
+
+  private async carregarAssinaturasSalvas(): Promise<void> {
+    try {
+      const usuario = await this.authService.esperarSessao();
+      if (!usuario) {
+        this.assinaturasSalvas.clear();
+        return;
+      }
+
+      const salvas = await this.comparacoesService.listar();
+      const lista = Array.isArray(salvas) ? salvas : [];
+
+      this.assinaturasSalvas = new Set(
+        lista
+          .filter((item) => Array.isArray(item.celulares) && item.celulares.length >= 2)
+          .map((item) => this.gerarAssinatura(item.celulares)),
+      );
+    } catch (erro) {
+      console.error('Erro ao sincronizar comparações salvas:', erro);
+    }
   }
 
   private async carregarCatalogoLeve(): Promise<void> {
@@ -1421,6 +1452,7 @@ O facilito te fala curiosidades sobre celulares
   }
 
   async salvarComparacao(): Promise<void> {
+    if (this.comparacaoJaSalva) return;
     if (this.salvandoComparacao) return;
 
     if (!this.quantidadeCelularesValida) {
@@ -1438,7 +1470,7 @@ O facilito te fala curiosidades sobre celulares
 
     const assinaturaAtual = this.obterAssinaturaComparacao();
 
-    if (assinaturaAtual === this.assinaturaUltimaSalva) {
+    if (this.assinaturasSalvas.has(assinaturaAtual)) {
       this.exibirMensagemSalvar('Esta comparação já foi salva.', 'erro');
       return;
     }
@@ -1459,7 +1491,7 @@ O facilito te fala curiosidades sobre celulares
       }
 
       await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
-      this.assinaturaUltimaSalva = assinaturaAtual;
+      this.assinaturasSalvas.add(assinaturaAtual);
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
       console.error('Erro ao salvar a comparação:', erro);
