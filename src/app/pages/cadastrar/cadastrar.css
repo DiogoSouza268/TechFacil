@@ -15,29 +15,46 @@ header {
   font-size: 13px;
 }
 
-header button {
+.btn-voltar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--fundo-cor);
-  border: 1px solid black;
+  border: 1px solid #333333;
   border-radius: 10px;
-  font-size: 1.5rem;
   cursor: pointer;
-  color: black;
-  padding: 5px;
+  color: #111827;
+  transition: background-color 0.2s;
+}
+
+.btn-voltar:hover {
+  background-color: #e5e7eb;
+}
+
+.btn-voltar img {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 /*Section formilario*/
 
-#formulario{
+#formulario {
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  flex: 1;
   width: 100%;
-  padding: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 40px 20px 24px;
 }
 
 #formulario form {
   display: flex;
   flex-direction: column;
-
   width: 100%;
   gap: 15px;
 }
@@ -48,7 +65,7 @@ header button {
   gap: 5px;
 }
 
-label {
+.campo-label {
   font-size: 0.9rem;
   font-weight: bold;
   color: black;
@@ -77,20 +94,30 @@ label {
 }
 
 .inputes input {
-
   flex: 1;
   width: 100%;
   min-width: 0;
-
   border: none;
   outline: none;
-  
-  font-size: 0.95rem;
+  font-size: 1rem;
   background: transparent;
 }
 
 .inputes:focus-within {
   box-shadow: 0 0 0 2px var(--verde-primario);
+}
+
+.inputes.erro {
+  border-color: #dc2626;
+}
+
+.inputes.erro:focus-within {
+  box-shadow: 0 0 0 2px #dc2626;
+}
+
+.dica-campo {
+  font-size: 0.8rem;
+  color: #555555;
 }
 
 #Termos {
@@ -117,21 +144,30 @@ label {
   flex-shrink: 0;
 }
 
-#Termos p {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #444444;
-  line-height: 1.3;
+#Termos.erro {
+  border-color: #dc2626;
 }
 
-#Termos a {
+.termos-texto {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #333333;
+  line-height: 1.4;
+}
+
+.termos-texto label {
+  cursor: pointer;
+  margin-right: 4px;
+}
+
+.termos-texto a {
   color: var(--verde-primario);
   font-weight: bold;
   text-decoration: underline;
 }
 
-form > button {
-  background-color:  var(--verde-primario);
+.btn-enviar {
+  background-color: var(--verde-primario);
   color: white;
   border: none;
   border-radius: 8px;
@@ -140,12 +176,24 @@ form > button {
   font-weight: bold;
   cursor: pointer;
   width: 100%;
-  margin-top: 15px;
-  transition: background-color 0.2s;
+  margin-top: 8px;
+  transition: background-color 0.2s, opacity 0.2s;
 }
 
-button:hover {
+.btn-enviar:hover:not(:disabled) {
   background-color: var(--verde-secundario);
+}
+
+.btn-enviar:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-voltar:focus-visible,
+.btn-olho:focus-visible,
+.btn-enviar:focus-visible {
+  outline: 2px solid var(--verde-primario);
+  outline-offset: 2px;
 }
 
 #texto-final {
@@ -213,10 +261,20 @@ button:hover {
   border-radius: 10px;
 }
 
+#start{
+  margin-bottom: 30px;
+  font-size: 14px;
+  text-align: center;
+  display: none;
+}
 
 @media (min-width: 900px){
   header{
     display: none;
+  }
+
+  #start{
+    display: block;
   }
 
   main{
@@ -231,30 +289,22 @@ button:hover {
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
-
     flex: 1 1 0;
     width: 100%;
     max-width: 520px;
-
     padding: 35px 30px;
-
-    background-color: var(--verde-suave);
-
+    background-color: #b2f8d7;
     border-radius: 20px 0 0 20px;
-
   }
-
+  
   #formulario{
     justify-content: center;
-
+    margin: 0;
     flex: 1 1 0;
     width: 100%;
     max-width: 520px;
-
     padding: 35px 30px;
-
     background-color: white;
-
     border-radius: 0 20px 20px 0;
   }
 }
@@ -309,6 +359,8 @@ button:hover {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
   background: transparent;
   border: none;
   padding: 4px;
