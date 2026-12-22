@@ -19,15 +19,19 @@
   <!--Section da coluna a esquerda-->
   <section id="colunaEsquerda">
 
-    <div id="div1">
-
-        <img src="/img/projeto/facilito.svg" alt="" aria-hidden="true" width="60">
-
-        <div id="div1-1">
-          <h2>TechFácil</h2>
-          <p>Celular certo, sem complicação</p>
-        </div>
+    <div id="div1-1">
+        <h2>TechFácil</h2>
+        <p>Celular certo, sem complicação</p>
     </div>
+
+    <app-facilito-mascote
+      class="facilito-cadastro"
+      [fala]="falaFacilito"
+      [reacao]="reacaoFacilito"
+      [pensando]="cadastrando"
+      textoPensando="Facilito criando sua conta"
+      [tom]="tomFacilito" 
+    />
 
     <div id="paragrafoPrin">
         <h1>Crie sua conta!</h1>
@@ -62,8 +66,18 @@
     
   </section>
 
-  <!--Section do formulario-->
+    <!--Section do formulario-->
   <section id="formulario">
+
+    <app-facilito-mascote
+      class="facilito-cadastro facilito-mobile"
+      [fala]="falaFacilito"
+      [reacao]="reacaoFacilito"
+      [pensando]="cadastrando"
+      textoPensando="Facilito criando sua conta"
+      [tom]="tomFacilito"
+    />
+
     <form (ngSubmit)="cadastrar()" novalidate>
 
       <div id="start">
@@ -86,6 +100,7 @@
                   [maxlength]="LIMITE_NOME"
                   required
                   placeholder="Digite seu nome"
+                  (focus)="falarAoFocar('nome')"
                 >
             </div>
             @if (erroNome) {
@@ -107,6 +122,7 @@
               [attr.aria-invalid]="!!erroEmail"
               required
               placeholder="Digite seu e-mail"
+              (focus)="falarAoFocar('email')"
             >
           </div>
           @if (erroEmail) {
@@ -131,6 +147,7 @@
               [maxlength]="SENHA_MAX"
               required
               placeholder="Digite sua senha"
+              (focus)="falarAoFocar('senha')"
             >
             
             <button
@@ -153,7 +170,6 @@
               }
             </button>
         </div>
-            <span id="dica-senha" class="dica-campo">Use entre {{ SENHA_MIN }} e {{ SENHA_MAX }} caracteres.</span>
             @if (erroSenha) {
               <span class="erro-campo" role="alert">{{ erroSenha }}</span>
             }
@@ -174,7 +190,10 @@
               [minlength]="SENHA_MIN"
               [maxlength]="SENHA_MAX"
               required
-              placeholder="Confirme sua senha">
+              placeholder="Confirme sua senha"
+              (focus)="falarAoFocar('confirmarSenha')"
+              >
+              
 
               <button
                 type="button"
@@ -210,7 +229,9 @@
               [(ngModel)]="aceitouTermos"
               (ngModelChange)="limparErro('termos')"
               [attr.aria-invalid]="!!erroTermos"
-              required>
+              required
+              (focus)="falarAoFocar('termos')"
+            >
             <p class="termos-texto">
               <label for="termos">Li e concordo com o tratamento dos meus dados pessoais segundo a LGPD.</label>
               <a routerLink="/lgpd" target="_blank" rel="noopener noreferrer">Ler termos</a>

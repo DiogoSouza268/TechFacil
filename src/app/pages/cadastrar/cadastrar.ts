@@ -3,13 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Location } from '@angular/common';
 import { Auth } from '../../services/auth';
+import {
+  FacilitoMascote,
+  type ReacaoFacilito,
+  type TomBalaoFacilito,
+} from '../../componentes/facilito-mascote/facilito-mascote';
 
 type CampoFormulario = 'nome' | 'email' | 'senha' | 'confirmarSenha' | 'termos';
 
 @Component({
   selector: 'app-cadastrar',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, FacilitoMascote],
   templateUrl: './cadastrar.html',
   styleUrl: './cadastrar.css',
 })
@@ -136,18 +141,23 @@ export class Cadastrar implements OnDestroy {
   }
 
   async cadastrar(): Promise<void> {
-
     if (this.cadastrando) return;
 
     this.mensagem = '';
     this.tipoMensagem = '';
 
     if (!this.validarCampos()) {
+      this.reacaoFacilito = 'alerta';
+      this.tomFacilito = 'erro';
+      this.falaFacilito = 'Opa! Dá uma olhadinha nos campos destacados em vermelho.';
       this.exibirMensagem('Confira os campos destacados em vermelho.', 'erro');
       return;
     }
 
     this.cadastrando = true;
+    this.reacaoFacilito = 'nenhuma';
+    this.tomFacilito = 'padrao';
+    this.falaFacilito = 'Estou criando sua conta...';
     let redirecionando = false;
 
     try {
@@ -158,17 +168,27 @@ export class Cadastrar implements OnDestroy {
       });
 
       if (!resultado.sucesso) {
+        this.reacaoFacilito = 'alerta';
+        this.tomFacilito = 'erro';
+        this.falaFacilito = 'Algo não deu certo dessa vez. Veja o aviso logo abaixo!';
         this.exibirMensagem(resultado.erro || 'Não foi possível criar a conta.', 'erro');
         return;
       }
 
       redirecionando = true;
+      this.reacaoFacilito = 'aceno';
+      this.tomFacilito = 'sucesso';
+      this.falaFacilito = this.primeiroNome
+        ? `Prontinho, ${this.primeiroNome}! Bem-vindo ao TechFácil!`
+        : 'Prontinho! Bem-vindo ao TechFácil!';
 
       this.exibirMensagem('Conta criada com sucesso! Seja bem-vindo(a).', 'sucesso');
       this.agendarRedirecionamento('/home', 1200);
-
     } catch (erro) {
       console.error('Erro inesperado ao cadastrar:', erro);
+      this.reacaoFacilito = 'alerta';
+      this.tomFacilito = 'erro';
+      this.falaFacilito = 'Ops! Parece que faltou conexão. Tente novamente.';
       this.exibirMensagem('Erro de conexão ao criar a conta. Tente novamente.', 'erro');
     } finally {
       if (!redirecionando) {
@@ -176,4 +196,49 @@ export class Cadastrar implements OnDestroy {
       }
     }
   }
+
+  falaFacilito = 'Oi! Eu sou o Facilito. Em menos de 1 minuto você cria sua conta!';
+  reacaoFacilito: ReacaoFacilito = 'aceno';
+  tomFacilito: TomBalaoFacilito = 'padrao';
+
+  private get primeiroNome(): string {
+    return this.nome.trim().split(/\s+/)[0] || '';
+  }
+
+  falarAoFocar(campo: CampoFormulario): void {
+    this.tomFacilito = 'padrao';
+    const nome = this.primeiroNome;
+
+    if (campo === 'nome') {
+      this.reacaoFacilito = 'nenhuma';
+      this.falaFacilito = 'Como você gosta de ser chamado? Pode ser só seu primeiro nome!';
+      return;
+    }
+
+    if (campo === 'email') {
+      this.reacaoFacilito = 'divertido';
+      this.falaFacilito = nome
+        ? `Prazer, ${nome}! Agora digite o e-mail que você mais usa.`
+        : 'Agora digite o e-mail que você mais usa.';
+      return;
+    }
+
+    if (campo === 'senha') {
+      this.reacaoFacilito = 'dica';
+      this.falaFacilito = `Crie uma senha fácil de lembrar, entre ${this.SENHA_MIN} e ${this.SENHA_MAX} caracteres.`;
+      return;
+    }
+
+    if (campo === 'confirmarSenha') {
+      this.reacaoFacilito = 'nenhuma';
+      this.falaFacilito = 'Digite a mesma senha de novo só para garantir que está certinha.';
+      return;
+    }
+
+    if (campo === 'termos') {
+      this.reacaoFacilito = 'aceno';
+      this.falaFacilito = 'Quase lá! Marque os termos e clique em Criar Conta.';
+    }
+  }
+
 }
