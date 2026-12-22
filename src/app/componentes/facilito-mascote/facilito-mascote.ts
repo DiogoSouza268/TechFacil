@@ -1,4 +1,12 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 
 export type ReacaoFacilito =
   | 'nenhuma'   // Apenas pisca os olhos
@@ -6,7 +14,8 @@ export type ReacaoFacilito =
   | 'dica'      // Lâmpada no canto superior direito
   | 'alerta'    // Sobrancelhas atentas com triângulo de alerta
   | 'divertido' // Piscadinha no olho direito com estrela
-  | 'curioso';  // Lupa no canto superior direito
+  | 'curioso'  // Lupa no canto superior direito
+  | 'erro'; 
 
 export type TomBalaoFacilito = 'padrao' | 'erro' | 'sucesso';
 
@@ -24,15 +33,18 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
   @Input() pensando = false;
   @Input() reacao: ReacaoFacilito = 'nenhuma';
 
-  // Novos inputs opcionais (usados no Cadastro, Login, etc.)
+  // Inputs opcionais (usados na Home, Cadastro, Login, etc.)
   @Input() fala = '';
   @Input() tom: TomBalaoFacilito = 'padrao';
   @Input() textoPensando = 'Facilito pensando';
   @Input() velocidadeDigitacao = 25;
 
+  @Output() terminouFala = new EventEmitter<void>();
+
   textoExibido = '';
   private digitando = false;
   private intervaloDigitacao: ReturnType<typeof setInterval> | null = null;
+  private timeoutConclusao: ReturnType<typeof setTimeout> | null = null;
 
   get temFala(): boolean {
     return this.fala.trim().length > 0;
@@ -51,6 +63,7 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
     if (this.estaFalando) return 'Facilito falando';
     if (this.pensando) return this.textoPensando;
     return 'Mascote Facilito';
+    if (this.reacao === 'erro') return 'Facilito com expressão de erro';
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -78,6 +91,10 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
 
     if (reduzirMovimento || this.velocidadeDigitacao <= 0) {
       this.textoExibido = textoLimpo;
+      this.timeoutConclusao = setTimeout(() => {
+        this.timeoutConclusao = null;
+        this.terminouFala.emit();
+      }, 0);
       return;
     }
 
@@ -93,6 +110,7 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
         indice++;
       } else {
         this.pararDigitacao();
+        this.terminouFala.emit();
       }
     }, this.velocidadeDigitacao);
   }
@@ -101,6 +119,10 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
     if (this.intervaloDigitacao !== null) {
       clearInterval(this.intervaloDigitacao);
       this.intervaloDigitacao = null;
+    }
+    if (this.timeoutConclusao !== null) {
+      clearTimeout(this.timeoutConclusao);
+      this.timeoutConclusao = null;
     }
     this.digitando = false;
   }

@@ -533,27 +533,17 @@
 
       <div class="facilito-apresentacao">
 
-        <div class="facilito-mascote">
-          @if (erroFacilito) {
-            <img
-              src="/img/projeto/facilito-erro.svg"
-              alt="Facilito com expressão de erro">
-          } @else {
-            <app-facilito-mascote
-              [falando]="facilitoFalando"
-              [pensando]="facilitoCarregando"
-              [reacao]="reacaoFacilitoAtual">
-            </app-facilito-mascote>
-          }
-          
-        </div>
-
-        @if (mensagemFacilitoAtual) {
-          <p class="facilito-fala" aria-live="polite">
-            {{ mensagemFacilitoAtual }}
-          </p>
-        }
-
+        <app-facilito-mascote
+          class="facilito-home"
+          [fala]="erroFacilito ? 'Ops! Não consegui concluir a análise. Veja o aviso logo abaixo!' : mensagemFacilitoAtual"
+          [pensando]="facilitoCarregando"
+          [reacao]="erroFacilito ? 'erro' : reacaoFacilitoAtual"
+          [velocidadeDigitacao]="35"
+          textoPensando="Facilito analisando os celulares"
+          [tom]="erroFacilito ? 'erro' : (resultadoFacilito?.status === 'concluida' ? 'sucesso' : 'padrao')"
+          (terminouFala)="aoTerminarFalaFacilito()"
+        />
+        
         <h2>Oi! Eu sou o Facilito!</h2>
 
         <p>

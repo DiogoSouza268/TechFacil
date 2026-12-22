@@ -207,11 +207,9 @@ export class Home implements OnInit, OnDestroy {
   resultadoFacilito: ResultadoFacilito | null = null;
 
   facilitoCarregando = false;
-  facilitoFalando = false;
   erroFacilito = '';
   mensagemFacilitoAtual = '';
 
-  private intervaloDigitacao: ReturnType<typeof setInterval> | null = null;
   private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
 
@@ -219,7 +217,6 @@ export class Home implements OnInit, OnDestroy {
 
   private assinaturaUltimaComparacao: string | null = null;
   private assinaturasSalvas = new Set<string>();
-  
 
   reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
 
@@ -246,10 +243,6 @@ export class Home implements OnInit, OnDestroy {
       texto:
         'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
       reacao: 'curioso',
-    },
-    {
-      texto: 'Se a memória encher, o celular fica lento e cansado. Sempre deixe um espaço livre!',
-      reacao: 'dica',
     },
     {
       texto:
@@ -326,23 +319,34 @@ export class Home implements OnInit, OnDestroy {
 
     const item = this.filaMensagensFacilito[this.indiceMensagemFacilito];
     this.reacaoFacilitoAtual = item.reacao;
+    this.mensagemFacilitoAtual = item.texto;
+  }
 
-    this.digitarFalaFacilito(item.texto, () => {
-      if (!this.facilitoCarregando) {
-        return;
-      }
+  aoTerminarFalaFacilito(): void {
+    if (!this.facilitoCarregando) {
+      return;
+    }
 
-      this.timeoutProximaFala = setTimeout(() => {
-        this.indiceMensagemFacilito++;
+    this.pararRotacaoMensagens();
+    this.timeoutProximaFala = setTimeout(() => {
+      this.indiceMensagemFacilito++;
 
-        if (this.indiceMensagemFacilito >= this.filaMensagensFacilito.length) {
-          this.filaMensagensFacilito = this.embaralharMensagens(this.curiosidadesFacilito);
-          this.indiceMensagemFacilito = 0;
+      if (this.indiceMensagemFacilito >= this.filaMensagensFacilito.length) {
+        const ultimaFala = this.mensagemFacilitoAtual;
+        this.filaMensagensFacilito = this.embaralharMensagens(this.curiosidadesFacilito);
+
+        if (
+          this.filaMensagensFacilito.length > 1 &&
+          this.filaMensagensFacilito[0].texto === ultimaFala
+        ) {
+          this.filaMensagensFacilito.push(this.filaMensagensFacilito.shift()!);
         }
 
-        this.reproduzirProximaMensagemCarregamento();
-      }, 2200);
-    });
+        this.indiceMensagemFacilito = 0;
+      }
+
+      this.reproduzirProximaMensagemCarregamento();
+    }, 2200);
   }
 
   dicionarioTermos: Record<string, TermoDicionario> = {
@@ -732,34 +736,6 @@ O facilito te fala curiosidades sobre celulares
     this.facilitoCarregando = false;
   }
 
-  private digitarFalaFacilito(texto: string, aoTerminar?: () => void): void {
-    this.pararDigitacao();
-
-    this.mensagemFacilitoAtual = '';
-    this.facilitoFalando = true;
-
-    const caracteres = Array.from(texto);
-    let indice = 0;
-
-    this.intervaloDigitacao = setInterval(() => {
-      if (indice < caracteres.length) {
-        this.mensagemFacilitoAtual += caracteres[indice];
-        indice++;
-      } else {
-        this.pararDigitacao();
-        aoTerminar?.();
-      }
-    }, 35);
-  }
-
-  private pararDigitacao(): void {
-    if (this.intervaloDigitacao !== null) {
-      clearInterval(this.intervaloDigitacao);
-      this.intervaloDigitacao = null;
-    }
-    this.facilitoFalando = false;
-  }
-
   private pararRotacaoMensagens(): void {
     if (this.timeoutProximaFala !== null) {
       clearTimeout(this.timeoutProximaFala);
@@ -768,7 +744,6 @@ O facilito te fala curiosidades sobre celulares
   }
 
   private pararMensagensFacilito(limparTexto = true): void {
-    this.pararDigitacao();
     this.pararRotacaoMensagens();
 
     if (limparTexto) {
@@ -796,7 +771,7 @@ O facilito te fala curiosidades sobre celulares
     });
   }
 
-ngOnInit(): void {
+  ngOnInit(): void {
     const compartilhados = this.route.snapshot.queryParamMap.getAll('c');
 
     if (compartilhados.length > 0) {
@@ -804,7 +779,9 @@ ngOnInit(): void {
     } else {
       const estado = this.facilitoService.obterEstado<Celular>();
       if (estado) {
-        this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
+        this.listaComparacao = estado.listaComparacao.map((celular) =>
+          this.prepararCelular(celular),
+        );
         this.resultadoFacilito = estado.resultadoFacilito;
         this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
         if (estado.assinaturaUltimaSalva) {
@@ -1529,7 +1506,7 @@ ngOnInit(): void {
       this.facilitoCarregando = false;
       this.pararMensagensFacilito(false);
       this.reacaoFacilitoAtual = 'aceno';
-      this.digitarFalaFacilito('Já fiz minha análise, aproveite!');
+      this.mensagemFacilitoAtual = 'Já fiz minha análise, aproveite!';
     } catch (erro: unknown) {
       if (versaoSolicitacao !== this.versaoComparacao) {
         return;

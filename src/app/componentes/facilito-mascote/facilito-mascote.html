@@ -14,6 +14,7 @@
       [class.reacao-alerta]="reacao === 'alerta'"
       [class.reacao-divertido]="reacao === 'divertido'"
       [class.reacao-curioso]="reacao === 'curioso'"
+      [class.reacao-erro]="reacao === 'erro'"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 200 200"
       role="img"
@@ -75,6 +76,16 @@
       </g>
 
       <!-- Lupa da reação 'curioso' (desvendando mitos) -->
+
+      <!-- Ícone da reação 'erro' -->
+      <g class="icone-erro" aria-hidden="true">
+        <circle cx="152" cy="51" r="12" fill="#ef4444" />
+        <g stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round">
+          <path d="M 147 46 L 157 56" />
+          <path d="M 157 46 L 147 56" />
+        </g>
+      </g>
+
       <g class="icone-curioso" aria-hidden="true">
         <g class="lupa-movimento">
           <circle
@@ -137,6 +148,19 @@
             <path d="M 109 91 Q 117 80 125 91" />
           </g>
 
+          <!-- Olhos em X (erro) -->
+          <g
+            class="olhos-erro"
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="4.5"
+            stroke-linecap="round">
+            <path d="M 76.5 81.5 L 89.5 94.5" />
+            <path d="M 89.5 81.5 L 76.5 94.5" />
+            <path d="M 110.5 81.5 L 123.5 94.5" />
+            <path d="M 123.5 81.5 L 110.5 94.5" />
+          </g>
+
           <!-- Piscadinha no olho direito (divertido) -->
           <path
             class="olho-piscando"
@@ -171,6 +195,15 @@
 
         <!-- Boca (mantém a sincronia com [falando]) -->
         <path class="boca-facilito" d="M 81 103 C 81 122, 119 122, 119 103 Z" fill="#FFFFFF" />
+
+        <!-- Boca triste (erro) -->
+      <path
+       class="boca-erro"
+       d="M 85 115 Q 100 104 115 115"
+       fill="none"
+       stroke="#FFFFFF"
+       stroke-width="4.5"
+       stroke-linecap="round" />
       </g>
     </svg>
   </div>
