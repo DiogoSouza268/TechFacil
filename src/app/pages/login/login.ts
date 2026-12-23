@@ -8,6 +8,11 @@ import {
   type ReacaoFacilito,
   type TomBalaoFacilito,
 } from '../../componentes/facilito-mascote/facilito-mascote';
+import { Subscription } from 'rxjs';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FALA_ERRO_CONEXAO =
+  'Ops! Não consegui conectar agora. Confira sua internet e tente novamente.';
 
 @Component({
   selector: 'app-login',
@@ -38,9 +43,13 @@ export class Login implements OnInit, OnDestroy {
 
   private timerRedirecionamento: ReturnType<typeof setTimeout> | null = null;
   private redirecionando = false;
+  private urlRetorno: string | null = null;
+  private inscricaoQueryParams: Subscription | null = null;
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
+    this.inscricaoQueryParams = this.route.queryParams.subscribe((params) => {
+      this.urlRetorno = this.validarUrlRetorno(params['retorno']);
+
       if (params['aviso'] === 'necessario-login') {
         this.mensagemAviso = 'Você precisa entrar ou criar uma conta para acessar essa página!';
         this.definirFalaFacilito(
@@ -55,8 +64,24 @@ export class Login implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.inscricaoQueryParams?.unsubscribe();
     if (this.timerMensagem) clearTimeout(this.timerMensagem);
     if (this.timerRedirecionamento) clearTimeout(this.timerRedirecionamento);
+  }
+
+  private validarUrlRetorno(url: unknown): string | null {
+    if (typeof url !== 'string') return null;
+
+    const limpa = url.trim();
+    if (!limpa.startsWith('/') || limpa.startsWith('//') || limpa.startsWith('/\\')) {
+      return null;
+    }
+
+    if (limpa.startsWith('/login') || limpa.startsWith('/cadastro')) {
+      return null;
+    }
+
+    return limpa;
   }
 
   private definirFalaFacilito(
@@ -89,12 +114,12 @@ export class Login implements OnInit, OnDestroy {
   }
 
   entrarComoAnonimo(): void {
+    if (this.carregando || this.redirecionando) return;
     this.router.navigate(['/home']);
   }
 
   emailValido(email: string): boolean {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(email.trim());
+    return EMAIL_REGEX.test(email.trim());
   }
 
   private exibirMensagem(texto: string, tipo: 'sucesso' | 'erro'): void {
@@ -112,7 +137,7 @@ export class Login implements OnInit, OnDestroy {
   }
 
   async fazerLogin(): Promise<void> {
-    if (this.carregando) return;
+    if (this.carregando || this.redirecionando) return;
 
     this.erroEmail = '';
     this.erroSenha = '';
@@ -157,21 +182,24 @@ export class Login implements OnInit, OnDestroy {
       const resultado = await this.authService.autenticar(this.email.trim(), this.senha);
 
       if (resultado.sucesso && resultado.usuario) {
+        const destino = this.urlRetorno ?? '/home';
+        const textoDestino = this.urlRetorno ? 'Te levando para a página...' : 'Abrindo a Home...';
+
         this.redirecionando = true;
         this.exibirMensagem(`Bem-vindo(a) de volta, ${resultado.usuario.nome}!`, 'sucesso');
         this.definirFalaFacilito(
-          `Que bom te ver de volta, ${resultado.usuario.nome}! Abrindo a Home...`,
+          `Que bom te ver de volta, ${resultado.usuario.nome}! ${textoDestino}`,
           'aceno',
           'sucesso',
         );
         this.timerRedirecionamento = setTimeout(() => {
-          this.router.navigate(['/home']);
+          this.router.navigateByUrl(destino, { replaceUrl: true });
         }, 1200);
       } else {
         this.exibirMensagem(resultado.erro || 'E-mail ou senha incorretos.', 'erro');
         this.definirFalaFacilito(
           resultado.erroConexao
-            ? 'Ops! Não consegui conectar agora. Confira sua internet e tente novamente.'
+            ? FALA_ERRO_CONEXAO
             : 'Hmm, não encontrei essa conta. Confira o e-mail e a senha e tente de novo!',
           resultado.erroConexao ? 'erro' : 'alerta',
           'erro',
@@ -181,7 +209,7 @@ export class Login implements OnInit, OnDestroy {
       console.error('Erro inesperado ao fazer login:', erro);
       this.exibirMensagem('Erro de conexão ao tentar entrar. Tente novamente.', 'erro');
       this.definirFalaFacilito(
-        'Ops! Não consegui conectar agora. Confira sua internet e tente novamente.',
+        FALA_ERRO_CONEXAO,
         'erro',
         'erro',
       );
