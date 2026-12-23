@@ -159,7 +159,6 @@ export class Home implements OnInit, OnDestroy {
     'bateria',
     'processador',
     'camera',
-    'faixaPreco',
     'recursosExtras',
   ];
 
@@ -1515,13 +1514,18 @@ O facilito te fala curiosidades sobre celulares
       this.pararMensagensFacilito(true);
 
       const erroHttp = erro as {
+        name?: string;
         status?: number;
         error?: { error?: unknown; message?: unknown };
         message?: unknown;
       };
 
+      const ehTimeout = erroHttp.name === 'TimeoutError';
+
       const mensagemInterna =
-        typeof erroHttp.message === 'string' && !/^Http failure response/i.test(erroHttp.message)
+        !ehTimeout &&
+        typeof erroHttp.message === 'string' &&
+        !/^Http failure response/i.test(erroHttp.message)
           ? erroHttp.message
           : '';
 
@@ -1533,8 +1537,9 @@ O facilito te fala curiosidades sobre celulares
             : mensagemInterna;
 
       const status = erroHttp.status;
-      const textoBase =
-        status === 0
+      const textoBase = ehTimeout
+        ? 'A análise demorou mais do que o esperado.'
+        : status === 0
           ? 'Sem conexão com o servidor. Confira sua internet e tente novamente.'
           : mensagemServidor || 'Não consegui concluir a comparação.';
 
