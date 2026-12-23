@@ -268,6 +268,10 @@ header {
   display: none;
 }
 
+#start h1 {
+  font-size: 1.25rem;
+}
+
 @media (min-width: 900px){
   header{
     display: none;
@@ -277,12 +281,16 @@ header {
     display: block;
   }
 
+  .caracteristicas {
+  margin-top: 10px;
+  padding: 10px 12px;
+  }
+
   main{
     flex-direction: row;
     justify-content: center;
     align-items: stretch;
-
-    padding: clamp(20px, 5vw, 60px);
+    padding: clamp(16px, 2.5vh, 36px) clamp(20px, 4vw, 48px);
   }
 
   #colunaEsquerda{
@@ -292,7 +300,7 @@ header {
     flex: 1 1 0;
     width: 100%;
     max-width: 520px;
-    padding: 35px 30px;
+    padding: 24px 30px;
     background-color: #b2f8d7;
     border-radius: 20px 0 0 20px;
   }
@@ -303,9 +311,13 @@ header {
     flex: 1 1 0;
     width: 100%;
     max-width: 520px;
-    padding: 35px 30px;
+    padding: 24px 30px;
     background-color: white;
     border-radius: 0 20px 20px 0;
+  }
+
+  #colunaEsquerda > #div1-1 {
+    padding: 0 0 8px;
   }
 
   .facilito-mobile {
@@ -316,20 +328,31 @@ header {
     --facilito-tamanho: 120px;
     margin-bottom: 12px;
   }
+
+  #start {
+    margin-bottom: 14px;
+  }
+
+  #formulario form {
+    gap: 10px;
+  }
+
+  #Termos {
+    padding: 10px 14px;
+  }
+
+  #texto-final {
+    margin-top: 12px;
+  }
 }
 
-@media (min-width: 900px) and (max-height: 700px) {
-
+@media (min-width: 900px) and (max-height: 820px) {
   main {
-    padding: 20px 30px;
+    padding: 14px 30px;
   }
 
-  #colunaEsquerda {
-    padding: 20px 25px;
-  }
-
-  #colunaEsquerda > #div1-1 {
-    padding: 5px 0 12px;
+  #colunaEsquerda, #formulario {
+    padding: 18px 26px;
   }
 
   #paragrafoPrin {
@@ -340,14 +363,19 @@ header {
     font-size: 26px;
   }
 
+  .inputes {
+  min-height: 38px;
+  }
+
+  .btn-enviar {
+    padding: 11px;
+    margin-top: 4px;
+  }
+
   .caracteristicas {
     margin-top: 10px;
     padding: 10px;
     gap: 12px;
-  }
-
-  #formulario {
-    padding: 25px 30px;
   }
 
   #formulario form {
@@ -363,8 +391,8 @@ header {
   }
 
   #colunaEsquerda .facilito-cadastro {
-    --facilito-tamanho: 88px;
-    margin-bottom: 8px;
+    --facilito-tamanho: 90px;
+    margin-bottom: 6px;
   }
 }
 

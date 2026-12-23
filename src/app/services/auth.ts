@@ -13,6 +13,7 @@ export interface ResultadoAuth {
   usuario?: Usuario | null;
   precisaConfirmarEmail?: boolean;
   erro?: string;
+  erroConexao?: boolean;
 }
 
 @Injectable({
@@ -91,6 +92,7 @@ export class Auth {
       return {
         sucesso: false,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -133,6 +135,7 @@ export class Auth {
         sucesso: false,
         usuario: null,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -166,8 +169,25 @@ export class Auth {
     return true;
   }
 
+  private ehErroDeConexao(
+    erro?: { message?: string; status?: number; name?: string } | null,
+  ): boolean {
+    if (!erro) return false;
+
+    const texto = (erro.message ?? '').toLowerCase();
+
+    return (
+      erro.name === 'AuthRetryableFetchError' ||
+      (typeof erro.status === 'number' && erro.status >= 500) ||
+      texto.includes('failed to fetch') ||
+      texto.includes('network') ||
+      texto.includes('load failed') ||
+      texto.includes('timeout')
+    );
+  }
+
   private traduzirErroAuth(
-    erro?: { message?: string; status?: number; code?: string } | null,
+    erro?: { message?: string; status?: number; code?: string; name?: string } | null,
   ): string {
     if (!erro) {
       return 'Ocorreu um erro de autenticação. Tente novamente.';
@@ -211,7 +231,7 @@ export class Auth {
     if (texto.includes('email address') && texto.includes('invalid')) {
       return 'Este endereço de e-mail não é válido. Use um e-mail real.';
     }
-    if (texto.includes('failed to fetch') || texto.includes('network')) {
+    if (this.ehErroDeConexao(erro)) {
       return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
     }
 

@@ -168,9 +168,11 @@ export class Cadastrar implements OnDestroy {
       });
 
       if (!resultado.sucesso) {
-        this.reacaoFacilito = 'alerta';
+        this.reacaoFacilito = resultado.erroConexao ? 'erro' : 'alerta';
         this.tomFacilito = 'erro';
-        this.falaFacilito = 'Algo não deu certo dessa vez. Veja o aviso logo abaixo!';
+        this.falaFacilito = resultado.erroConexao
+          ? 'Ops! Parece que faltou conexão. Tente novamente.'
+          : 'Algo não deu certo dessa vez. Veja o aviso logo abaixo!';
         this.exibirMensagem(resultado.erro || 'Não foi possível criar a conta.', 'erro');
         return;
       }
@@ -186,7 +188,7 @@ export class Cadastrar implements OnDestroy {
       this.agendarRedirecionamento('/home', 1200);
     } catch (erro) {
       console.error('Erro inesperado ao cadastrar:', erro);
-      this.reacaoFacilito = 'alerta';
+      this.reacaoFacilito = 'erro';
       this.tomFacilito = 'erro';
       this.falaFacilito = 'Ops! Parece que faltou conexão. Tente novamente.';
       this.exibirMensagem('Erro de conexão ao criar a conta. Tente novamente.', 'erro');
@@ -206,6 +208,7 @@ export class Cadastrar implements OnDestroy {
   }
 
   falarAoFocar(campo: CampoFormulario): void {
+    if (this.cadastrando) return;
     this.tomFacilito = 'padrao';
     const nome = this.primeiroNome;
 
