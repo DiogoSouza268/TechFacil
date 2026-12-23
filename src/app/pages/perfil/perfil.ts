@@ -78,12 +78,12 @@ export class Perfil implements OnInit, OnDestroy {
     if (this.salvando || this.excluindo) return;
 
     if (campo === 'nome') {
-      this.definirFalaFacilito('Digite o novo e-mail que você quer usar para entrar na sua conta.', 'divertido', 'padrao');
+      this.definirFalaFacilito('Se quiser trocar seu apelido, clique em "Apelido"', 'divertido', 'padrao');
       return;
     }
 
     if (campo === 'email') {
-      this.definirFalaFacilito('Se trocar o e-mail, enviaremos um link de confirmação para o novo endereço.', 'dica', 'padrao');
+      this.definirFalaFacilito('Voce pode trocar o seu email, por outro', 'dica', 'padrao');
       return;
     }
 

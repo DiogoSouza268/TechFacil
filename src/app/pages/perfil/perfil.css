@@ -38,6 +38,10 @@ header {
   --facilito-tamanho: 96px;
 }
 
+.btn-voltar-desktop {
+  display: none;
+}
+
 .campo {
   display: flex;
   flex-direction: column;
@@ -458,6 +462,65 @@ label {
     padding: 10px 12px;
   }
 
+  .btn-voltar-desktop {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    margin-bottom: 18px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--verde-primario);
+    background-color: var(--verde-suave);
+    color: #111827;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, transform 0.15s;
+  }
+
+  .btn-voltar-desktop:hover {
+    background-color: var(--verde-primario);
+    color: white;
+    transform: translateX(-2px);
+  }
+
+  .acoes-conta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  #btSubmit {
+    grid-column: 1 / -1;
+  }
+
+  #btHome {
+    display: none;
+  }
+
+  #btLogout {
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    color: #374151;
+  }
+
+  #btExcluir {
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  #btExcluir:hover {
+    background-color: #dc2626;
+    color: white;
+    border-color: #dc2626;
+  }
+
 }
 
 button:disabled {
@@ -511,6 +574,12 @@ button:disabled {
 
   .caracteristicas > span {
     padding: 6px;
+  }
+
+  .btn-voltar-desktop {
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
   }
 
   #formulario form {
