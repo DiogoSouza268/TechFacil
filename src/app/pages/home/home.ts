@@ -1066,7 +1066,7 @@ O facilito te fala curiosidades sobre celulares
       this.mensagemBusca = '';
       this.tipoAvisoBusca = 'info';
       this.timerBusca = null;
-    }, 4000);
+    }, 8000);
   }
 
   private exibirMensagemSalvar(texto: string, tipo: 'sucesso' | 'erro'): void {
