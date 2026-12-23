@@ -23,18 +23,28 @@ export class Auth {
   private supabase = inject(SupabaseService);
   private usuarioAtual = signal<Usuario | null>(null);
   private inicializacao: Promise<void>;
+  private sessaoAtualizada = false;
+
+  readonly usuario = this.usuarioAtual.asReadonly();
 
   constructor() {
     this.inicializacao = this.carregarSessaoInicial();
 
     this.supabase.client.auth.onAuthStateChange((_evento, session) => {
-      this.usuarioAtual.set(session?.user ? this.mapearUsuario(session.user) : null);
+      this.definirUsuario(session?.user ? this.mapearUsuario(session.user) : null);
     });
+  }
+
+  private definirUsuario(usuario: Usuario | null): void {
+    this.sessaoAtualizada = true;
+    this.usuarioAtual.set(usuario);
   }
 
   private async carregarSessaoInicial(): Promise<void> {
     try {
       const { data, error } = await this.supabase.client.auth.getSession();
+
+      if (this.sessaoAtualizada) return;
 
       if (error) {
         console.error('Erro ao restaurar sessão:', error.message);
@@ -45,7 +55,9 @@ export class Auth {
       this.usuarioAtual.set(data.session?.user ? this.mapearUsuario(data.session.user) : null);
     } catch (erro) {
       console.error('Erro de conexão ao restaurar sessão:', erro);
-      this.usuarioAtual.set(null);
+      if (!this.sessaoAtualizada) {
+        this.usuarioAtual.set(null);
+      }
     }
   }
 
@@ -57,6 +69,21 @@ export class Auth {
       id: user.id,
       nome: nomeMeta || user.email?.split('@')[0] || 'Usuário',
       email: user.email ?? '',
+    };
+  }
+
+  private tratarErroInesperado(erro: unknown, contexto: string): ResultadoAuth {
+    console.error(`Erro inesperado ao ${contexto}:`, erro);
+    const erroObj =
+      erro && typeof erro === 'object'
+        ? (erro as { message?: string; status?: number; code?: string; name?: string })
+        : null;
+
+    return {
+      sucesso: false,
+      usuario: null,
+      erro: this.traduzirErroAuth(erroObj),
+      erroConexao: this.ehErroDeConexao(erroObj),
     };
   }
 
@@ -78,95 +105,118 @@ export class Auth {
     email: string;
     senha: string;
   }): Promise<ResultadoAuth> {
-    const { data, error } = await this.supabase.client.auth.signUp({
-      email: novoUsuario.email.trim(),
-      password: novoUsuario.senha,
-      options: {
-        data: {
-          nome: novoUsuario.nome.trim(),
+    try {
+      const { data, error } = await this.supabase.client.auth.signUp({
+        email: novoUsuario.email.trim().toLowerCase(),
+        password: novoUsuario.senha,
+        options: {
+          data: {
+            nome: novoUsuario.nome.trim(),
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
+      if (error) {
+        return {
+          sucesso: false,
+          erro: this.traduzirErroAuth(error),
+          erroConexao: this.ehErroDeConexao(error),
+        };
+      }
+
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return {
+          sucesso: false,
+          erro: 'Este e-mail já está cadastrado.',
+        };
+      }
+
+      const usuario = data.session?.user ? this.mapearUsuario(data.session.user) : null;
+
+      if (!usuario) {
+        console.warn(
+          'Cadastro concluído sem sessão ativa. Verifique se "Confirm email" está desativado no Supabase.',
+        );
+        return {
+          sucesso: false,
+          erro: 'Conta criada, mas não foi possível entrar automaticamente. Tente fazer login.',
+        };
+      }
+
+      this.definirUsuario(usuario);
+
       return {
-        sucesso: false,
-        erro: this.traduzirErroAuth(error),
-        erroConexao: this.ehErroDeConexao(error),
+        sucesso: true,
+        usuario,
       };
+    } catch (erro) {
+      return this.tratarErroInesperado(erro, 'cadastrar usuário');
     }
-
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      return {
-        sucesso: false,
-        erro: 'Este e-mail já está cadastrado.',
-      };
-    }
-
-    const usuario = data.session?.user ? this.mapearUsuario(data.session.user) : null;
-
-    if (!usuario) {
-      console.warn(
-        'Cadastro concluído sem sessão ativa. Verifique se "Confirm email" está desativado no Supabase.',
-      );
-      return {
-        sucesso: false,
-        erro: 'Conta criada, mas não foi possível entrar automaticamente. Tente fazer login.',
-      };
-    }
-
-    this.usuarioAtual.set(usuario);
-
-    return {
-      sucesso: true,
-      usuario,
-    };
-
   }
 
   async autenticar(email: string, senha: string): Promise<ResultadoAuth> {
-    const { data, error } = await this.supabase.client.auth.signInWithPassword({
-      email: email.trim(),
-      password: senha,
-    });
+    try {
+      const { data, error } = await this.supabase.client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password: senha,
+      });
 
-    if (error || !data.user) {
+      if (error || !data.user || !data.session) {
+        return {
+          sucesso: false,
+          usuario: null,
+          erro: this.traduzirErroAuth(error),
+          erroConexao: this.ehErroDeConexao(error),
+        };
+      }
+
+      const usuario = this.mapearUsuario(data.user);
+      this.definirUsuario(usuario);
+
       return {
-        sucesso: false,
-        usuario: null,
-        erro: this.traduzirErroAuth(error),
-        erroConexao: this.ehErroDeConexao(error),
+        sucesso: true,
+        usuario,
       };
+    } catch (erro) {
+      return this.tratarErroInesperado(erro, 'autenticar usuário');
     }
-
-    const usuario = this.mapearUsuario(data.user);
-    this.usuarioAtual.set(usuario);
-
-    return {
-      sucesso: true,
-      usuario,
-    };
   }
 
   async logout(): Promise<void> {
-    const { error } = await this.supabase.client.auth.signOut();
-    if (error) {
-      console.error('Erro ao sair:', error.message);
+    try {
+      const { error } = await this.supabase.client.auth.signOut();
+      if (error) {
+        console.error('Erro ao sair:', error.message);
+      }
+    } catch (erro) {
+      console.error('Erro inesperado ao sair:', erro);
+    } finally {
+      this.definirUsuario(null);
     }
-    this.usuarioAtual.set(null);
   }
 
   async excluirConta(_id?: string): Promise<boolean> {
-    const { error } = await this.supabase.client.rpc('excluir_minha_conta');
+    try {
+      const { error } = await this.supabase.client.rpc('excluir_minha_conta');
 
-    if (error) {
-      console.error('Erro ao excluir conta:', error.message);
+      if (error) {
+        console.error('Erro ao excluir conta:', error.message);
+        return false;
+      }
+
+      try {
+        await this.supabase.client.auth.signOut({ scope: 'local' });
+      } catch (erroSignOut) {
+        console.error('Erro ao encerrar sessão local após exclusão:', erroSignOut);
+      } finally {
+        this.definirUsuario(null);
+      }
+
+      return true;
+    } catch (erro) {
+      console.error('Erro inesperado ao excluir conta:', erro);
       return false;
     }
-
-    await this.supabase.client.auth.signOut({ scope: 'local' });
-    this.usuarioAtual.set(null);
-    return true;
   }
 
   private ehErroDeConexao(
@@ -213,19 +263,19 @@ export class Auth {
       return 'Muitas tentativas em sequência. Aguarde alguns minutos antes de tentar novamente.';
     }
 
-    if (texto.includes('invalid login credentials')) {
+    if (erro.code === 'invalid_credentials' || texto.includes('invalid login credentials')) {
       return 'E-mail ou senha incorretos.';
     }
-    if (texto.includes('email not confirmed')) {
+    if (erro.code === 'email_not_confirmed' || texto.includes('email not confirmed')) {
       return 'Confirme seu e-mail antes de entrar.';
     }
-    if (texto.includes('user already registered')) {
+    if (erro.code === 'user_already_exists' || texto.includes('user already registered')) {
       return 'Este e-mail já está cadastrado.';
     }
-    if (texto.includes('password should be at least')) {
+    if (erro.code === 'weak_password' || texto.includes('password should be at least')) {
       return 'A senha deve ter pelo menos 6 caracteres.';
     }
-    if (texto.includes('new password should be different')) {
+    if (erro.code === 'same_password' || texto.includes('new password should be different')) {
       return 'A nova senha deve ser diferente da senha atual.';
     }
     if (texto.includes('email address') && texto.includes('invalid')) {
@@ -236,7 +286,6 @@ export class Auth {
     }
 
     return 'Não foi possível concluir a operação. Tente novamente.';
-
   }
 
   async atualizarPerfil(dados: {
@@ -245,98 +294,105 @@ export class Auth {
     senhaAtual: string;
     novaSenha?: string;
   }): Promise<ResultadoAuth> {
-    const usuarioAtual = await this.esperarSessao();
+    try {
+      const usuarioAtual = await this.esperarSessao();
 
-    if (!usuarioAtual) {
-      return {
-        sucesso: false,
-        erro: 'Sessão expirada. Faça login novamente.',
-      };
-    }
-
-    const { error: erroSenha } = await this.supabase.client.auth.signInWithPassword({
-      email: usuarioAtual.email,
-      password: dados.senhaAtual,
-    });
-
-    if (erroSenha) {
-      if (erroSenha.message.toLowerCase().includes('invalid login credentials')) {
+      if (!usuarioAtual) {
         return {
           sucesso: false,
-          erro: 'Senha atual incorreta.',
+          erro: 'Sessão expirada. Faça login novamente.',
+        };
+      }
+
+      const { error: erroSenha } = await this.supabase.client.auth.signInWithPassword({
+        email: usuarioAtual.email,
+        password: dados.senhaAtual,
+      });
+
+      if (erroSenha) {
+        if (
+          erroSenha.code === 'invalid_credentials' ||
+          (erroSenha.message ?? '').toLowerCase().includes('invalid login credentials')
+        ) {
+          return {
+            sucesso: false,
+            erro: 'Senha atual incorreta.',
+          };
+        }
+
+        return {
+          sucesso: false,
+          erro: this.traduzirErroAuth(erroSenha),
+          erroConexao: this.ehErroDeConexao(erroSenha),
+        };
+      }
+
+      const nomeLimpo = dados.nome.trim();
+      const payload: {
+        email?: string;
+        password?: string;
+        data: { nome: string };
+      } = {
+        data: { nome: nomeLimpo },
+      };
+
+      const novoEmail = dados.email?.trim().toLowerCase();
+      const solicitouTrocaEmail = Boolean(
+        novoEmail && novoEmail !== usuarioAtual.email.toLowerCase(),
+      );
+
+      if (solicitouTrocaEmail && novoEmail) {
+        payload.email = novoEmail;
+      }
+
+      if (dados.novaSenha && dados.novaSenha.trim().length > 0) {
+        payload.password = dados.novaSenha;
+      }
+
+      const { data, error } = await this.supabase.client.auth.updateUser(payload);
+
+      if (error || !data.user) {
+        return {
+          sucesso: false,
+          erro: this.traduzirErroAuth(error),
+          erroConexao: this.ehErroDeConexao(error),
+        };
+      }
+
+      const precisaConfirmarEmail =
+        solicitouTrocaEmail &&
+        (Boolean(data.user.new_email) ||
+          data.user.email?.toLowerCase() !== payload.email?.toLowerCase());
+
+      const usuarioAtualizado = this.mapearUsuario(data.user);
+      this.definirUsuario(usuarioAtualizado);
+
+      const { error: erroPerfil } = await this.supabase.client
+        .from('perfis')
+        .update({
+          nome: nomeLimpo,
+          email: data.user.email ?? usuarioAtual.email,
+        })
+        .eq('id', data.user.id);
+
+      if (erroPerfil) {
+        console.error('Erro ao atualizar tabela perfis:', erroPerfil.message);
+        return {
+          sucesso: false,
+          usuario: usuarioAtualizado,
+          precisaConfirmarEmail,
+          erro: 'Os dados de acesso foram atualizados, mas houve erro ao salvar o perfil. Tente novamente.',
+          erroConexao: this.ehErroDeConexao(erroPerfil),
         };
       }
 
       return {
-        sucesso: false,
-        erro: this.traduzirErroAuth(erroSenha),
-        erroConexao: this.ehErroDeConexao(erroSenha),
-      };
-    }
-
-    const nomeLimpo = dados.nome.trim();
-    const payload: {
-      email?: string;
-      password?: string;
-      data: { nome: string };
-    } = {
-      data: { nome: nomeLimpo },
-    };
-
-    const novoEmail = dados.email?.trim();
-    const solicitouTrocaEmail = Boolean(
-      novoEmail && novoEmail.toLowerCase() !== usuarioAtual.email.toLowerCase(),
-    );
-
-    if (solicitouTrocaEmail && novoEmail) {
-      payload.email = novoEmail;
-    }
-
-    if (dados.novaSenha && dados.novaSenha.trim().length > 0) {
-      payload.password = dados.novaSenha;
-    }
-
-    const { data, error } = await this.supabase.client.auth.updateUser(payload);
-
-    if (error || !data.user) {
-      return {
-        sucesso: false,
-        erro: this.traduzirErroAuth(error),
-        erroConexao: this.ehErroDeConexao(error),
-      };
-    }
-
-    const precisaConfirmarEmail =
-      solicitouTrocaEmail &&
-      (Boolean(data.user.new_email) ||
-        data.user.email?.toLowerCase() !== payload.email?.toLowerCase());
-
-    const usuarioAtualizado = this.mapearUsuario(data.user);
-    this.usuarioAtual.set(usuarioAtualizado);
-
-    const { error: erroPerfil } = await this.supabase.client
-      .from('perfis')
-      .update({
-        nome: nomeLimpo,
-        email: data.user.email ?? usuarioAtual.email,
-      })
-      .eq('id', data.user.id);
-
-    if (erroPerfil) {
-      console.error('Erro ao atualizar tabela perfis:', erroPerfil.message);
-      return {
-        sucesso: false,
+        sucesso: true,
         usuario: usuarioAtualizado,
         precisaConfirmarEmail,
-        erro: 'Os dados de acesso foram atualizados, mas houve erro ao salvar o perfil. Tente novamente.',
-        erroConexao: true,
       };
+    } catch (erro) {
+      return this.tratarErroInesperado(erro, 'atualizar perfil');
     }
-
-    return {
-      sucesso: true,
-      usuario: usuarioAtualizado,
-      precisaConfirmarEmail,
-    };
   }
 }
