@@ -423,8 +423,8 @@ main.main-content {
   align-items: center;
   justify-content: center;
 
-  width: 23px;
-  height: 23px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 
   background-color: #e0f2fe;
@@ -547,6 +547,8 @@ main.main-content {
 }
 
 .dicionario-corpo {
+  font-size: 1rem;
+  line-height: 1.6;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -594,6 +596,11 @@ main.main-content {
   width: 15px;
   height: 15px;
   display: block;
+}
+
+.botao-info-especificacao img {
+  width: 20px;
+  height: 20px;
 }
 
 .dicionario-title img {
@@ -1101,7 +1108,7 @@ main.main-content {
 
   border-bottom: 1px solid #e2e8f0;
 
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   line-height: 1.5;
 
   box-sizing: border-box;
@@ -1130,7 +1137,7 @@ main.main-content {
     grid-template-columns: minmax(85px, 0.8fr) minmax(0, 1.2fr);
     gap: 8px;
     padding: 9px 6px;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
   }
 }
 

@@ -358,7 +358,7 @@
                     @if (detalhesProcessador.length) {
                       @for (detalhe of detalhesProcessador; track $index) {
                         <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
+                          <span [title]="obterExplicacaoRotulo(detalhe.rotulo)">{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
                         </div>
                       }
@@ -416,7 +416,7 @@
                       @if (itensSecao.length) {
                         @for (detalhe of itensSecao; track $index) {
                           <div class="linha-detalhe-tecnico">
-                            <span>{{ detalhe.rotulo }}</span>
+                            <span [title]="obterExplicacaoRotulo(detalhe.rotulo)">{{ detalhe.rotulo }}</span>
                             <strong>{{ detalhe.valor }}</strong>
                           </div>
                         }
@@ -435,6 +435,14 @@
                 <section class="grupo-detalhes-tecnicos">
                   <div class="cabecalho-detalhes-tecnicos">
                     <strong>Preço</strong>
+
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda a faixa de preço"
+                      (click)="abrirDicionario('preco')">
+                      <img src="/img/projeto/help.svg" alt="" aria-hidden="true">
+                    </button>
                   </div>
 
                   <div class="lista-detalhes-tecnicos">
