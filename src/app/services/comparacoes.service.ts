@@ -1,14 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { Auth } from './auth';
-import type { Celular } from '../pages/home/home'; 
+import { Auth, type Usuario } from './auth';
+import type { Celular } from '../pages/home/home';
 import type { ComparacaoSalva } from '../pages/salvos/salvos';
 import type { ResultadoFacilito } from './facilito.service';
+
+const COLUNAS_COMPARACAO = 'id, data, celulares, filtros, resultado_facilito';
 
 interface LinhaComparacaoBanco {
   id: number;
   data: string;
-  celulares: Celular[];
+  celulares: Celular[] | null;
   filtros: string[] | null;
   resultado_facilito: ResultadoFacilito | null;
 }
@@ -17,8 +19,26 @@ interface LinhaComparacaoBanco {
   providedIn: 'root',
 })
 export class ComparacoesService {
-  private supabase = inject(SupabaseService);
-  private authService = inject(Auth);
+  private readonly supabase = inject(SupabaseService);
+  private readonly authService = inject(Auth);
+
+  private async exigirUsuario(): Promise<Usuario> {
+    const usuario = await this.authService.esperarSessao();
+    if (!usuario) {
+      throw new Error('Usuário não autenticado.');
+    }
+    return usuario;
+  }
+
+  private mapearLinha(linha: LinhaComparacaoBanco): ComparacaoSalva {
+    return {
+      id: linha.id,
+      data: linha.data,
+      celulares: Array.isArray(linha.celulares) ? linha.celulares : [],
+      filtros: Array.isArray(linha.filtros) ? linha.filtros : [],
+      resultadoFacilito: linha.resultado_facilito ?? undefined,
+    };
+  }
 
   async listar(): Promise<ComparacaoSalva[]> {
     const usuario = await this.authService.esperarSessao();
@@ -26,7 +46,7 @@ export class ComparacoesService {
 
     const { data, error } = await this.supabase.client
       .from('comparacoes_salvas')
-      .select('id, data, celulares, filtros, resultado_facilito')
+      .select(COLUNAS_COMPARACAO)
       .eq('user_id', usuario.id)
       .order('data', { ascending: false });
 
@@ -35,13 +55,7 @@ export class ComparacoesService {
       throw error;
     }
 
-    return ((data ?? []) as LinhaComparacaoBanco[]).map((linha) => ({
-      id: linha.id,
-      data: linha.data,
-      celulares: linha.celulares ?? [],
-      filtros: linha.filtros ?? [],
-      resultadoFacilito: linha.resultado_facilito ?? undefined,
-    }));
+    return ((data ?? []) as LinhaComparacaoBanco[]).map((linha) => this.mapearLinha(linha));
   }
 
   async salvar(
@@ -49,9 +63,10 @@ export class ComparacoesService {
     resultadoFacilito: ResultadoFacilito,
     filtros: string[] = [],
   ): Promise<ComparacaoSalva> {
-    const usuario = await this.authService.esperarSessao();
-    if (!usuario) {
-      throw new Error('Usuário não autenticado.');
+    const usuario = await this.exigirUsuario();
+
+    if (!Array.isArray(celulares) || celulares.length < 2) {
+      throw new Error('Selecione pelo menos dois celulares para salvar a comparação.');
     }
 
     const { data, error } = await this.supabase.client
@@ -59,10 +74,10 @@ export class ComparacoesService {
       .insert({
         user_id: usuario.id,
         celulares: structuredClone(celulares),
-        filtros,
+        filtros: [...filtros],
         resultado_facilito: structuredClone(resultadoFacilito),
       })
-      .select('id, data, celulares, filtros, resultado_facilito')
+      .select(COLUNAS_COMPARACAO)
       .single();
 
     if (error || !data) {
@@ -70,21 +85,14 @@ export class ComparacoesService {
       throw error ?? new Error('Falha ao salvar comparação.');
     }
 
-    const linha = data as LinhaComparacaoBanco;
-
-    return {
-      id: linha.id,
-      data: linha.data,
-      celulares: linha.celulares ?? [],
-      filtros: linha.filtros ?? [],
-      resultadoFacilito: linha.resultado_facilito ?? undefined,
-    };
+    return this.mapearLinha(data as LinhaComparacaoBanco);
   }
 
   async remover(id: number): Promise<void> {
-    const usuario = await this.authService.esperarSessao();
-    if (!usuario) {
-      throw new Error('Usuário não autenticado.');
+    const usuario = await this.exigirUsuario();
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new Error('Identificador de comparação inválido.');
     }
 
     const { error } = await this.supabase.client
