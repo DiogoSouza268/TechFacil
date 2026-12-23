@@ -21,7 +21,7 @@ export class Carrosel implements OnInit, OnDestroy {
     if (this.slides.length > 0) {
       this.intervalId = setInterval(() => {
         this.next();
-      }, 5000);
+      }, 3000);
     }
   }
 

@@ -1,9 +1,8 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject, OnInit, OnDestroy, HostListener, isDevMode } from '@angular/core';
+import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
 import { CarouselSlide, Carrosel } from '../../componentes/carrosel/carrosel';
-import { CommonModule } from '@angular/common';
 import { Auth } from '../../services/auth';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -15,7 +14,10 @@ import {
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito,
 } from '../../services/facilito.service';
-import { FacilitoMascote } from '../../componentes/facilito-mascote/facilito-mascote';
+import {
+  FacilitoMascote,
+  type ReacaoFacilito,
+} from '../../componentes/facilito-mascote/facilito-mascote';
 import { ComparacoesService } from '../../services/comparacoes.service';
 
 export interface Specs {
@@ -50,6 +52,11 @@ interface LinkLojaPesquisa {
   url: string;
 }
 
+interface MensagemFacilito {
+  texto: string;
+  reacao: ReacaoFacilito;
+}
+
 interface SpecDetalhe {
   nome: string;
   explicacao: string;
@@ -66,12 +73,28 @@ export interface VersaoCelular {
   ram: string;
 }
 
+type SecaoTecnicaLista = 'bateria' | 'tela' | 'camera' | 'recursosExtras';
+
+interface ConfigSecaoTecnica {
+  chave: SecaoTecnicaLista;
+  titulo: string;
+  dicionarioKey: string;
+  ariaLabel: string;
+}
+
 export interface Celular {
   id: number;
   nome: string;
-  versoes?: VersaoCelular[];
-  precoLoja?: number | null;
   imagem: string;
+  versoes?: VersaoCelular[];
+  processador?: DetalheTecnico[];
+  gpu?: string;
+  tela?: DetalheTecnico[];
+  bateria?: DetalheTecnico[];
+  camera?: DetalheTecnico[];
+  recursosExtras?: DetalheTecnico[];
+  faixaPreco?: string;
+  precoLoja?: number | null;
   specs: Specs;
   detalhesTecnicos?: DetalhesTecnicos;
   origemEspecificacoes?: Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
@@ -88,13 +111,15 @@ type CampoEspecificacao = EspecificacaoFacilito;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, Menu, Carrosel, CommonModule, FormsModule, FacilitoMascote],
+  imports: [RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home implements OnInit, OnDestroy {
   authService = inject(Auth);
   private facilitoService = inject(FacilitoService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   exibirAvisoModal = false;
 
@@ -114,199 +139,410 @@ export class Home implements OnInit, OnDestroy {
   private timerSalvar: ReturnType<typeof setTimeout> | null = null;
 
   sugestoesBusca: SugestaoCelular[] = [];
-  carregandoSugestoes = false;
   carregandoDetalhes = false;
 
-  private timerDebounceBusca: ReturnType<typeof setTimeout> | null = null;
-  private abortBusca: AbortController | null = null;
+  catalogoLeve: SugestaoCelular[] = [];
+  carregandoCatalogo = false;
+  mostrarSugestoes = false;
+
+  private static cacheCatalogoLeve: SugestaoCelular[] | null = null;
+  erroCatalogo = false;
+  indiceSugestaoAtiva = -1;
+
+  private readonly linksLojasCache = new Map<string, LinkLojaPesquisa[]>();
+
+  private readonly camposEspecificacao: CampoEspecificacao[] = [
+    'ram',
+    'armazenamento',
+    'gpu',
+    'tela',
+    'bateria',
+    'processador',
+    'camera',
+    'faixaPreco',
+    'recursosExtras',
+  ];
+
+  readonly secoesTecnicas: ConfigSecaoTecnica[] = [
+    {
+      chave: 'bateria',
+      titulo: 'Bateria',
+      dicionarioKey: 'bateria',
+      ariaLabel: 'Entenda a bateria',
+    },
+    { chave: 'tela', titulo: 'Tela', dicionarioKey: 'tela', ariaLabel: 'Entenda a tela' },
+    {
+      chave: 'camera',
+      titulo: 'Câmeras',
+      dicionarioKey: 'camera',
+      ariaLabel: 'Entenda as câmeras',
+    },
+    {
+      chave: 'recursosExtras',
+      titulo: 'Recursos Extras',
+      dicionarioKey: 'recursosExtras',
+      ariaLabel: 'Entenda os recursos extras',
+    },
+  ];
+
+  @HostListener('document:click', ['$event'])
+  aoClicarFora(event: MouseEvent): void {
+    const alvo = event.target as HTMLElement | null;
+    if (!alvo?.closest('.search-bar')) {
+      this.mostrarSugestoes = false;
+      this.indiceSugestaoAtiva = -1;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  aoPressionarEsc(): void {
+    this.mostrarSugestoes = false;
+    this.indiceSugestaoAtiva = -1;
+    if (this.termoExibido) this.fecharDicionario();
+    if (this.exibirAvisoModal) this.fecharModal();
+  }
+
   private abortDetalhes: AbortController | null = null;
 
   resultadoFacilito: ResultadoFacilito | null = null;
 
   facilitoCarregando = false;
-  facilitoFalando = false;
   erroFacilito = '';
   mensagemFacilitoAtual = '';
 
-  private intervaloDigitacao: ReturnType<typeof setInterval> | null = null;
   private timeoutProximaFala: ReturnType<typeof setTimeout> | null = null;
   private indiceMensagemFacilito = 0;
-
-  private readonly mensagensFacilito: string[] = [
-    'Gostei das suas escolhas! 😊',
-    'Você é nota 10 por pesquisar antes de escolher!',
-    'Vamos analisar cada detalhe juntos!',
-    'Estou comparando os aparelhos com atenção!',
-    'Cada detalhe conta para fazer uma boa escolha!',
-    'Já estou organizando as informações para você!',
-  ];
 
   private versaoComparacao = 0;
 
   private assinaturaUltimaComparacao: string | null = null;
-  private assinaturaUltimaSalva: string | null = null;
+  private assinaturasSalvas = new Set<string>();
+
+  reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
+
+  private filaMensagensFacilito: MensagemFacilito[] = [];
+
+  private readonly mensagensAberturaFacilito: MensagemFacilito[] = [
+    { texto: 'Gostei da escolha dos celulares!', reacao: 'aceno' },
+    {
+      texto: 'Enquanto avalio seus aparelhos, te conto algumas dicas e curiosidades!',
+      reacao: 'divertido',
+    },
+  ];
+
+  private readonly curiosidadesFacilito: MensagemFacilito[] = [
+    {
+      texto: 'Celular molhado? Nunca coloque no arroz! Não seca e pode estragar o aparelho.',
+      reacao: 'alerta',
+    },
+    {
+      texto: 'Configure a tela para apagar após 15 ou 30 segundos de inatividade.',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Dormir com o celular carregando não faz ele explodir. Quando chega em 100%, ele mesmo para de puxar energia.',
+      reacao: 'curioso',
+    },
+    {
+      texto:
+        'Memória cheia deixa o celular lento. Deixe sempre um espacinho livre para ele respirar!',
+      reacao: 'curioso',
+    },
+    {
+      texto:
+        'Carregador pirata é igual comida estragada: uma hora dá dor de barriga no seu aparelho!',
+      reacao: 'alerta',
+    },
+    {
+      texto: 'Deixar o brilho no máximo o dia inteiro acaba com a bateria rapidinho!',
+      reacao: 'dica',
+    },
+    {
+      texto: 'Não deixe a bateria chegar a 0%: plugar nos 20% aumenta a vida útil dela!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Ganhou um prêmio sem participar de nada? Desconfie na hora e não clique em links estranhos!',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Nada de senha "123456" ou data de aniversário. Capriche na criatividade para se proteger!',
+      reacao: 'alerta',
+    },
+    {
+      texto: 'Deixar o celular vibrando gasta mais bateria do que um toque baixinho. Fica a dica!',
+      reacao: 'dica',
+    },
+    {
+      texto:
+        'Vai curtir o mar ou a piscina? Deixe o celular guardado longe da água salgada e da areia!',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Deixar o celular carregando no sofá ou na cama esquenta o aparelho e danifica a bateria.',
+      reacao: 'alerta',
+    },
+    {
+      texto:
+        'Esqueça aplicativos que prometem limpar memória ou esfriar o aparelho: quase todos só mostram anúncios!',
+      reacao: 'curioso',
+    },
+  ];
+
+  private embaralharMensagens<T>(lista: T[]): T[] {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+  }
+
+  private iniciarMensagensFacilito(): void {
+    this.pararMensagensFacilito();
+    this.filaMensagensFacilito = [
+      ...this.mensagensAberturaFacilito,
+      ...this.embaralharMensagens(this.curiosidadesFacilito),
+    ];
+    this.indiceMensagemFacilito = 0;
+    this.reproduzirProximaMensagemCarregamento();
+  }
+
+  private reproduzirProximaMensagemCarregamento(): void {
+    if (!this.facilitoCarregando || this.filaMensagensFacilito.length === 0) {
+      return;
+    }
+
+    const item = this.filaMensagensFacilito[this.indiceMensagemFacilito];
+    this.reacaoFacilitoAtual = item.reacao;
+    this.mensagemFacilitoAtual = item.texto;
+  }
+
+  aoTerminarFalaFacilito(): void {
+    if (!this.facilitoCarregando) {
+      return;
+    }
+
+    this.pararRotacaoMensagens();
+    this.timeoutProximaFala = setTimeout(() => {
+      this.indiceMensagemFacilito++;
+
+      if (this.indiceMensagemFacilito >= this.filaMensagensFacilito.length) {
+        const ultimaFala = this.mensagemFacilitoAtual;
+        this.filaMensagensFacilito = this.embaralharMensagens(this.curiosidadesFacilito);
+
+        if (
+          this.filaMensagensFacilito.length > 1 &&
+          this.filaMensagensFacilito[0].texto === ultimaFala
+        ) {
+          this.filaMensagensFacilito.push(this.filaMensagensFacilito.shift()!);
+        }
+
+        this.indiceMensagemFacilito = 0;
+      }
+
+      this.reproduzirProximaMensagemCarregamento();
+    }, 2200);
+  }
 
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
-      resumo: 'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar.',
+      resumo:
+        'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar ou recarregar.',
       specs: [
         {
-          nome: 'Capacidade (GB)',
+          nome: 'Capacidade (4 GB a 16 GB)',
           explicacao:
-            'Quanto maior (6 GB, 8 GB, 12 GB), mais apps ficam abertos ao mesmo tempo sem recarregar.',
+            '4 GB atende tarefas simples; 6 GB a 8 GB garante boa fluidez no dia a dia; 12 GB ou 16 GB entrega folga para jogos pesados, muitos apps abertos e recursos de IA.',
         },
         {
-          nome: 'Tipo (LPDDR4X / LPDDR5)',
-          explicacao: 'Gerações mais novas são mais rápidas e consomem menos bateria.',
+          nome: 'Versões do aparelho',
+          explicacao:
+            'Muitos celulares são vendidos em mais de uma combinação de RAM e armazenamento. Trocar a opção no card atualiza a comparação para a versão exata que você pretende comprar.',
         },
       ],
     },
     armazenamento: {
       titulo: 'Armazenamento',
-      resumo: 'Espaço interno onde ficam salvos o sistema, aplicativos, fotos e vídeos.',
+      resumo:
+        'Espaço interno onde ficam salvos o sistema, os aplicativos, as fotos, os vídeos e os arquivos.',
       specs: [
         {
-          nome: 'Capacidade (GB / TB)',
+          nome: 'Capacidade (128 GB a 2 TB)',
           explicacao:
-            'Define quanto conteúdo cabe no aparelho (128 GB atende o básico; 256 GB ou mais dá folga).',
+            '128 GB atende uso básico e moderado; 256 GB é o mais equilibrado hoje; 512 GB, 1 TB ou 2 TB (1 TB = 1.024 GB) são ideais para quem grava muitos vídeos em 4K/8K ou baixa jogos grandes.',
         },
         {
-          nome: 'Tecnologia (UFS)',
+          nome: 'Espaço livre real',
           explicacao:
-            'Mede a velocidade de leitura e gravação. Versões maiores (UFS 3.1, 4.0) abrem apps e salvam arquivos mais rápido.',
+            'Parte dessa memória já vem ocupada pelo sistema (Android ou iOS) e pelos apps de fábrica. Em alguns modelos, dá para expandir com cartão microSD — confira em Recursos Extras.',
         },
       ],
     },
     processador: {
       titulo: 'Processador (CPU)',
       resumo:
-        'É o cérebro do celular, responsável pela velocidade geral e pela economia de energia.',
+        'É o cérebro do celular: define a velocidade para abrir apps, rodar jogos e economizar bateria.',
       specs: [
         {
-          nome: 'Modelo (Chipset)',
+          nome: 'Chipset (Snapdragon, Dimensity, Exynos, Apple A)',
           explicacao:
-            'Linhas como Snapdragon, Dimensity e Apple A indicam o nível de desempenho e recursos extras do aparelho.',
+            'É o conjunto principal do aparelho. O nome e a geração indicam se o celular é focado em uso básico, intermediário ou desempenho máximo.',
         },
         {
-          nome: 'Velocidade (GHz)',
+          nome: 'Litografia (2 nm, 3 nm, 4 nm, 6 nm)',
           explicacao:
-            'Indica o ritmo de trabalho dos núcleos. Números maiores ajudam em tarefas pesadas, mas a geração do chip conta mais.',
+            'Indica o tamanho microscópico dos circuitos em nanômetros. Quanto menor o número (ex.: 2 nm ou 3 nm), mais moderno, rápido e econômico na bateria o chip tende a ser.',
         },
         {
-          nome: 'Núcleos (Cores)',
+          nome: 'CPU — Núcleos e velocidade (GHz)',
           explicacao:
-            'Dividem as tarefas simultâneas, equilibrando potência quando você exige muito e economia no uso leve.',
+            'Hexa-core (6) ou Octa-core (8) dividem o trabalho em grupos (ex.: 2x rápidos para tarefas pesadas + 6x econômicos para o uso leve). O GHz mostra o ritmo de cada núcleo, mas a geração do chip conta mais.',
         },
       ],
     },
     gpu: {
       titulo: 'Placa de Vídeo (GPU)',
-      resumo: 'Parte do chip dedicada aos gráficos, animações do sistema e jogos.',
+      resumo:
+        'Parte do chip dedicada aos gráficos: cuida de jogos, animações da tela e edição de vídeo.',
       specs: [
         {
-          nome: 'Desempenho gráfico',
+          nome: 'Famílias (Adreno, Mali, Xclipse, Apple GPU)',
           explicacao:
-            'Determina se jogos pesados rodam com boa qualidade visual e sem quedas bruscas de quadros (FPS).',
+            'Cada fabricante usa sua própria linha gráfica. Dentro da mesma família, números mais altos costumam entregar jogos com melhores gráficos e taxa de quadros mais estável.',
         },
         {
-          nome: 'Edição e vídeo',
+          nome: 'Frequência (MHz / GHz) e núcleos (cores / MP / MC)',
           explicacao:
-            'Acelera a renderização de vídeos, filtros e efeitos visuais em aplicativos de edição.',
+            'Quando aparecem ao lado do nome (como "1,3 GHz", "7-core" ou "MP2"), indicam o ritmo e a quantidade de blocos gráficos trabalhando juntos.',
         },
       ],
     },
     tela: {
       titulo: 'Tela',
-      resumo: 'Define a nitidez, as cores e a fluidez de tudo o que aparece no aparelho.',
+      resumo:
+        'Define o tamanho, a nitidez, a qualidade das cores, a suavidade dos movimentos e a resistência frontal.',
       specs: [
         {
-          nome: 'Painel (AMOLED / IPS)',
+          nome: 'Tamanho (polegadas)',
           explicacao:
-            'AMOLED entrega preto real e cores mais vivas; IPS costuma ser mais econômico e fiel em tons claros.',
+            'Medida da diagonal da tela. Por volta de 6,1" a 6,3" o aparelho é mais compacto; de 6,7" a 6,9" oferece tela grande para vídeos e leitura.',
         },
         {
-          nome: 'Taxa de atualização (Hz)',
+          nome: 'Tipo e fluidez (AMOLED, OLED, LCD, LTPO e Hz)',
           explicacao:
-            'Quantas vezes a imagem atualiza por segundo. 90 Hz ou 120 Hz deixam a rolagem bem mais suave que 60 Hz.',
+            'AMOLED/OLED entregam preto real e cores vivas; PLS LCD é mais simples. A taxa em Hz (90 Hz ou 120 Hz) deixa a rolagem mais suave, e telas LTPO reduzem os Hz sozinhas para poupar bateria.',
         },
         {
-          nome: 'Brilho (nits)',
+          nome: 'Resolução e brilho (pixels, ppi e nits)',
           explicacao:
-            'Quanto maior o valor em nits, mais fácil enxergar a tela sob luz forte do sol.',
+            'Mais pixels e maior densidade (ppi) deixam textos mais nítidos (ex.: 720p = HD+, 1080p = Full HD+, 1440p = Quad HD+). Já os nits medem o brilho: typ é o uso normal, HBM é o brilho forte sob o sol e peak é o pico em cenas HDR.',
         },
         {
-          nome: 'Resolução (HD+ / FHD+)',
+          nome: 'Proteção e recursos (Gorilla Glass, Ceramic Shield, HDR)',
           explicacao:
-            'Indica a quantidade de pixels. Quanto maior, mais nítidos ficam textos e detalhes.',
-        },
-        {
-          nome: 'Proteção (Gorilla Glass)',
-          explicacao:
-            'Camada de vidro reforçado que reduz o risco de riscos e trincas em quedas leves.',
+            'Vidros reforçados (Victus, Armor, Ceramic Shield) protegem contra riscos e quedas leves; revestimento antirreflexo ajuda na claridade; HDR10+ e Dolby Vision ampliam cores e contraste em filmes.',
         },
       ],
     },
     bateria: {
       titulo: 'Bateria',
-      resumo: 'Mostra a autonomia longe da tomada e a velocidade de recarga.',
+      resumo:
+        'Mostra o tipo da bateria, quanto tempo o celular aguenta longe da tomada e a velocidade de recarga.',
       specs: [
+        {
+          nome: 'Tipo (Li-Ion / Li-Po)',
+          explicacao:
+            'São os dois tipos padrão de bateria (íon de lítio e polímero de lítio). Ambos são seguros e comuns; na prática, a autonomia depende mais da capacidade e da eficiência do chip.',
+        },
         {
           nome: 'Capacidade (mAh)',
           explicacao:
-            'Reserva total de energia. Aparelhos a partir de 5.000 mAh costumam aguentar um dia inteiro com tranquilidade.',
+            'Reserva total de energia. 5.000 mAh ou 6.000 mAh costumam garantir um dia inteiro com folga (iPhones geralmente têm menos mAh, mas compensam com a otimização do iOS).',
         },
         {
-          nome: 'Carregamento (W)',
+          nome: 'Carregamento com fio (W e USB-PD)',
           explicacao:
-            'Potência em watts. Quanto maior (33 W, 67 W, 120 W), menos tempo o celular leva para chegar a 100%.',
+            'Potência em watts: quanto maior (25 W, 45 W, 60 W), menos tempo na tomada. USB-PD é o padrão rápido universal; carregamento reverso com fio permite usar o celular para carregar acessórios.',
+        },
+        {
+          nome: 'Carregamento sem fio (W, MagSafe e Qi2)',
+          explicacao:
+            'Recarga por indução, apenas encostando o celular na base. MagSafe e Qi2 usam ímãs para encaixar o carregador na posição ideal e desperdiçar menos energia.',
         },
       ],
     },
     camera: {
       titulo: 'Câmeras',
-      resumo: 'Conjunto de lentes responsável pela qualidade das fotos e vídeos.',
+      resumo:
+        'Conjunto de lentes e recursos que definem a qualidade de fotos, zoom, retratos e vídeos.',
       specs: [
         {
-          nome: 'Megapixels (MP)',
+          nome: 'Tipos de lente (Wide, Ultrawide, Telephoto, Periscope, Macro)',
           explicacao:
-            'Define o tamanho e o nível de detalhe da imagem, mas sozinho não garante uma foto boa.',
+            'Wide é a câmera principal; Ultrawide abre o ângulo para paisagens e grupos; Telephoto e Periscope aproximam objetos com zoom óptico (3x, 4x, 5x) sem perder qualidade; Macro foca bem de perto; Profundidade/Auxiliary ajudam no desfoque.',
         },
         {
-          nome: 'Estabilização Óptica (OIS)',
+          nome: 'Megapixels (MP) e tamanho do sensor (ex.: 1/1.3")',
           explicacao:
-            'Compensa tremores da mão, gerando vídeos mais estáveis e fotos noturnas menos borradas.',
+            'MP indica o tamanho da imagem, mas o sensor pesa muito na qualidade: quanto menor o número após a barra (1/1.3 é bem maior que 1/2.76), mais luz a câmera capta.',
         },
         {
           nome: 'Abertura (f/)',
           explicacao:
-            'Quanto menor o número (ex.: f/1.8 entra mais luz que f/2.2), melhor o resultado em ambientes escuros.',
+            'Controla a entrada de luz na lente. Quanto menor o número (ex.: f/1.4 ou f/1.8 entra mais luz que f/2.2), melhores ficam as fotos noturnas e o desfoque natural do fundo.',
         },
         {
-          nome: 'Lentes extras',
+          nome: 'Foco e estabilização (AF, PDAF, OIS, Laser AF, LiDAR)',
           explicacao:
-            'Ultrawide amplia o campo de visão; Telefoto aproxima objetos distantes sem perder tanta qualidade.',
+            'AF, PDAF, Dual Pixel e Laser AF deixam o foco mais rápido e preciso; OIS (e sensor-shift OIS) compensa tremores da mão em fotos noturnas e vídeos; LiDAR mede distância em 3D para retratos e foco no escuro.',
+        },
+        {
+          nome: 'Aspectos e gravação de vídeo (Full HD, 4K, 8K e fps)',
+          explicacao:
+            'HDR e Dolby Vision equilibram áreas claras e escuras. Em vídeo, Full HD (1080p), 4K e 8K indicam nitidez, enquanto fps (30, 60 ou 120) indica fluidez — 60 fps deixa movimentos suaves e 120 fps permite câmera lenta detalhada.',
         },
       ],
     },
     recursosExtras: {
       titulo: 'Recursos Extras',
       resumo:
-        'Funcionalidades adicionais que melhoram a praticidade, conectividade e durabilidade no dia a dia.',
+        'Detalhes do dia a dia que afetam durabilidade, conexões, som, segurança e tempo de vida útil do aparelho.',
       specs: [
         {
-          nome: 'Conectividade (5G / NFC)',
+          nome: 'Sistema e atualizações',
           explicacao:
-            '5G oferece internet móvel mais rápida; NFC permite pagamentos por aproximação.',
+            'Mostra a versão do Android ou iOS e por quantos anos o modelo recebe novidades e correções de segurança — mais anos garantem o aparelho atualizado por mais tempo.',
         },
         {
-          nome: 'Proteção (IP67 / IP68)',
-          explicacao: 'Indica o nível de resistência contra poeira e contato com água.',
+          nome: 'Conectividade (5G, Wi-Fi, Bluetooth, NFC, eSIM, UWB)',
+          explicacao:
+            '5G é a rede móvel rápida; Wi-Fi 6 e 7 entregam internet mais veloz que Wi-Fi 5; NFC permite pagar por aproximação; eSIM é o chip virtual; UWB localiza acessórios compatíveis com alta precisão.',
         },
         {
-          nome: 'Áudio e sensores',
+          nome: 'Resistência e corpo (IP54 / IP68 e materiais)',
           explicacao:
-            'Inclui itens como som estéreo, leitor de digitais na tela e entrada para fone ou cartão microSD.',
+            'Na sigla IP, o primeiro número mede proteção contra poeira e o segundo contra água: IP54 protege contra respingos, enquanto IP68 aguenta submersão em água doce. Titânio, alumínio e vidro reforçam o acabamento.',
+        },
+        {
+          nome: 'Áudio e entradas (Estéreo/Mono, USB-C, P2, microSD)',
+          explicacao:
+            'Som estéreo usa dois alto-falantes (melhor que mono); USB-C 3.2 transfere arquivos muito mais rápido que 2.0 e suporta saída de vídeo (DisplayPort); P2 (3,5 mm) é a entrada de fone com fio; microSD expande a memória.',
+        },
+        {
+          nome: 'Segurança e sensores',
+          explicacao:
+            'Face ID faz reconhecimento facial 3D; leitores de digitais na tela podem ser ultrassônicos (mais rápidos e precisos, inclusive com o dedo úmido) ou ópticos, além da opção na lateral.',
+        },
+        {
+          nome: 'Diferenciais (UFS, carregamento reverso e extras)',
+          explicacao:
+            'UFS 3.1 e 4.0 medem a velocidade da memória interna (quanto maior, mais rápido o aparelho abre apps). Carregamento reverso recarrega fones ou outro celular usando a bateria do aparelho.',
         },
       ],
     },
@@ -316,25 +552,38 @@ export class Home implements OnInit, OnDestroy {
 
   homeCarosel: CarouselSlide[] = [
     {
-      image: '/img/projeto/celulares.jpg',
-      title: 'Aprenda a escolher qual o melhor aparelho',
+      image: '/img/projeto/comparacao.webp',
+      title: 'O Facilito te ajuda a escolher o melhor ideal',
     },
     {
-      image: '/img/projeto/familia-unida.jpg',
-      title: 'O celular perfeito para todos os membros da família',
+      image: '/img/projeto/dicas.webp',
+      title: 'O facilito te da conselhos sobre o uso de celulares',
     },
     {
-      image: '/img/projeto/hardware_smartphone.jpg',
-      title: 'Venha aprender sobre as peças de um celular',
+      image: '/img/projeto/dicionario.webp',
+      title: 'Venha entender sobre o que cada peça faz',
+    },
+    {
+      image: '/img/projeto/ondeComprar.webp',
+      title: 'Te ajudamos a encontrar o celular para compra',
     },
   ];
+  /*
+O facilito compara os celulares
+Te amostramos links de onde comprar o celular ideal
+Você pode salvar as suas comparações e compartilha-las com outras pessoas
+Te explicamos o que cada parte fisica do celular faz
+O facilito te fala curiosidades sobre celulares
+*/
 
   opcoesArmazenamento(celular: Celular): string[] {
-    return [...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento))];
+    return [
+      ...new Set((celular.versoes ?? []).map((versao) => versao.armazenamento).filter(Boolean)),
+    ];
   }
 
   opcoesRam(celular: Celular): string[] {
-    return [...new Set((celular.versoes ?? []).map((versao) => versao.ram))];
+    return [...new Set((celular.versoes ?? []).map((versao) => versao.ram).filter(Boolean))];
   }
 
   private aplicarVersaoCelular(celular: Celular, versao: VersaoCelular): void {
@@ -399,7 +648,33 @@ export class Home implements OnInit, OnDestroy {
     return versoes;
   }
 
-  imagemPadrao = 'assets/celular-padrao.svg';
+  readonly imagemPadrao = '/img/projeto/celular-padrao.svg';
+
+  obterDetalhesSecao(celular: Celular, secao: 'processador' | SecaoTecnicaLista): DetalheTecnico[] {
+    const listaDireta = celular[secao];
+    const lista = listaDireta?.length ? listaDireta : (celular.detalhesTecnicos?.[secao] ?? []);
+
+    if (
+      secao === 'processador' &&
+      lista.some((item) => item?.rotulo?.trim().toLowerCase() === 'gpu')
+    ) {
+      return lista.filter((item) => item?.rotulo?.trim().toLowerCase() !== 'gpu');
+    }
+    return lista;
+  }
+
+  obterGpu(celular: Celular): string {
+    return celular.gpu?.trim() || celular.specs?.gpu?.trim() || 'Não informado';
+  }
+
+  obterFaixaPreco(celular: Celular): string {
+    return (
+      celular.faixaPreco?.trim() ||
+      celular.specs?.faixaPreco?.trim() ||
+      celular.detalhesTecnicos?.faixaPreco?.trim() ||
+      'Não informado'
+    );
+  }
 
   aoErrarImagem(event: Event): void {
     const img = event.target as HTMLImageElement;
@@ -423,24 +698,33 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
-  get comparacaoJaSalva(): boolean {
-    return (
-      this.assinaturaUltimaSalva !== null &&
-      this.assinaturaUltimaSalva === this.obterAssinaturaComparacao()
-    );
-  }
-
   get podeSolicitarComparacaoFacilito(): boolean {
     return (
       !this.facilitoCarregando && this.quantidadeCelularesValida && !this.comparacaoJaAnalisada
     );
   }
 
-  private obterAssinaturaComparacao(): string {
-    return this.listaComparacao
-      .map((celular) => `${celular.id}:${celular.specs.armazenamento}:${celular.specs.ram}`)
+  get comparacaoJaSalva(): boolean {
+    return (
+      this.listaComparacao.length >= 2 &&
+      this.assinaturasSalvas.has(this.obterAssinaturaComparacao())
+    );
+  }
+
+  private gerarAssinatura(celulares: Celular[]): string {
+    const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
+
+    return celulares
+      .map(
+        (celular) =>
+          `${celular.id}:${normalizar(celular.specs?.armazenamento)}:${normalizar(celular.specs?.ram)}`,
+      )
       .sort()
       .join('|');
+  }
+
+  private obterAssinaturaComparacao(): string {
+    return this.gerarAssinatura(this.listaComparacao);
   }
 
   invalidarResultadoFacilito(): void {
@@ -448,63 +732,8 @@ export class Home implements OnInit, OnDestroy {
     this.versaoComparacao++;
     this.resultadoFacilito = null;
     this.assinaturaUltimaComparacao = null;
-    this.assinaturaUltimaSalva = null;
     this.erroFacilito = '';
     this.facilitoCarregando = false;
-  }
-
-  private digitarFalaFacilito(texto: string, aoTerminar?: () => void): void {
-    this.pararDigitacao();
-
-    this.mensagemFacilitoAtual = '';
-    this.facilitoFalando = true;
-
-    const caracteres = Array.from(texto);
-    let indice = 0;
-
-    this.intervaloDigitacao = setInterval(() => {
-      if (indice < caracteres.length) {
-        this.mensagemFacilitoAtual += caracteres[indice];
-        indice++;
-      } else {
-        this.pararDigitacao();
-        aoTerminar?.();
-      }
-    }, 35);
-  }
-
-  private iniciarMensagensFacilito(): void {
-    this.pararMensagensFacilito();
-    this.indiceMensagemFacilito = 0;
-    this.reproduzirProximaMensagemCarregamento();
-  }
-
-  private reproduzirProximaMensagemCarregamento(): void {
-    if (!this.facilitoCarregando) {
-      return;
-    }
-
-    const frase = this.mensagensFacilito[this.indiceMensagemFacilito];
-
-    this.digitarFalaFacilito(frase, () => {
-      if (!this.facilitoCarregando) {
-        return;
-      }
-
-      this.timeoutProximaFala = setTimeout(() => {
-        this.indiceMensagemFacilito =
-          (this.indiceMensagemFacilito + 1) % this.mensagensFacilito.length;
-        this.reproduzirProximaMensagemCarregamento();
-      }, 2200);
-    });
-  }
-
-  private pararDigitacao(): void {
-    if (this.intervaloDigitacao !== null) {
-      clearInterval(this.intervaloDigitacao);
-      this.intervaloDigitacao = null;
-    }
-    this.facilitoFalando = false;
   }
 
   private pararRotacaoMensagens(): void {
@@ -515,11 +744,11 @@ export class Home implements OnInit, OnDestroy {
   }
 
   private pararMensagensFacilito(limparTexto = true): void {
-    this.pararDigitacao();
     this.pararRotacaoMensagens();
 
     if (limparTexto) {
       this.mensagemFacilitoAtual = '';
+      this.reacaoFacilitoAtual = 'nenhuma';
     }
 
     this.indiceMensagemFacilito = 0;
@@ -530,63 +759,225 @@ export class Home implements OnInit, OnDestroy {
     this.pararMensagensFacilito(false);
     if (this.timerBusca) clearTimeout(this.timerBusca);
     if (this.timerSalvar) clearTimeout(this.timerSalvar);
-    if (this.timerDebounceBusca) clearTimeout(this.timerDebounceBusca);
-    this.abortBusca?.abort();
     this.abortDetalhes?.abort();
 
     this.facilitoService.salvarEstado<Celular>({
       listaComparacao: this.listaComparacao,
       resultadoFacilito: this.resultadoFacilito,
       assinaturaUltimaComparacao: this.assinaturaUltimaComparacao,
+      assinaturaUltimaSalva: this.comparacaoJaSalva ? this.obterAssinaturaComparacao() : null,
       mensagemFacilitoAtual:
         this.resultadoFacilito?.status === 'concluida' ? 'Já fiz minha análise, aproveite!' : '',
     });
   }
 
   ngOnInit(): void {
-    const estado = this.facilitoService.obterEstado<Celular>();
-    if (estado) {
-      this.listaComparacao = estado.listaComparacao.map((celular) => this.prepararCelular(celular));
-      this.resultadoFacilito = estado.resultadoFacilito;
-      this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
-      this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+    const compartilhados = this.route.snapshot.queryParamMap.getAll('c');
+
+    if (compartilhados.length > 0) {
+      this.carregarComparacaoCompartilhada(compartilhados);
+    } else {
+      const estado = this.facilitoService.obterEstado<Celular>();
+      if (estado) {
+        this.listaComparacao = estado.listaComparacao.map((celular) =>
+          this.prepararCelular(celular),
+        );
+        this.resultadoFacilito = estado.resultadoFacilito;
+        this.assinaturaUltimaComparacao = estado.assinaturaUltimaComparacao;
+        if (estado.assinaturaUltimaSalva) {
+          this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
+        }
+        this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+        this.reacaoFacilitoAtual =
+          estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
+      }
+    }
+
+    this.carregarCatalogoLeve();
+    this.carregarAssinaturasSalvas();
+  }
+
+  private async carregarComparacaoCompartilhada(itensParam: string[]): Promise<void> {
+    const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
+    const pedidos: { id: number; armazenamento: string; ram: string }[] = [];
+    const idsVistos = new Set<number>();
+
+    for (const item of itensParam) {
+      const [idTexto, armazenamento = '', ram = ''] = item.split('~');
+      const id = Number(idTexto);
+
+      if (!Number.isInteger(id) || id <= 0 || idsVistos.has(id)) continue;
+
+      idsVistos.add(id);
+      pedidos.push({
+        id,
+        armazenamento: armazenamento.trim(),
+        ram: ram.trim(),
+      });
+
+      if (pedidos.length === 3) break;
+    }
+
+    if (pedidos.length === 0) {
+      return;
+    }
+
+    const versaoInicial = this.versaoComparacao;
+    this.tipoAvisoBusca = 'info';
+    this.mensagemBusca = 'Carregando comparação compartilhada...';
+
+    const resultados = await Promise.all(
+      pedidos.map(async (pedido) => {
+        try {
+          const resposta = await fetch(`${environment.apiUrl}/celulares/${pedido.id}`);
+          if (!resposta.ok) return null;
+
+          const completo: Celular = await resposta.json();
+          const preparado = this.prepararCelular(completo);
+
+          if (pedido.armazenamento || pedido.ram) {
+            const versoes = preparado.versoes ?? [];
+            const versaoExata = versoes.find(
+              (v) =>
+                (!pedido.armazenamento ||
+                  normalizar(v.armazenamento) === normalizar(pedido.armazenamento)) &&
+                (!pedido.ram || normalizar(v.ram) === normalizar(pedido.ram)),
+            );
+
+            if (versaoExata) {
+              preparado.specs.armazenamento = versaoExata.armazenamento;
+              preparado.specs.ram = versaoExata.ram;
+            } else {
+              if (pedido.armazenamento) preparado.specs.armazenamento = pedido.armazenamento;
+              if (pedido.ram) preparado.specs.ram = pedido.ram;
+              preparado.versoes = this.incluirVersaoInicial(preparado);
+            }
+          }
+
+          return preparado;
+        } catch {
+          return null;
+        }
+      }),
+    );
+
+    if (versaoInicial !== this.versaoComparacao) {
+      return;
+    }
+
+    const carregados = resultados.filter((celular): celular is Celular => celular !== null);
+
+    if (carregados.length > 0) {
+      this.listaComparacao = carregados;
+      this.invalidarResultadoFacilito();
+      this.exibirAvisoBusca(
+        'Comparação compartilhada carregada! Clique em Analisar com Facilito.AI para ver o veredito.',
+        'info',
+      );
+    } else {
+      this.exibirAvisoBusca('Não foi possível carregar os celulares deste link.', 'erro');
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
+  }
+
+  private async carregarAssinaturasSalvas(): Promise<void> {
+    try {
+      const usuario = await this.authService.esperarSessao();
+      if (!usuario) {
+        this.assinaturasSalvas.clear();
+        return;
+      }
+
+      const salvas = await this.comparacoesService.listar();
+      const lista = Array.isArray(salvas) ? salvas : [];
+
+      this.assinaturasSalvas = new Set(
+        lista
+          .filter((item) => Array.isArray(item.celulares) && item.celulares.length >= 2)
+          .map((item) => this.gerarAssinatura(item.celulares)),
+      );
+    } catch (erro) {
+      console.error('Erro ao sincronizar comparações salvas:', erro);
+    }
+  }
+
+  private async carregarCatalogoLeve(): Promise<void> {
+    if (Home.cacheCatalogoLeve) {
+      this.catalogoLeve = Home.cacheCatalogoLeve;
+      this.erroCatalogo = false;
+      return;
+    }
+
+    if (this.carregandoCatalogo) {
+      return;
+    }
+
+    this.carregandoCatalogo = true;
+    this.erroCatalogo = false;
+
+    try {
+      const resposta = await fetch(`${environment.apiUrl}/celulares?resumo=1`);
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+
+      const dados = await resposta.json();
+      this.catalogoLeve = Array.isArray(dados) ? dados : [];
+
+      if (this.catalogoLeve.length > 0) {
+        Home.cacheCatalogoLeve = this.catalogoLeve;
+      }
+
+      if (this.termoBusca.trim().length > 0 && !this.celularSelecionado) {
+        this.filtrarCatalogoLocal(this.termoBusca.trim());
+      }
+    } catch (erro) {
+      console.error('Erro ao pré-carregar catálogo:', erro);
+      this.erroCatalogo = true;
+    } finally {
+      this.carregandoCatalogo = false;
     }
   }
 
   private prepararCelular(celular: Celular): Celular {
+    const processador = this.obterDetalhesSecao(celular, 'processador');
+    const bateria = this.obterDetalhesSecao(celular, 'bateria');
+    const tela = this.obterDetalhesSecao(celular, 'tela');
+    const camera = this.obterDetalhesSecao(celular, 'camera');
+    const recursosExtras = this.obterDetalhesSecao(celular, 'recursosExtras');
+    const gpu = this.obterGpu(celular);
+    const faixaPreco = this.obterFaixaPreco(celular);
+
     const preparado: Celular = {
       ...celular,
       versoes: this.incluirVersaoInicial(celular),
-      detalhesTecnicos: celular.detalhesTecnicos ?? {},
+      processador,
+      gpu,
+      tela,
+      bateria,
+      camera,
+      recursosExtras,
+      faixaPreco,
       specs: {
         armazenamento: celular.specs?.armazenamento ?? '',
         ram: celular.specs?.ram ?? '',
         bateria: celular.specs?.bateria ?? '',
         processador: celular.specs?.processador ?? '',
-        gpu: celular.specs?.gpu ?? '',
+        gpu: celular.specs?.gpu || gpu,
         tela: celular.specs?.tela ?? '',
         camera: celular.specs?.camera ?? '',
-        faixaPreco: celular.specs?.faixaPreco || celular.detalhesTecnicos?.faixaPreco || '',
+        faixaPreco: celular.specs?.faixaPreco || faixaPreco,
         recursosExtras: celular.specs?.recursosExtras ?? '',
         imagem: celular.specs?.imagem,
       },
     };
 
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
     const origens = {} as Record<CampoEspecificacao, OrigemEspecificacaoFacilito>;
 
-    for (const campo of campos) {
+    for (const campo of this.camposEspecificacao) {
       origens[campo] = celular.origemEspecificacoes?.[campo] ?? 'catalogo';
     }
 
@@ -596,6 +987,12 @@ export class Home implements OnInit, OnDestroy {
   }
 
   montarLinksLojas(celular: Celular): LinkLojaPesquisa[] {
+    const chaveCache = `${celular.id}:${celular.specs?.armazenamento ?? ''}:${celular.specs?.ram ?? ''}`;
+    const emCache = this.linksLojasCache.get(chaveCache);
+    if (emCache) {
+      return emCache;
+    }
+
     const limparCampo = (valor?: string): string => {
       const texto = valor?.trim() ?? '';
       return /^(?:n[ãa]o informado|n\/a|-)$/i.test(texto) ? '' : texto;
@@ -621,15 +1018,11 @@ export class Home implements OnInit, OnDestroy {
     }
 
     const pesquisaCodificada = encodeURIComponent(termoPesquisa);
-
-    const pesquisaSlug = termoPesquisa
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
+    const pesquisaSlug = this.normalizarTexto(termoPesquisa)
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
-    return [
+    const links: LinkLojaPesquisa[] = [
       {
         nome: 'Mercado Livre',
         url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
@@ -647,6 +1040,9 @@ export class Home implements OnInit, OnDestroy {
         url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`,
       },
     ];
+
+    this.linksLojasCache.set(chaveCache, links);
+    return links;
   }
 
   private limparAvisoBusca(): void {
@@ -689,6 +1085,24 @@ export class Home implements OnInit, OnDestroy {
     }, 4000);
   }
 
+  private normalizarTexto(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  private filtrarCatalogoLocal(termo: string): void {
+    const palavras = this.normalizarTexto(termo).split(/\s+/).filter(Boolean);
+    this.sugestoesBusca = this.catalogoLeve
+      .filter((item) => {
+        const nomeNormalizado = this.normalizarTexto(item.nome);
+        return palavras.every((palavra) => nomeNormalizado.includes(palavra));
+      })
+      .slice(0, 10);
+    this.indiceSugestaoAtiva = -1;
+  }
+
   aoAlterarBusca(): void {
     const termoAtual = this.termoBusca.trim();
 
@@ -701,68 +1115,105 @@ export class Home implements OnInit, OnDestroy {
 
     this.limparAvisoBusca();
 
-    if (this.timerDebounceBusca) {
-      clearTimeout(this.timerDebounceBusca);
-    }
-
-    if (termoAtual.length < 2) {
-      this.abortBusca?.abort();
+    if (!termoAtual) {
       this.sugestoesBusca = [];
-      this.carregandoSugestoes = false;
+      this.indiceSugestaoAtiva = -1;
+      this.mostrarSugestoes = false;
       return;
     }
 
-    this.timerDebounceBusca = setTimeout(() => {
-      this.buscarSugestoes(termoAtual);
-    }, 300);
+    if (this.erroCatalogo) {
+      this.carregarCatalogoLeve();
+    }
+
+    this.mostrarSugestoes = true;
+    this.filtrarCatalogoLocal(termoAtual);
   }
 
-  private async buscarSugestoes(termo: string): Promise<void> {
-    this.abortBusca?.abort();
-    const controller = new AbortController();
-    this.abortBusca = controller;
-    this.carregandoSugestoes = true;
-
-    try {
-      const url = `${environment.apiUrl}/celulares?busca=${encodeURIComponent(termo)}&limite=10`;
-      const resposta = await fetch(url, { signal: controller.signal });
-
-      if (!resposta.ok) {
-        throw new Error(`HTTP ${resposta.status}`);
-      }
-
-      const dados = await resposta.json();
-
-      if (this.abortBusca !== controller) {
-        return;
-      }
-
-      this.sugestoesBusca = Array.isArray(dados) ? dados : [];
-    } catch (erro: unknown) {
-      if (erro instanceof DOMException && erro.name === 'AbortError') {
-        return;
-      }
-      console.error('Erro ao buscar celulares:', erro);
-      this.sugestoesBusca = [];
-      this.exibirAvisoBusca('Não foi possível buscar celulares agora. Tente novamente.', 'erro');
-    } finally {
-      if (this.abortBusca === controller) {
-        this.carregandoSugestoes = false;
-      }
+  aoFocarBusca(): void {
+    if (this.erroCatalogo) {
+      this.carregarCatalogoLeve();
     }
+
+    if (this.termoBusca.trim() && !this.celularSelecionado) {
+      this.mostrarSugestoes = true;
+    }
+  }
+
+  private rolarSugestaoAtiva(): void {
+    document
+      .getElementById(`sugestao-${this.indiceSugestaoAtiva}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }
+
+  aoPressionarTeclaBusca(event: KeyboardEvent): void {
+    const listaAberta = this.mostrarSugestoes && this.sugestoesBusca.length > 0;
+
+    if (event.key === 'ArrowDown' && listaAberta) {
+      event.preventDefault();
+      this.indiceSugestaoAtiva = (this.indiceSugestaoAtiva + 1) % this.sugestoesBusca.length;
+      this.rolarSugestaoAtiva();
+      return;
+    }
+
+    if (event.key === 'ArrowUp' && listaAberta) {
+      event.preventDefault();
+      this.indiceSugestaoAtiva =
+        this.indiceSugestaoAtiva <= 0
+          ? this.sugestoesBusca.length - 1
+          : this.indiceSugestaoAtiva - 1;
+      this.rolarSugestaoAtiva();
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+
+      if (this.celularSelecionado) {
+        this.adicionarAComparacao();
+        return;
+      }
+
+      if (listaAberta) {
+        const alvo =
+          this.indiceSugestaoAtiva >= 0
+            ? this.sugestoesBusca[this.indiceSugestaoAtiva]
+            : this.sugestoesBusca.length === 1
+              ? this.sugestoesBusca[0]
+              : null;
+
+        if (alvo) {
+          this.selecionarSugestao(alvo);
+          return;
+        }
+      }
+
+      this.adicionarAComparacao();
+    }
+  }
+
+  limparBusca(): void {
+    this.abortDetalhes?.abort();
+    this.carregandoDetalhes = false;
+    this.termoBusca = '';
+    this.celularSelecionado = null;
+    this.sugestoesBusca = [];
+    this.indiceSugestaoAtiva = -1;
+    this.mostrarSugestoes = false;
+    this.limparAvisoBusca();
+  }
+
+  limparComparacao(): void {
+    this.listaComparacao = [];
+    this.invalidarResultadoFacilito();
   }
 
   async selecionarSugestao(sugestao: SugestaoCelular): Promise<void> {
-    if (this.timerDebounceBusca) {
-      clearTimeout(this.timerDebounceBusca);
-      this.timerDebounceBusca = null;
-    }
-    this.abortBusca?.abort();
-    this.carregandoSugestoes = false;
-
+    this.mostrarSugestoes = false;
     this.limparAvisoBusca();
     this.termoBusca = sugestao.nome;
     this.sugestoesBusca = [];
+    this.indiceSugestaoAtiva = -1;
     this.celularSelecionado = null;
 
     this.abortDetalhes?.abort();
@@ -806,6 +1257,10 @@ export class Home implements OnInit, OnDestroy {
   }
 
   adicionarAComparacao(): void {
+    if (this.carregandoDetalhes) {
+      return;
+    }
+
     if (!this.celularSelecionado) {
       this.exibirAvisoBusca('Por favor, selecione um celular da lista de sugestões.', 'erro');
       return;
@@ -890,17 +1345,6 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
-  obterJustificativaFacilito(celularId: number): string {
-    if (this.resultadoFacilito?.status !== 'concluida') {
-      return '';
-    }
-
-    return (
-      this.resultadoFacilito.classificacao.find((item) => item.celularId === celularId)
-        ?.justificativa ?? ''
-    );
-  }
-
   obterNomeCelular(celularId: number): string {
     const celular = this.listaComparacao.find((item) => item.id === celularId);
 
@@ -912,19 +1356,7 @@ export class Home implements OnInit, OnDestroy {
 
     celular.specs[chave] = String(novoValor);
 
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
-    if (campos.includes(chave as CampoEspecificacao)) {
+    if (this.camposEspecificacao.includes(chave as CampoEspecificacao)) {
       celular.origemEspecificacoes ??= {} as Record<
         CampoEspecificacao,
         OrigemEspecificacaoFacilito
@@ -935,35 +1367,19 @@ export class Home implements OnInit, OnDestroy {
   }
 
   private montarTextoDetalhesFacilito(celular: Celular, campo: CampoEspecificacao): string {
-    switch (campo) {
-      case 'tela':
-        return (celular.detalhesTecnicos?.tela ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'processador':
-        return (celular.detalhesTecnicos?.processador ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'bateria':
-        return (celular.detalhesTecnicos?.bateria ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'camera':
-        return (celular.detalhesTecnicos?.camera ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      case 'recursosExtras':
-        return (celular.detalhesTecnicos?.recursosExtras ?? [])
-          .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
-          .join('; ');
-
-      default:
-        return '';
+    if (
+      campo === 'tela' ||
+      campo === 'processador' ||
+      campo === 'bateria' ||
+      campo === 'camera' ||
+      campo === 'recursosExtras'
+    ) {
+      return this.obterDetalhesSecao(celular, campo)
+        .map((detalhe) => `${detalhe.rotulo}: ${detalhe.valor}`)
+        .join('; ');
     }
+
+    return '';
   }
 
   private montarValorCompletoFacilito(
@@ -985,21 +1401,9 @@ export class Home implements OnInit, OnDestroy {
   private montarEspecificacoesFacilito(
     celular: Celular,
   ): Record<CampoEspecificacao, DadoEspecificacaoFacilito> {
-    const campos: CampoEspecificacao[] = [
-      'ram',
-      'armazenamento',
-      'gpu',
-      'tela',
-      'bateria',
-      'processador',
-      'camera',
-      'faixaPreco',
-      'recursosExtras',
-    ];
-
     const especificacoes = {} as Record<CampoEspecificacao, DadoEspecificacaoFacilito>;
 
-    for (const campo of campos) {
+    for (const campo of this.camposEspecificacao) {
       const valorOriginal = celular.specs[campo] ?? '';
       const valor = this.montarValorCompletoFacilito(celular, campo, valorOriginal);
 
@@ -1101,7 +1505,8 @@ export class Home implements OnInit, OnDestroy {
 
       this.facilitoCarregando = false;
       this.pararMensagensFacilito(false);
-      this.digitarFalaFacilito('Já fiz minha análise, aproveite!');
+      this.reacaoFacilitoAtual = 'aceno';
+      this.mensagemFacilitoAtual = 'Já fiz minha análise, aproveite!';
     } catch (erro: unknown) {
       if (versaoSolicitacao !== this.versaoComparacao) {
         return;
@@ -1110,21 +1515,37 @@ export class Home implements OnInit, OnDestroy {
       this.pararMensagensFacilito(true);
 
       const erroHttp = erro as {
+        status?: number;
         error?: { error?: unknown; message?: unknown };
         message?: unknown;
       };
+
+      const mensagemInterna =
+        typeof erroHttp.message === 'string' && !/^Http failure response/i.test(erroHttp.message)
+          ? erroHttp.message
+          : '';
 
       const mensagemServidor =
         typeof erroHttp.error?.error === 'string'
           ? erroHttp.error.error
           : typeof erroHttp.error?.message === 'string'
             ? erroHttp.error.message
-            : typeof erroHttp.message === 'string'
-              ? erroHttp.message
-              : '';
+            : mensagemInterna;
+
+      const status = erroHttp.status;
+      const textoBase =
+        status === 0
+          ? 'Sem conexão com o servidor. Confira sua internet e tente novamente.'
+          : mensagemServidor || 'Não consegui concluir a comparação.';
+
+      const jaSugereTentar = /tente novamente/i.test(textoBase);
 
       this.erroFacilito =
-        mensagemServidor || 'Não consegui concluir a comparação. Tente novamente.';
+        status === 400 || status === 429
+          ? textoBase
+          : jaSugereTentar
+            ? `${textoBase} Se continuar falhando, reinicie a página.`
+            : `${textoBase} Tente novamente ou reinicie a página.`;
     } finally {
       if (versaoSolicitacao === this.versaoComparacao) {
         this.facilitoCarregando = false;
@@ -1133,7 +1554,12 @@ export class Home implements OnInit, OnDestroy {
     }
   }
 
+  recarregarPagina(): void {
+    window.location.reload();
+  }
+
   async salvarComparacao(): Promise<void> {
+    if (this.comparacaoJaSalva) return;
     if (this.salvandoComparacao) return;
 
     if (!this.quantidadeCelularesValida) {
@@ -1151,7 +1577,7 @@ export class Home implements OnInit, OnDestroy {
 
     const assinaturaAtual = this.obterAssinaturaComparacao();
 
-    if (assinaturaAtual === this.assinaturaUltimaSalva) {
+    if (this.assinaturasSalvas.has(assinaturaAtual)) {
       this.exibirMensagemSalvar('Esta comparação já foi salva.', 'erro');
       return;
     }
@@ -1172,7 +1598,7 @@ export class Home implements OnInit, OnDestroy {
       }
 
       await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
-      this.assinaturaUltimaSalva = assinaturaAtual;
+      this.assinaturasSalvas.add(assinaturaAtual);
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
       console.error('Erro ao salvar a comparação:', erro);
@@ -1186,6 +1612,10 @@ export class Home implements OnInit, OnDestroy {
     this.exibirAvisoModal = false;
   }
 
+  fecharDicionario(): void {
+    this.termoExibido = null;
+  }
+
   abrirDicionario(termoKey: string): void {
     if (!this.dicionarioTermos[termoKey]) {
       return;
@@ -1193,24 +1623,72 @@ export class Home implements OnInit, OnDestroy {
 
     this.termoExibido = this.dicionarioTermos[termoKey];
 
-    const elemento = document.getElementById('infoFacil');
-
-    elemento?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-    });
-
     setTimeout(() => {
-      const elemento = document.getElementById('infoFacil');
-      if (elemento) {
-        elemento.scrollIntoView({
-          block: 'center',
-        });
-      }
-    }, 80);
+      document.getElementById('infoFacil')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 50);
   }
 
-  fecharDicionario(): void {
-    this.termoExibido = null;
+  /* ativar modo dev para ver animaçoes do facilito
+
+  readonly modoDev = isDevMode();
+  readonly reacoesPreview: ReacaoFacilito[] = [
+    'nenhuma',
+    'aceno',
+    'dica',
+    'alerta',
+    'divertido',
+    'curioso'
+  ];
+
+  testarReacao(reacao: ReacaoFacilito): void {
+    this.pararMensagensFacilito(false);
+    this.erroFacilito = '';
+    this.facilitoCarregando = false;
+    this.reacaoFacilitoAtual = reacao;
+
+    const exemplo = this.curiosidadesFacilito.find((item) => item.reacao === reacao);
+    const texto =
+      reacao === 'aceno'
+        ? 'Gostei da escolha dos celulares!'
+        : (exemplo?.texto ?? '');
+
+    if (texto) {
+      this.digitarFalaFacilito(texto);
+    } else {
+      this.mensagemFacilitoAtual = '';
+    }
   }
+
+  testarErroPreview(): void {
+    this.pararMensagensFacilito(true);
+    this.facilitoCarregando = false;
+    this.erroFacilito =
+      'Pré-visualização do estado de erro. Tente novamente ou reinicie a página.';
+  }
+
+  simularFilaCuriosidades(): void {
+    this.erroFacilito = '';
+    this.facilitoCarregando = true;
+    this.iniciarMensagensFacilito();
+  }
+
+  alternarFalandoPreview(): void {
+    const proximoEstado = !this.facilitoFalando;
+    this.pararDigitacao();
+    this.facilitoFalando = proximoEstado;
+  }
+
+  alternarPensandoPreview(): void {
+    this.facilitoCarregando = !this.facilitoCarregando;
+  }
+
+  limparPreviewFacilito(): void {
+    this.pararMensagensFacilito(true);
+    this.facilitoCarregando = false;
+    this.erroFacilito = '';
+  }
+    */
 }

@@ -13,6 +13,7 @@ export interface ResultadoAuth {
   usuario?: Usuario | null;
   precisaConfirmarEmail?: boolean;
   erro?: string;
+  erroConexao?: boolean;
 }
 
 @Injectable({
@@ -32,15 +33,20 @@ export class Auth {
   }
 
   private async carregarSessaoInicial(): Promise<void> {
-    const { data, error } = await this.supabase.client.auth.getSession();
+    try {
+      const { data, error } = await this.supabase.client.auth.getSession();
 
-    if (error) {
-      console.error('Erro ao restaurar sessão:', error.message);
+      if (error) {
+        console.error('Erro ao restaurar sessão:', error.message);
+        this.usuarioAtual.set(null);
+        return;
+      }
+
+      this.usuarioAtual.set(data.session?.user ? this.mapearUsuario(data.session.user) : null);
+    } catch (erro) {
+      console.error('Erro de conexão ao restaurar sessão:', erro);
       this.usuarioAtual.set(null);
-      return;
     }
-
-    this.usuarioAtual.set(data.session?.user ? this.mapearUsuario(data.session.user) : null);
   }
 
   private mapearUsuario(user: User): Usuario {
@@ -86,6 +92,7 @@ export class Auth {
       return {
         sucesso: false,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -98,15 +105,23 @@ export class Auth {
 
     const usuario = data.session?.user ? this.mapearUsuario(data.session.user) : null;
 
-    if (usuario) {
-      this.usuarioAtual.set(usuario);
+    if (!usuario) {
+      console.warn(
+        'Cadastro concluído sem sessão ativa. Verifique se "Confirm email" está desativado no Supabase.',
+      );
+      return {
+        sucesso: false,
+        erro: 'Conta criada, mas não foi possível entrar automaticamente. Tente fazer login.',
+      };
     }
+
+    this.usuarioAtual.set(usuario);
 
     return {
       sucesso: true,
       usuario,
-      precisaConfirmarEmail: !data.session,
     };
+
   }
 
   async autenticar(email: string, senha: string): Promise<ResultadoAuth> {
@@ -120,6 +135,7 @@ export class Auth {
         sucesso: false,
         usuario: null,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -148,12 +164,30 @@ export class Auth {
       return false;
     }
 
-    await this.logout();
+    await this.supabase.client.auth.signOut({ scope: 'local' });
+    this.usuarioAtual.set(null);
     return true;
   }
 
+  private ehErroDeConexao(
+    erro?: { message?: string; status?: number; name?: string } | null,
+  ): boolean {
+    if (!erro) return false;
+
+    const texto = (erro.message ?? '').toLowerCase();
+
+    return (
+      erro.name === 'AuthRetryableFetchError' ||
+      (typeof erro.status === 'number' && erro.status >= 500) ||
+      texto.includes('failed to fetch') ||
+      texto.includes('network') ||
+      texto.includes('load failed') ||
+      texto.includes('timeout')
+    );
+  }
+
   private traduzirErroAuth(
-    erro?: { message?: string; status?: number; code?: string } | null,
+    erro?: { message?: string; status?: number; code?: string; name?: string } | null,
   ): string {
     if (!erro) {
       return 'Ocorreu um erro de autenticação. Tente novamente.';
@@ -197,8 +231,12 @@ export class Auth {
     if (texto.includes('email address') && texto.includes('invalid')) {
       return 'Este endereço de e-mail não é válido. Use um e-mail real.';
     }
+    if (this.ehErroDeConexao(erro)) {
+      return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
+    }
 
     return 'Não foi possível concluir a operação. Tente novamente.';
+
   }
 
   async atualizarPerfil(dados: {
@@ -222,16 +260,17 @@ export class Auth {
     });
 
     if (erroSenha) {
-      if (erroSenha.status === 429 || erroSenha.message.toLowerCase().includes('rate limit')) {
+      if (erroSenha.message.toLowerCase().includes('invalid login credentials')) {
         return {
           sucesso: false,
-          erro: this.traduzirErroAuth(erroSenha),
+          erro: 'Senha atual incorreta.',
         };
       }
 
       return {
         sucesso: false,
-        erro: 'Senha atual incorreta.',
+        erro: this.traduzirErroAuth(erroSenha),
+        erroConexao: this.ehErroDeConexao(erroSenha),
       };
     }
 
@@ -253,9 +292,8 @@ export class Auth {
       payload.email = novoEmail;
     }
 
-    const novaSenha = dados.novaSenha?.trim();
-    if (novaSenha) {
-      payload.password = novaSenha;
+    if (dados.novaSenha && dados.novaSenha.trim().length > 0) {
+      payload.password = dados.novaSenha;
     }
 
     const { data, error } = await this.supabase.client.auth.updateUser(payload);
@@ -264,6 +302,7 @@ export class Auth {
       return {
         sucesso: false,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -290,6 +329,7 @@ export class Auth {
         usuario: usuarioAtualizado,
         precisaConfirmarEmail,
         erro: 'Os dados de acesso foram atualizados, mas houve erro ao salvar o perfil. Tente novamente.',
+        erroConexao: true,
       };
     }
 

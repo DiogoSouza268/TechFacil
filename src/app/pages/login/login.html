@@ -2,32 +2,33 @@
   
   <!--Header do meu mobile-->
   <header>
-
-      <div class="mascote-avatar-mobile">
-        <img src="/img/projeto/facilito.svg" alt="Facilito Mascote" />
-      </div>
-
-      <h2>Oi! Eu sou o Facilito</h2>
-
-      <p>Vou te ajudar a escolher o celular ideal</p>
-
+    <app-facilito-mascote
+      class="facilito-login-mobile"
+      [fala]="falaFacilito"
+      [reacao]="reacaoFacilito"
+      [tom]="tomFacilito"
+      [pensando]="carregando"
+      textoPensando="Facilito conferindo seus dados"
+    />
   </header>
 
   <!--Section da coluna a esquerda-->
   <section id="colunaEsquerda">
 
-      <div id="div1">
-
-        <div id="div1-1">
-          <h2>TechFácil</h2>
-          <p>Celular certo, sem complicação</p>
-        </div>
-        
+      <div id="div1-1">
+        <h2>TechFácil</h2>
+        <p>Celular certo, sem complicação</p>
       </div>
-
+        
       <div id="mascote">
-        <img src="/img/projeto/facilito.svg" alt="Mascote Facilito" />
-        <p style="text-align: center;">Oi! Eu sou o Facilito <br> e vou te auxiliar nessa busca</p>
+        <app-facilito-mascote
+          class="facilito-login-desktop"
+          [fala]="falaFacilito"
+          [reacao]="reacaoFacilito"
+          [tom]="tomFacilito"
+          [pensando]="carregando"
+          textoPensando="Facilito conferindo seus dados"
+        />
       </div>
 
       <div style="text-align: center;">
@@ -76,6 +77,7 @@
             autocomplete="email"
             [(ngModel)]="email"
             (ngModelChange)="erroEmail = ''"
+            (focus)="aoFocarCampo('email')"
             required>
         </div>
         @if (erroEmail) {
@@ -94,9 +96,10 @@
             autocomplete="current-password"
             placeholder="Digite a sua senha"
             minlength="6"
-            maxlength="10"
+            maxlength="12"
             [(ngModel)]="senha"
             (ngModelChange)="erroSenha = ''"
+            (focus)="aoFocarCampo('senha')"
             required>
 
           <button
@@ -133,13 +136,19 @@
       }
 
       <div id="botoes">
-        <button type="submit"> Entrar &rarr;</button>
+        <button type="submit" [disabled]="carregando">
+          @if (carregando) {
+            Entrando...
+          } @else {
+            Entrar &rarr;
+          }
+        </button>
 
         <div class="linha-com-texto">
           <span>ou</span>
         </div>
 
-        <button id="anonimo" type="button" (click)="entrarComoAnonimo()">
+        <button id="anonimo" type="button" [disabled]="carregando" (click)="entrarComoAnonimo()">
           Entrar como Anônimo
         </button>
         

@@ -53,6 +53,7 @@ export interface EstadoComparacaoHome<TCelular = unknown> {
   listaComparacao: TCelular[];
   resultadoFacilito: ResultadoFacilito | null;
   assinaturaUltimaComparacao: string | null;
+  assinaturaUltimaSalva?: string | null;
   mensagemFacilitoAtual: string;
 }
 
