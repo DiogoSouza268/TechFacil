@@ -7,15 +7,19 @@
 
   <section id="colunaEsquerda">
 
-    <div id="div1">
-
-        <img src="/img/projeto/facilito.svg" alt="facilito" width="60px">
-
-        <div id="div1-1">
-          <h2>TechFácil</h2>
-          <p>Celular certo, sem complicação</p>
-        </div>
+    <div id="div1-1">
+      <h2>TechFácil</h2>
+      <p>Celular certo, sem complicação</p>
     </div>
+
+    <app-facilito-mascote
+      class="facilito-perfil"
+      [fala]="falaFacilito"
+      [reacao]="reacaoFacilito"
+      [pensando]="salvando || excluindo"
+      [textoPensando]="textoPensandoFacilito"
+      [tom]="tomFacilito"
+    />
 
     <div id="paragrafoPrin">
         <h1>Área do Usuário</h1>
@@ -51,13 +55,33 @@
   </section>
 
   <section id="formulario">
+
+    <app-facilito-mascote
+      class="facilito-perfil facilito-mobile"
+      [fala]="falaFacilito"
+      [reacao]="reacaoFacilito"
+      [pensando]="salvando || excluindo"
+      [textoPensando]="textoPensandoFacilito"
+      [tom]="tomFacilito"
+    />
+
     <form autocomplete="off" novalidate (ngSubmit)="abrirModalConfirmacao()">
 
         <div class="campo">
             <label for="nome-completo">Apelido</label>
             <div class="inputes">
                 <span><img src="/img/projeto/pessoa.svg" alt=""></span>
-                <input type="text" id="nome-completo" name="nomeCompleto" [(ngModel)]="nome" required placeholder="Digite um nome" maxlength="20">
+                <input 
+                  type="text" 
+                  id="nome-completo" 
+                  name="nomeCompleto" 
+                  [(ngModel)]="nome" 
+                  required 
+                  placeholder="Digite um nome" 
+                  maxlength="60" 
+                  (focus)="falarAoFocar('nome')"
+                >
+
             </div>
         </div>
 
@@ -72,7 +96,9 @@
               [(ngModel)]="email"
               (ngModelChange)="erroEmail = ''"
               required
-              placeholder="Digite seu email">
+              placeholder="Digite seu email"
+              (focus)="falarAoFocar('email')"
+              >
           </div>
           @if (erroEmail) {
             <span class="erro-campo">{{ erroEmail }}</span>
@@ -86,11 +112,13 @@
             <input
               [type]="mostrarNovaSenha ? 'text' : 'password'"
               id="password"
-              maxlength="10"
+              maxlength="12"
               minlength="6"
               name="novaSenha"
               [(ngModel)]="novaSenha"
-              placeholder="Deixe em branco para manter a atual">
+              placeholder="Deixe em branco para manter a atual"
+              (focus)="falarAoFocar('novaSenha')"
+            >
 
             <button
               type="button"
@@ -122,17 +150,17 @@
 
         <section class="acoes-conta">
 
-          <button type="submit" id="btSubmit" >Atualizar Dados </button>
+          <button type="submit" id="btSubmit" [disabled]="salvando || excluindo" >Atualizar Dados </button>
 
-          <button type="button" id="btLogout" (click)="logout()">
+          <button type="button" id="btLogout" (click)="logout()" [disabled]="salvando || excluindo">
             Sair da Conta 
           </button>
 
-          <button type="button" id="btExcluir" (click)="abrirModalExcluir()">
+          <button type="button" id="btExcluir" (click)="abrirModalExcluir()" [disabled]="salvando || excluindo">
             Excluir Conta 
           </button>
 
-          <button type="button" id="btHome" (click)="irParaHome()">
+          <button type="button" id="btHome" (click)="irParaHome()" [disabled]="salvando || excluindo">
             Voltar para a Home
           </button>
 
@@ -145,7 +173,7 @@
   @if (mostrarModalSenha) {
     <div class="modal-overlay" (click)="fecharModalSenha()">
       <div class="modal-card" (click)="$event.stopPropagation()">
-        <button type="button" class="btn-fechar" (click)="fecharModalSenha()">✕</button>
+        <button type="button" class="btn-fechar" (click)="fecharModalSenha()" [disabled]="salvando">✕</button>
 
         <h3>Confirmar alterações</h3>
         <p>Digite sua senha atual para salvar as mudanças no perfil.</p>
@@ -188,10 +216,11 @@
           }
 
           <div class="modal-acoes">
-            <button type="button" class="btn-cancelar" (click)="fecharModalSenha()">
+            <button type="button" class="btn-cancelar" (click)="fecharModalSenha()" [disabled]="salvando">
               Cancelar
             </button>
-            <button type="submit" class="btn-confirmar">
+
+            <button type="submit" class="btn-confirmar" [disabled]="salvando">
               Confirmar
             </button>
           </div>
@@ -203,16 +232,16 @@
   @if (mostrarModalExcluir) {
     <div class="modal-overlay" (click)="fecharModalExcluir()">
       <div class="modal-card" (click)="$event.stopPropagation()">
-        <button type="button" class="btn-fechar" (click)="fecharModalExcluir()">✕</button>
+        <button type="button" class="btn-fechar" (click)="fecharModalExcluir()" [disabled]="excluindo">✕</button>
 
         <h3>Excluir conta?</h3>
         <p>Sua conta e todas as suas comparações salvas serão apagadas permanentemente. Essa ação não pode ser desfeita.</p>
 
         <div class="modal-acoes">
-          <button type="button" class="btn-cancelar" (click)="fecharModalExcluir()">
+          <button type="button" class="btn-cancelar" (click)="fecharModalExcluir()" [disabled]="excluindo">
             Cancelar
           </button>
-          <button type="button" class="btn-confirmar-exclusao" (click)="confirmarExclusao()">
+          <button type="button" class="btn-confirmar-exclusao" (click)="confirmarExclusao()" [disabled]="excluindo">
             Sim, excluir
           </button>
         </div>

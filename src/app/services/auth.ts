@@ -270,6 +270,7 @@ export class Auth {
       return {
         sucesso: false,
         erro: this.traduzirErroAuth(erroSenha),
+        erroConexao: this.ehErroDeConexao(erroSenha),
       };
     }
 
@@ -301,6 +302,7 @@ export class Auth {
       return {
         sucesso: false,
         erro: this.traduzirErroAuth(error),
+        erroConexao: this.ehErroDeConexao(error),
       };
     }
 
@@ -327,6 +329,7 @@ export class Auth {
         usuario: usuarioAtualizado,
         precisaConfirmarEmail,
         erro: 'Os dados de acesso foram atualizados, mas houve erro ao salvar o perfil. Tente novamente.',
+        erroConexao: true,
       };
     }
 
