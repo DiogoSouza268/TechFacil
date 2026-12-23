@@ -764,6 +764,7 @@ O facilito te fala curiosidades sobre celulares
   }
 
   ngOnDestroy(): void {
+    this.travarScrollPagina(false);
     this.versaoComparacao++;
     this.pararMensagensFacilito(false);
     if (this.timerBusca) clearTimeout(this.timerBusca);
@@ -1650,8 +1651,14 @@ O facilito te fala curiosidades sobre celulares
     this.exibirAvisoModal = false;
   }
 
+  private travarScrollPagina(travar: boolean): void {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = travar ? 'hidden' : '';
+  }
+
   fecharDicionario(): void {
     this.termoExibido = null;
+    this.travarScrollPagina(false);
   }
 
   abrirDicionario(termoKey: string): void {
@@ -1660,15 +1667,8 @@ O facilito te fala curiosidades sobre celulares
     }
 
     this.termoExibido = this.dicionarioTermos[termoKey];
-
-    setTimeout(() => {
-      document.getElementById('infoFacil')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    }, 50);
+    this.travarScrollPagina(true);
   }
-
   /* ativar modo dev para ver animaçoes do facilito
 
   readonly modoDev = isDevMode();

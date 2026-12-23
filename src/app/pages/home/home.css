@@ -117,7 +117,6 @@ main.main-content {
   width: 100%;
 }
 
-
 .search-container {
   margin-bottom: 16px;
 }
@@ -178,7 +177,7 @@ main.main-content {
   max-height: 220px;
   overflow-y: auto;
   z-index: 50;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
 }
 
 .lista-sugestoes li {
@@ -215,23 +214,6 @@ main.main-content {
   color: #0f172a;
 }
 
-#infoFacil {
-  scroll-margin-top: 90px;
-  scroll-margin-bottom: 100px;
-  animation: destacar-dicionario 0.35s ease-out;
-}
-
-@keyframes destacar-dicionario {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .dica-toque {
   display: block;
   text-align: center;
@@ -246,7 +228,7 @@ main.main-content {
   line-height: 1.45;
 }
 
-.dica-toque img{
+.dica-toque img {
   width: 18px;
   height: 18px;
   vertical-align: text-bottom;
@@ -500,7 +482,8 @@ main.main-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .dicionario-title {
@@ -534,6 +517,12 @@ main.main-content {
   font-weight: bold;
   font-size: 0.85rem;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+.btn-entendi:hover {
+  background-color: #006c48;
 }
 
 .modal-overlay {
@@ -543,7 +532,37 @@ main.main-content {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 2000;
+}
+
+.modal-dicionario {
+  width: min(560px, calc(100% - 2rem));
+  max-height: 85dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  animation: abrirModalDicionario 0.18s ease-out;
+}
+
+.dicionario-corpo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  flex: 1 1 auto;
+}
+
+@keyframes abrirModalDicionario {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-card {
@@ -553,7 +572,7 @@ main.main-content {
   width: 88%;
   max-width: 400px;
   padding: 20px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
 }
 
 .btn-fechar {
@@ -627,8 +646,7 @@ main.main-content {
 
 .lista-lojas {
   display: grid;
-  grid-template-columns:
-    repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
@@ -859,7 +877,7 @@ main.main-content {
 
 .aviso-empate {
   display: inline-flex;
-  align-items: center; 
+  align-items: center;
   gap: 6px;
   margin-top: 10px;
   padding: 6px 10px;
@@ -931,7 +949,7 @@ main.main-content {
     padding: 16px;
   }
 
-  .header-actions{
+  .header-actions {
     display: none;
   }
 
@@ -1000,8 +1018,7 @@ main.main-content {
 }
 
 @media (min-width: 900px) {
-
-  .comparacao-status{
+  .comparacao-status {
     justify-content: center;
     text-align: center;
     padding: 10px 0px;
@@ -1014,7 +1031,7 @@ main.main-content {
     text-align: center;
   }
 
-  .indicadores-container{
+  .indicadores-container {
     display: none;
   }
 
@@ -1109,14 +1126,12 @@ main.main-content {
 }
 
 @media (max-width: 480px) {
-
   .linha-detalhe-tecnico {
     grid-template-columns: minmax(85px, 0.8fr) minmax(0, 1.2fr);
     gap: 8px;
     padding: 9px 6px;
     font-size: 0.78rem;
   }
- 
 }
 
 .badge-posicao.posicao-1 {
@@ -1125,13 +1140,11 @@ main.main-content {
   border: 1px solid #f0c343;
 }
 
-
 .badge-posicao.posicao-2 {
   background-color: #f1f4f8;
   color: #475569;
   border: 1px solid #cbd5e1;
 }
-
 
 .badge-posicao.posicao-3 {
   background-color: #fdf0e6;
@@ -1207,7 +1220,7 @@ main.main-content {
 }
 
 .dicionario-resumo {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   line-height: 1.5;
 }
 
