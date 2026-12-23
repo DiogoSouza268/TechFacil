@@ -50,6 +50,7 @@ export interface DetalhesTecnicos {
 interface LinkLojaPesquisa {
   nome: string;
   url: string;
+  pacoteAndroid: string;
 }
 
 interface MensagemFacilito {
@@ -150,6 +151,15 @@ export class Home implements OnInit, OnDestroy {
   indiceSugestaoAtiva = -1;
 
   private readonly linksLojasCache = new Map<string, LinkLojaPesquisa[]>();
+
+  readonly ehAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+  readonly ehIos =
+    typeof navigator !== 'undefined' &&
+    (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+  readonly ehMobile = this.ehAndroid || this.ehIos;
 
   private readonly camposEspecificacao: CampoEspecificacao[] = [
     'ram',
@@ -1025,23 +1035,46 @@ O facilito te fala curiosidades sobre celulares
       {
         nome: 'Mercado Livre',
         url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
+        pacoteAndroid: 'com.mercadolibre',
       },
       {
         nome: 'Shopee',
         url: `https://shopee.com.br/search?keyword=${pesquisaCodificada}`,
+        pacoteAndroid: 'com.shopee.br',
       },
       {
         nome: 'Amazon',
         url: `https://www.amazon.com.br/s?k=${pesquisaCodificada}`,
+        pacoteAndroid: 'com.amazon.mShop.android.shopping',
       },
       {
         nome: 'Magazine Luiza',
         url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`,
+        pacoteAndroid: 'com.luizalabs.mlapp',
       },
     ];
 
     this.linksLojasCache.set(chaveCache, links);
     return links;
+  }
+
+  aoClicarLoja(event: MouseEvent, loja: LinkLojaPesquisa): void {
+    if (!this.ehAndroid) {
+      return;
+    }
+
+    // Mantém o comportamento padrão se o usuário usar botão do meio ou Ctrl/Shift+clique
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const semProtocolo = loja.url.replace(/^https?:\/\//i, '');
+    const fallback = encodeURIComponent(loja.url);
+    const intentUrl = `intent://${semProtocolo}#Intent;scheme=https;package=${loja.pacoteAndroid};S.browser_fallback_url=${fallback};end`;
+
+    window.location.href = intentUrl;
   }
 
   private limparAvisoBusca(): void {

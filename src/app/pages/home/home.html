@@ -467,8 +467,9 @@
                   @for (loja of montarLinksLojas(celular); track loja.nome) {
                     <a
                       [href]="loja.url"
-                      target="_blank"
+                      [attr.target]="ehMobile ? null : '_blank'"
                       rel="noopener noreferrer"
+                      (click)="aoClicarLoja($event, loja)"
                       class="link-loja">
                       <span>{{ loja.nome }}</span>
                       <span class="icone-link" aria-hidden="true">↗</span>
