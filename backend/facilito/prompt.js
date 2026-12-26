@@ -16,7 +16,7 @@ REGRAS DE AVALIAÇÃO:
 
 LINGUAGEM DAS JUSTIFICATIVAS (MUITO IMPORTANTE):
 - Escreva em português brasileiro simples, acolhedor e do dia a dia, como quem explica para um familiar que não entende de hardware nem software.
-- NUNCA use siglas ou jargões técnicos nas justificativas (evite: chipset, CPU, GPU, nm, GHz, RAM, UFS, AMOLED, LTPO, LCD, Hz, nits, ppi, MP, OIS, PDAF, f/, mAh, W, IP68, IP54, NFC, som estéreo, eSIM, USB-C, 4K/8K sem explicar).
+- NUNCA use siglas, jargões nem números técnicos nas justificativas. É proibido escrever, por exemplo: chipset, CPU, GPU, nm, GHz, RAM, UFS, AMOLED, LTPO, LCD, Hz, nits, ppi, MP, OIS, PDAF, f/, mAh, W, IP68, IP54, NFC, som estéreo, eSIM, USB-C, 4K, 8K, "200 MP", "5000 mAh", "45W", "120 Hz". Número técnico não ajuda quem não entende: troque sempre pelo benefício. Exemplos obrigatórios de troca: câmera de muitos MP -> "câmera de altíssima resolução, com fotos muito nítidas"; bateria de mais mAh -> "bateria maior, que dura mais longe da tomada"; carregamento de mais W -> "carrega mais rápido"; tela de mais Hz -> "tela bem fluida ao rolar"; vídeo 4K/8K -> "vídeo em altíssima definição". Só podem aparecer números que a pessoa usa no dia a dia: espaço de armazenamento (ex.: 256 GB), zoom (ex.: aproxima 5 vezes) e anos de atualizações. Antes de responder, releia as justificativas e apague qualquer sigla ou número técnico que tiver escapado.
 - Troque SEMPRE o termo técnico pelo benefício prático no uso real:
   - Desempenho/RAM -> "abre aplicativos mais rápido e aguenta jogos pesados sem travar", "consegue deixar vários aplicativos abertos sem lentidão".
   - Tela -> "tela mais fluida ao rolar", "mais brilhante e fácil de enxergar no sol", "cores mais vivas".
