@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, OnDestroy, HostListener, isDevMode } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,7 @@ import {
   type EspecificacaoFacilito,
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito,
+  type FiltroUsoFacilito,
 } from '../../services/facilito.service';
 import {
   FacilitoMascote,
@@ -56,6 +58,12 @@ interface LinkLojaPesquisa {
 interface MensagemFacilito {
   texto: string;
   reacao: ReacaoFacilito;
+}
+
+interface OpcaoFiltroUso {
+  valor: FiltroUsoFacilito;
+  rotulo: string;
+  icone: string;
 }
 
 interface SpecDetalhe {
@@ -112,7 +120,7 @@ type CampoEspecificacao = EspecificacaoFacilito;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
+  imports: [CommonModule, RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -228,6 +236,25 @@ export class Home implements OnInit, OnDestroy {
   private assinaturasSalvas = new Set<string>();
 
   reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
+
+  filtrosUsoSelecionados: FiltroUsoFacilito[] = [];
+
+  readonly opcoesFiltroUso: OpcaoFiltroUso[] = [
+    { valor: 'jogos', rotulo: 'Para jogos', icone: '/img/projeto/filtro-jogos.svg' },
+    { valor: 'fotos', rotulo: 'Para fotos e vídeos', icone: '/img/projeto/filtro-fotos.svg' },
+    {
+      valor: 'espaco',
+      rotulo: 'Muito espaço para guardar',
+      icone: '/img/projeto/filtro-espaco.svg',
+    },
+    {
+      valor: 'bateria',
+      rotulo: 'Bateria que dura o dia todo',
+      icone: '/img/projeto/filtro-bateria.svg',
+    },
+    { valor: 'tela', rotulo: 'Tela grande e fácil de ler', icone: '/img/projeto/filtro-tela.svg' },
+    { valor: 'todas', rotulo: 'Quero todas as opções', icone: '/img/projeto/filtro-todas.svg' },
+  ];
 
   private filaMensagensFacilito: MensagemFacilito[] = [];
 
@@ -636,10 +663,8 @@ export class Home implements OnInit, OnDestroy {
     Tipo: 'Tipo da peça ou da bateria. Na bateria, “removível” quer dizer que dá para tirar e trocar; “não removível” só troca na assistência.',
     Capacidade:
       'Tamanho do “tanque de energia” (mAh). Número maior costuma durar mais tempo longe da tomada.',
-    Carregamento:
-      'Velocidade para recarregar. Número maior em W (watts) = menos tempo na tomada.',
-    'Carregamento com fio':
-      'Recarga pelo cabo. Quanto maior o número em W, mais rápido carrega.',
+    Carregamento: 'Velocidade para recarregar. Número maior em W (watts) = menos tempo na tomada.',
+    'Carregamento com fio': 'Recarga pelo cabo. Quanto maior o número em W, mais rápido carrega.',
     'Carregamento sem fio':
       'Recarga só encostando o aparelho numa base, sem plugar cabo. Prático para quem tem dificuldade com conectores pequenos.',
     'Carregamento reverso':
@@ -649,20 +674,15 @@ export class Home implements OnInit, OnDestroy {
     'Principal (Wide)':
       'É a câmera principal, a do dia a dia: fotos de pessoas, paisagens e documentos.',
     Principal: 'É a câmera principal, a do dia a dia.',
-    'Ultra-wide':
-      'Câmera que “abre o olho”: cabe mais gente e mais paisagem na mesma foto.',
-    Telefoto:
-      'Câmera que aproxima objetos distantes com zoom de verdade, sem borrar a foto.',
+    'Ultra-wide': 'Câmera que “abre o olho”: cabe mais gente e mais paisagem na mesma foto.',
+    Telefoto: 'Câmera que aproxima objetos distantes com zoom de verdade, sem borrar a foto.',
     'Telefoto periscópio':
       'Zoom bem forte, para fotografar de longe — palco, jogo, passarinho — mantendo a qualidade.',
     Teleobjetiva: 'Câmera de zoom: aproxima objetos distantes sem borrar.',
     Macro: 'Câmera para fotografar bem de pertinho: flor, inseto, texto pequeno.',
-    Profundidade:
-      'Câmera ajudante que desfoca o fundo da foto, destacando a pessoa.',
-    'Lente auxiliar':
-      'Câmera ajudante, usada para efeitos como fundo desfocado.',
-    Monocromática:
-      'Câmera que enxerga em preto e branco para melhorar fotos à noite.',
+    Profundidade: 'Câmera ajudante que desfoca o fundo da foto, destacando a pessoa.',
+    'Lente auxiliar': 'Câmera ajudante, usada para efeitos como fundo desfocado.',
+    Monocromática: 'Câmera que enxerga em preto e branco para melhorar fotos à noite.',
     'Câmera 2': 'Segunda câmera traseira, com função própria (zoom, macro ou desfoque).',
     'Câmera 3': 'Terceira câmera traseira, com função própria.',
     'Câmera 4': 'Quarta câmera traseira, com função própria.',
@@ -670,20 +690,19 @@ export class Home implements OnInit, OnDestroy {
     Frontal: 'Câmera da frente, para videochamadas e autorretratos (selfies).',
     Selfie: 'Câmera da frente, para videochamadas e autorretratos.',
     'Selfie dupla': 'Duas câmeras na frente, para selfies com mais ângulo ou desfoque.',
-    Aspectos:
-      'Recursos extras da câmera, como HDR (equilibra claro e escuro) e flash.',
+    Aspectos: 'Recursos extras da câmera, como HDR (equilibra claro e escuro) e flash.',
     'Gravação de vídeo':
       'Qualidade máxima do vídeo. Full HD já é nítido; 4K é ainda mais detalhado, mas ocupa mais espaço.',
     Vídeo: 'Qualidade máxima de gravação de vídeo.',
 
     // Recursos extras
-    Sistema:
-      'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
+    Sistema: 'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
     'Sistema e atualizações':
       'Programa principal do aparelho e por quantos anos ele recebe novidades e correções de segurança. Mais anos = aparelho seguro por mais tempo.',
     'Sistema e recursos': 'Programa principal do aparelho e recursos que vêm com ele.',
     'Sistema operacional': 'É o “programa principal” do aparelho: Android, iOS ou outro.',
-    Lançamento: 'Data em que o modelo foi lançado. Modelo muito antigo pode não rodar os aplicativos de hoje.',
+    Lançamento:
+      'Data em que o modelo foi lançado. Modelo muito antigo pode não rodar os aplicativos de hoje.',
     'Ano de lançamento':
       'Ano em que o modelo saiu. Quanto mais antigo, maior a chance de aplicativos novos não funcionarem nele.',
     Conectividade:
@@ -696,8 +715,7 @@ export class Home implements OnInit, OnDestroy {
       'Som (um ou dois alto-falantes) e entradas: USB-C para carregar, P2 para fone com fio e microSD para cartão de memória.',
     Sensores:
       'Peças que percebem movimento e ambiente: virar a tela ao deitar o aparelho, contar passos, ajustar o brilho sozinho.',
-    Segurança:
-      'Formas de desbloquear sem senha: impressão digital ou reconhecimento do rosto.',
+    Segurança: 'Formas de desbloquear sem senha: impressão digital ou reconhecimento do rosto.',
     Diferenciais:
       'Extras que só alguns modelos têm, como caneta para escrever na tela ou memória interna mais rápida.',
     Observação: 'Informação adicional sobre este modelo.',
@@ -850,7 +868,10 @@ export class Home implements OnInit, OnDestroy {
 
   get podeSolicitarComparacaoFacilito(): boolean {
     return (
-      !this.facilitoCarregando && this.quantidadeCelularesValida && !this.comparacaoJaAnalisada
+      !this.facilitoCarregando &&
+      this.quantidadeCelularesValida &&
+      this.filtrosUsoSelecionados.length > 0 &&
+      !this.comparacaoJaAnalisada
     );
   }
 
@@ -861,16 +882,125 @@ export class Home implements OnInit, OnDestroy {
     );
   }
 
-  private gerarAssinatura(celulares: Celular[]): string {
+  get mostrarPerguntaFiltro(): boolean {
+    return this.quantidadeCelularesValida && !this.resultadoFacilito && !this.facilitoCarregando;
+  }
+
+  get mensagemFacilitoExibida(): string {
+    if (!this.mostrarPerguntaFiltro) {
+      return this.mensagemFacilitoAtual;
+    }
+
+    if (this.filtrosUsoSelecionados.length === 0) {
+      return 'Antes de eu analisar, você queria um celular voltado para alguma coisa? Toque em uma ou mais opções nos botões para liberar a análise. Se quiser que eu olhe tudo, toque em "Quero todas as opções".';
+    }
+
+    if (this.filtrosUsoSelecionados.includes('todas')) {
+      return 'Combinado! Vou olhar tudo com o mesmo peso, sem dar mais importância para nada. Quando estiver pronto, toque em "Analisar com Facilito.AI".';
+    }
+
+    const focos: Record<string, string> = {
+      jogos: 'o desempenho nos jogos',
+      fotos: 'as fotos e os vídeos, olhando todas as câmeras',
+      espaco: 'o espaço para guardar suas coisas sem apagar',
+      bateria: 'a bateria durar o dia todo longe da tomada',
+      tela: 'a tela grande e fácil de ler',
+    };
+
+    const lista = this.filtrosUsoSelecionados.map((filtro) => focos[filtro]);
+    const textoFocos =
+      lista.length === 1
+        ? lista[0]
+        : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
+
+    return `Entendi! Vou dar mais importância para ${textoFocos}. Quando estiver pronto, toque em "Analisar com Facilito.AI".`;
+  }
+
+  get reacaoFacilitoExibida(): ReacaoFacilito {
+    if (!this.mostrarPerguntaFiltro) {
+      return this.reacaoFacilitoAtual;
+    }
+
+    return this.filtrosUsoSelecionados.length > 0 ? 'dica' : 'pergunta';
+  }
+
+  get rotulosFiltrosUsoSelecionados(): string[] {
+    return this.opcoesFiltroUso
+      .filter((opcao) => this.filtrosUsoSelecionados.includes(opcao.valor))
+      .map((opcao) => opcao.rotulo);
+  }
+
+  // A cada nova comparação (adicionar, remover ou trocar a versão de um
+  // aparelho), o Facilito pergunta de novo: os focos anteriores são desmarcados.
+  private reiniciarFiltroUso(): void {
+    this.filtrosUsoSelecionados = [];
+  }
+
+  selecionarFiltroUso(valor: FiltroUsoFacilito): void {
+    if (this.facilitoCarregando) return;
+
+    if (valor === 'todas') {
+      // "Todas" é exclusiva: marcar desmarca as específicas; tocar de novo desmarca.
+      this.filtrosUsoSelecionados = this.filtrosUsoSelecionados.includes('todas') ? [] : ['todas'];
+    } else {
+      // Específicas marcam/desmarcam independentemente; marcar uma desmarca "todas".
+      const semTodas: FiltroUsoFacilito[] = this.filtrosUsoSelecionados.filter(
+        (filtro) => filtro !== 'todas',
+      );
+      const conjunto = semTodas.includes(valor)
+        ? semTodas.filter((filtro) => filtro !== valor)
+        : [...semTodas, valor];
+
+      // Ordem estável = ordem dos botões, para assinatura/cache não mudarem
+      // conforme a ordem em que a pessoa tocou.
+      this.filtrosUsoSelecionados = this.opcoesFiltroUso
+        .map((opcao) => opcao.valor)
+        .filter((opcaoValor) => conjunto.includes(opcaoValor));
+    }
+
+    // Trocar os focos depois de um resultado apaga o veredito anterior,
+    // para a pessoa analisar de novo já com os novos focos. Depois de um
+    // erro, trocar os focos limpa o aviso para tentar de outro jeito.
+    if (this.resultadoFacilito || this.assinaturaUltimaComparacao || this.erroFacilito) {
+      this.invalidarResultadoFacilito();
+    }
+  }
+
+  private filtrosUsoAPartirDosRotulos(filtros?: string[]): FiltroUsoFacilito[] {
+    if (!Array.isArray(filtros)) return [];
+
+    const conjunto = this.opcoesFiltroUso
+      .filter((opcao) => filtros.includes(opcao.rotulo))
+      .map((opcao) => opcao.valor);
+
+    // Salva antiga com "todas" junto de outra etiqueta: "todas" vence sozinha.
+    return conjunto.includes('todas') ? ['todas'] : conjunto;
+  }
+
+  private gerarAssinatura(
+    celulares: Celular[],
+    filtrosUso: FiltroUsoFacilito[] = this.filtrosUsoSelecionados,
+  ): string {
     const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
 
-    return celulares
+    const aparelhos = celulares
       .map(
         (celular) =>
           `${celular.id}:${normalizar(celular.specs?.armazenamento)}:${normalizar(celular.specs?.ram)}`,
       )
       .sort()
       .join('|');
+
+    const conjunto = this.opcoesFiltroUso
+      .map((opcao) => opcao.valor)
+      .filter((valor) => filtrosUso.includes(valor));
+    const parteFiltro = conjunto.includes('todas')
+      ? 'todas'
+      : conjunto.length > 0
+        ? conjunto.join('+')
+        : 'sem-filtro';
+
+    return `${aparelhos}|filtro:${parteFiltro}`;
   }
 
   private obterAssinaturaComparacao(): string {
@@ -919,6 +1049,7 @@ export class Home implements OnInit, OnDestroy {
       assinaturaUltimaSalva: this.comparacaoJaSalva ? this.obterAssinaturaComparacao() : null,
       mensagemFacilitoAtual:
         this.resultadoFacilito?.status === 'concluida' ? 'Já fiz minha análise, aproveite!' : '',
+      filtrosUso: this.filtrosUsoSelecionados,
     });
   }
 
@@ -939,6 +1070,7 @@ export class Home implements OnInit, OnDestroy {
           this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
         }
         this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+        this.filtrosUsoSelecionados = Array.isArray(estado.filtrosUso) ? estado.filtrosUso : [];
         this.reacaoFacilitoAtual =
           estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
       }
@@ -1020,6 +1152,7 @@ export class Home implements OnInit, OnDestroy {
 
     if (carregados.length > 0) {
       this.listaComparacao = carregados;
+      this.reiniciarFiltroUso();
       this.invalidarResultadoFacilito();
       this.exibirAvisoBusca(
         'Comparação compartilhada carregada! Clique em Analisar com Facilito.AI para ver o veredito.',
@@ -1050,7 +1183,9 @@ export class Home implements OnInit, OnDestroy {
       this.assinaturasSalvas = new Set(
         lista
           .filter((item) => Array.isArray(item.celulares) && item.celulares.length >= 2)
-          .map((item) => this.gerarAssinatura(item.celulares)),
+          .map((item) =>
+            this.gerarAssinatura(item.celulares, this.filtrosUsoAPartirDosRotulos(item.filtros)),
+          ),
       );
     } catch (erro) {
       console.error('Erro ao sincronizar comparações salvas:', erro);
@@ -1379,6 +1514,7 @@ export class Home implements OnInit, OnDestroy {
 
   limparComparacao(): void {
     this.listaComparacao = [];
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
   }
 
@@ -1457,6 +1593,7 @@ export class Home implements OnInit, OnDestroy {
     const novoCelular = this.prepararCelular(structuredClone(this.celularSelecionado));
 
     this.listaComparacao.push(novoCelular);
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
 
     this.termoBusca = '';
@@ -1470,6 +1607,7 @@ export class Home implements OnInit, OnDestroy {
     }
 
     this.listaComparacao.splice(index, 1);
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
   }
 
@@ -1526,6 +1664,7 @@ export class Home implements OnInit, OnDestroy {
   }
 
   atualizarSpec(celular: Celular, chave: keyof Specs, novoValor: string | number): void {
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
 
     celular.specs[chave] = String(novoValor);
@@ -1596,6 +1735,7 @@ export class Home implements OnInit, OnDestroy {
         id: celular.id,
         especificacoes: this.montarEspecificacoesFacilito(celular),
       })),
+      filtrosUso: this.filtrosUsoSelecionados,
     };
   }
 
@@ -1614,11 +1754,17 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.filtrosUsoSelecionados.length === 0) {
+      this.erroFacilito =
+        'Escolha pelo menos uma opção nos botões para o Facilito saber o que é mais importante para você. Se quiser olhar tudo, toque em "Quero todas as opções".';
+      return;
+    }
+
     const assinaturaSolicitacao = this.obterAssinaturaComparacao();
 
     if (assinaturaSolicitacao === this.assinaturaUltimaComparacao) {
       this.erroFacilito =
-        'Você já analisou esses aparelhos. Adicione ou remova um celular para fazer uma nova comparação.';
+        'Você já analisou esses aparelhos com esses focos. Troque as opções de uso ou adicione/remova um celular para fazer uma nova comparação.';
       return;
     }
 
@@ -1777,7 +1923,11 @@ export class Home implements OnInit, OnDestroy {
         return;
       }
 
-      await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
+      await this.comparacoesService.salvar(
+        this.listaComparacao,
+        this.resultadoFacilito,
+        this.rotulosFiltrosUsoSelecionados,
+      );
       this.assinaturasSalvas.add(assinaturaAtual);
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {

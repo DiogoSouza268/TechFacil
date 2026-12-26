@@ -4,7 +4,13 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
 const CACHE_MAX_ITENS = 200;
 const cacheComparacoes = new Map();
 
-export function criarChaveCache(celulares, campos) {
+export function criarChaveCache(celulares, campos, filtrosUso = []) {
+  // Normaliza o conjunto de filtros: ordem não importa, sem duplicados e
+  // "todas" sozinha vence as específicas. Aceita também string única/null
+  // (formato antigo) por compatibilidade.
+  const listaBruta = Array.isArray(filtrosUso) ? filtrosUso : filtrosUso ? [filtrosUso] : [];
+  const conjunto = [...new Set(listaBruta.filter((f) => typeof f === 'string' && f))];
+  const filtrosNormalizados = conjunto.includes('todas') ? ['todas'] : conjunto.sort();
   const assinatura = [...celulares]
     .sort((a, b) => a.id - b.id)
     .map((cel) => ({
@@ -12,7 +18,13 @@ export function criarChaveCache(celulares, campos) {
       specs: campos.map((campo) => [campo, cel.especificacoes[campo].valor, cel.especificacoes[campo].editado]),
     }));
 
-  return crypto.createHash('sha256').update(JSON.stringify(assinatura)).digest('hex');
+  // Os filtros de uso fazem parte da chave: os mesmos celulares analisados
+  // "para fotos" e depois "para fotos + bateria" geram resultados
+  // separados. Sem filtro (lista vazia) também é diferente de "todas".
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ filtrosUso: filtrosNormalizados, celulares: assinatura }))
+    .digest('hex');
 }
 
 export function lerCache(chave) {

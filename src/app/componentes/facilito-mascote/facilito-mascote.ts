@@ -14,8 +14,9 @@ export type ReacaoFacilito =
   | 'dica'      // Lâmpada no canto superior direito
   | 'alerta'    // Sobrancelhas atentas com triângulo de alerta
   | 'divertido' // Piscadinha no olho direito com estrela
-  | 'curioso'  // Lupa no canto superior direito
-  | 'erro'; 
+  | 'curioso'   // Lupa no canto superior direito
+  | 'pergunta'  // Ponto de interrogação no canto, esperando a escolha da pessoa
+  | 'erro';
 
 export type TomBalaoFacilito = 'padrao' | 'erro' | 'sucesso';
 
@@ -60,10 +61,11 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
     if (this.reacao === 'divertido') return 'Facilito contando uma curiosidade divertida';
     if (this.reacao === 'aceno') return 'Facilito acenando';
     if (this.reacao === 'curioso') return 'Facilito desvendando um mito ou curiosidade';
+    if (this.reacao === 'pergunta') return 'Facilito fazendo uma pergunta';
+    if (this.reacao === 'erro') return 'Facilito com expressão de erro';
     if (this.estaFalando) return 'Facilito falando';
     if (this.pensando) return this.textoPensando;
     return 'Mascote Facilito';
-    if (this.reacao === 'erro') return 'Facilito com expressão de erro';
   }
 
   ngOnChanges(changes: SimpleChanges): void {

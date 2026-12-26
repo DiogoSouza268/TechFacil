@@ -131,6 +131,7 @@
 .icone-dica,
 .icone-alerta,
 .icone-erro,
+.icone-pergunta,
 .brilho-1,
 .brilho-2,
 .notas-divertido,
@@ -165,7 +166,8 @@
 .icone-alerta,
 .notas-divertido,
 .icone-curioso,
-.icone-erro {
+.icone-erro,
+.icone-pergunta {
   opacity: 0;
   pointer-events: none;
   transform: scale(0.6);
@@ -334,6 +336,25 @@
   animation: tremer-erro 0.45s ease-in-out 1;
 }
 
+/* 10. Reação: PERGUNTA (sobrancelha arqueada, interrogação pulsando, antena atenta) */
+.facilito-svg.reacao-pergunta .sobrancelhas-curioso {
+  opacity: 1;
+}
+
+.facilito-svg.reacao-pergunta .sobrancelha-dir-curioso {
+  animation: levantar-sobrancelha 2s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-pergunta .icone-pergunta {
+  opacity: 1;
+  transform: scale(1);
+  animation: pulsar-alerta 1.6s ease-in-out infinite;
+}
+
+.facilito-svg.reacao-pergunta .antena-dir {
+  animation: antena-dir-balancar 2s ease-in-out infinite;
+}
+
 /* ================= KEYFRAMES ================= */
 
 @keyframes respirar {
@@ -433,6 +454,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .icone-erro,
+  .icone-pergunta,
   .boca-erro,
   .mascote-corpo,
   .olho-facilito,

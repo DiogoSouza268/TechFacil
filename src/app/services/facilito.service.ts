@@ -18,6 +18,18 @@ export type EspecificacaoFacilito =
 
 export type OrigemEspecificacaoFacilito = 'catalogo' | 'usuario';
 
+// Filtros de uso escolhidos nos botões da Home ("Para jogos", "Para fotos
+// e vídeos" etc.). Pode marcar mais de um; "todas" ("Quero todas as
+// opções") é exclusiva e vai sozinha na lista. Lista vazia/ausente =
+// análise equilibrada, como antes.
+export type FiltroUsoFacilito =
+  | 'jogos'
+  | 'fotos'
+  | 'espaco'
+  | 'bateria'
+  | 'tela'
+  | 'todas';
+
 export interface DadoEspecificacaoFacilito {
   valor: string;
   fonte: OrigemEspecificacaoFacilito;
@@ -30,6 +42,7 @@ export interface CelularFacilito {
 
 export interface PedidoFacilito {
   celulares: CelularFacilito[];
+  filtrosUso?: FiltroUsoFacilito[];
 }
 
 export interface PosicaoFacilito {
@@ -57,6 +70,7 @@ export interface EstadoComparacaoHome<TCelular = unknown> {
   assinaturaUltimaComparacao: string | null;
   assinaturaUltimaSalva?: string | null;
   mensagemFacilitoAtual: string;
+  filtrosUso?: FiltroUsoFacilito[];
 }
 
 @Injectable({ providedIn: 'root' })

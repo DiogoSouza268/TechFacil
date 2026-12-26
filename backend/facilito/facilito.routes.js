@@ -22,6 +22,72 @@ const CARACTERISTICAS = {
 const CAMPOS_CARACTERISTICAS = Object.keys(CARACTERISTICAS);
 const MINIMO_ESPECIFICACOES = 3;
 
+// Filtros de uso escolhidos nos botões da Home (pode marcar mais de um).
+// Cada filtro leva a frase do usuário e a regra de prioridade em palavras
+// (sem pontos nem pesos numéricos). "todas" é exclusiva e é o único caso
+// de peso igual. A ordem das chaves é a ordem estável dos conjuntos.
+const FILTROS_USO = {
+  jogos: {
+    rotulo: 'Para jogos',
+    frase: 'Quero um celular voltado para jogos',
+    principal:
+      'desempenho para jogos: placa de vídeo (GPU) e processador (CPU), julgados juntos.',
+    importante:
+      'memória RAM e fluidez da tela (Hz e resposta ao toque). Na categoria Tela, olhe principalmente a fluidez, não o tamanho.',
+  },
+  fotos: {
+    rotulo: 'Para fotos e vídeos',
+    frase: 'Quero um celular voltado para tirar fotos e gravar vídeos',
+    principal:
+      'qualidade de fotos e vídeos considerando TODAS as câmeras juntas: principal, ultra-wide, telefoto/zoom, macro, frontal/selfie e a gravação de vídeo. Nunca julgue só pela câmera frontal nem só pelos megapixels; considere também sensor, abertura, estabilização e zoom.',
+    importante:
+      'armazenamento, para guardar muitas fotos e vídeos sem precisar apagar.',
+  },
+  espaco: {
+    rotulo: 'Muito espaço para guardar',
+    frase: 'Quero um celular com bastante espaço para guardar minhas coisas',
+    principal:
+      'armazenamento interno (categoria Arm), para guardar fotos, vídeos e aplicativos sem precisar apagar.',
+    importante:
+      'cartão de memória microSD, quando informado em Extras, como bônus/desempate — ele não substitui o espaço interno.',
+  },
+  bateria: {
+    rotulo: 'Bateria que dura o dia todo',
+    frase: 'Quero um celular com bateria que dure o dia todo',
+    principal:
+      'capacidade da bateria (mAh), para passar o dia longe da tomada. Nunca invente horas de uso.',
+    importante:
+      'velocidade de carregamento, com ou sem fio, como secundário/desempate — carregamento rápido não compensa uma bateria claramente menor.',
+  },
+  tela: {
+    rotulo: 'Tela grande e fácil de ler',
+    frase: 'Quero um celular com tela grande e fácil de ler',
+    principal:
+      'tamanho da tela em polegadas e brilho/legibilidade, inclusive sob o sol (categoria Tela).',
+    importante:
+      'fluidez (Hz) e tipo de painel, como secundários neste filtro.',
+  },
+  todas: {
+    rotulo: 'Quero todas as opções',
+    frase: 'Quero todas as opções, um celular bom no conjunto',
+  },
+};
+
+// Aceita a lista nova (filtrosUso: ['fotos', 'bateria']) e também o
+// formato antigo de string única (filtroUso: 'fotos'), que vira lista de 1.
+// Só valores conhecidos, sem duplicados, em ordem estável; se "todas"
+// vier junto de específicas, "todas" vence e vai sozinha.
+function validarFiltrosUso(valor) {
+  const listaBruta = Array.isArray(valor) ? valor : typeof valor === 'string' ? [valor] : [];
+  const conjunto = new Set(
+    listaBruta.filter((item) => typeof item === 'string' && Object.hasOwn(FILTROS_USO, item)),
+  );
+
+  if (conjunto.has('todas')) return ['todas'];
+
+  return Object.keys(FILTROS_USO).filter((chave) => conjunto.has(chave));
+}
+
 const ROTULOS_AVISO = {
   processador: 'desempenho principal (processador)',
   gpu: 'desempenho gráfico',
@@ -131,7 +197,39 @@ function validarCelularesRecebidos(aparelhosRecebidos) {
   return { celulares, ids };
 }
 
-function montarEntradaCompacta(celulares) {
+function montarInstrucaoFiltro(filtrosUso) {
+  if (!Array.isArray(filtrosUso) || filtrosUso.length === 0) return '';
+
+  if (filtrosUso.includes('todas')) {
+    const config = FILTROS_USO.todas;
+    return [
+      'FILTRO DE USO ESCOLHIDO PELO USUÁRIO.',
+      `O usuário disse: "${config.frase}".`,
+      'Neste caso, todas as categorias têm exatamente o mesmo peso: recomende pelo equilíbrio geral do conjunto, sem dar prioridade a nenhuma categoria.',
+      'O "placar" continua sendo só o registro da contagem de vitórias por categoria (1 por categoria vencida; empate ou N/A vale 0), e a classificacao segue esse equilíbrio.',
+    ].join('\n');
+  }
+
+  const configs = filtrosUso.map((filtro) => FILTROS_USO[filtro]);
+  const frases = configs.map((config) => `"${config.frase}"`).join(' e também ');
+  const prioridades = configs.flatMap((config) => [
+    `Prioridade principal (${config.rotulo}): ${config.principal}`,
+    `Importante também (${config.rotulo}): ${config.importante}`,
+  ]);
+
+  return [
+    'FILTROS DE USO ESCOLHIDOS PELO USUÁRIO.',
+    `O usuário disse: ${frases}.`,
+    ...prioridades,
+    'Todos os focos escolhidos mandam juntos nesta análise: julgue o aparelho pelo conjunto desses focos, sem ignorar nenhum deles.',
+    'As demais categorias só desempatam quando os focos estiverem parecidos entre os aparelhos.',
+    'Considere o tamanho da diferença nos focos: muito melhor nos focos pesa mais que um pouquinho melhor. Nunca recomende um aparelho claramente pior nos focos escolhidos só porque ele venceu categorias secundárias.',
+    'O "placar" é apenas o registro da contagem de vitórias por categoria (1 por categoria vencida; empate ou N/A vale 0; categoria em CATEGORIAS NAO COMPARAVEIS não pontua para ninguém). A classificacao segue esta prioridade dos filtros, e não necessariamente o total do placar.',
+    'Nas justificativas, mencione esses focos em linguagem simples (sem siglas), explicando o benefício prático para esses usos. Não cite preço nem invente dados.',
+  ].join('\n');
+}
+
+function montarEntradaCompacta(celulares, filtrosUso = []) {
   const referencias = new Map();
 
   const naoComparaveis = Object.entries(CARACTERISTICAS)
@@ -159,9 +257,18 @@ function montarEntradaCompacta(celulares) {
       ? `\n\nCATEGORIAS NAO COMPARAVEIS (marque "N/A" na analise e NAO cite como vantagem ou desvantagem nas justificativas): ${naoComparaveis.join(', ')}`
       : '';
 
+  const instrucaoFiltro = montarInstrucaoFiltro(filtrosUso);
+  const cabecalhoFiltro = instrucaoFiltro ? `${instrucaoFiltro}\n\n` : '';
+
+  const marcadores = celulares.map((_, indice) => `C${indice + 1}`).join(' e ');
+  const cabecalhoQuantidade =
+    `São exatamente ${celulares.length} aparelhos nesta comparação: ${marcadores}. ` +
+    `A "classificacao" deve ter exatamente ${celulares.length} itens, um para cada aparelho. ` +
+    `É proibido inventar outro aparelho ou citar marcador que não seja ${marcadores}.\n\n`;
+
   return {
     referencias,
-    entrada: blocos.join('\n\n') + avisoRodape,
+    entrada: cabecalhoQuantidade + cabecalhoFiltro + blocos.join('\n\n') + avisoRodape,
   };
 }
 
@@ -433,7 +540,7 @@ function montarRespostaComparacao(dadosResposta, referencias, celulares) {
           posicao: item.posicao,
           justificativa: textoSeguro(
             substituirMarcadoresPorNomes(item.justificativa, celulares),
-            700,
+            1200,
           ),
         })),
       observacoes,
@@ -469,9 +576,10 @@ router.post('/comparar', limiteFacilito, async (req, res) => {
     }
 
     const { celulares, ids } = validacao;
+    const filtrosUso = validarFiltrosUso(req.body?.filtrosUso ?? req.body?.filtroUso);
 
     // 1. Verifica o cache antes de consultar o banco ou gastar tokens
-    const chaveCache = criarChaveCache(celulares, CAMPOS_CARACTERISTICAS);
+    const chaveCache = criarChaveCache(celulares, CAMPOS_CARACTERISTICAS, filtrosUso);
     const respostaEmCache = lerCache(chaveCache);
 
     if (respostaEmCache) {
@@ -499,22 +607,50 @@ router.post('/comparar', limiteFacilito, async (req, res) => {
       celular.nome = mapaNomesPorId.get(celular.id) || '';
     }
 
-    // 3. Chama o OpenRouter e valida o retorno
-    const { referencias, entrada } = montarEntradaCompacta(celulares);
-    const { dadosResposta, erro: erroOpenRouter, status: statusOpenRouter } =
-      await consultarOpenRouter(entrada);
+    // 3. Chama o OpenRouter e valida o retorno. Se a resposta não passar
+    // na validação (ex.: modelo inventou um aparelho que não existe),
+    // tenta uma segunda vez com um aviso de correção antes de dar erro.
+    const { referencias, entrada } = montarEntradaCompacta(celulares, filtrosUso);
 
-    if (erroOpenRouter) {
-      return res.status(statusOpenRouter).json({ error: erroOpenRouter });
+    let resposta = null;
+    let erroMontagem = null;
+
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      const entradaTentativa =
+        tentativa === 1
+          ? entrada
+          : `${entrada}\n\nCORREÇÃO: a resposta anterior não passou na validação. ` +
+            `Responda de novo, somente o JSON, com exatamente ${celulares.length} itens em "classificacao", ` +
+            `um para cada aparelho enviado, sem inventar nenhum outro aparelho.`;
+
+      const { dadosResposta, erro: erroOpenRouter, status: statusOpenRouter } =
+        await consultarOpenRouter(entradaTentativa);
+
+      if (erroOpenRouter) {
+        return res.status(statusOpenRouter).json({ error: erroOpenRouter });
+      }
+
+      console.log(
+        '[Facilito.AI] Modelo:',
+        dadosResposta?.model,
+        '| Tentativa:',
+        tentativa,
+        '| Tokens:',
+        dadosResposta?.usage,
+      );
+
+      ({ resposta, erro: erroMontagem } = montarRespostaComparacao(
+        dadosResposta,
+        referencias,
+        celulares,
+      ));
+
+      if (!erroMontagem) break;
+
+      if (tentativa === 1) {
+        console.log('[Facilito.AI] Tentando de novo após resposta inválida...');
+      }
     }
-
-    console.log('[Facilito.AI] Modelo:', dadosResposta?.model, '| Tokens:', dadosResposta?.usage);
-
-    const { resposta, erro: erroMontagem } = montarRespostaComparacao(
-      dadosResposta,
-      referencias,
-      celulares,
-    );
 
     if (erroMontagem) {
       return res.status(502).json({ error: erroMontagem });
