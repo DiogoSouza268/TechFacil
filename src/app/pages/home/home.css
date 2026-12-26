@@ -1646,12 +1646,21 @@ main.main-content {
   }
 }
 
-/* ===== Resultado do Facilito deslizável no celular ===== */
-/* No computador os cards ficam um embaixo do outro, como sempre.
-   No celular (até 899px), deslizam para o lado, igual aos cards de specs. */
+/* ===== Resultado do Facilito: cards largos, lado a lado ===== */
+/* Computador: cards lado a lado, dividindo a largura toda.
+   Celular (até 899px): deslizam para o lado, bem largos (92%),
+   para o texto ficar menos comprido. */
 
 .lista-resultado-facilito {
-  display: block;
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.lista-resultado-facilito .resultado-celular {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 0;
 }
 
 .dica-deslize-resultado {
@@ -1659,9 +1668,15 @@ main.main-content {
 }
 
 @media (max-width: 899px) {
+  .secao-facilito {
+    padding: 12px;
+  }
+
+  .facilito-resultado {
+    padding: 14px 12px;
+  }
+
   .lista-resultado-facilito {
-    display: flex;
-    gap: 12px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     padding-bottom: 10px;
@@ -1674,11 +1689,10 @@ main.main-content {
   }
 
   .lista-resultado-facilito .resultado-celular {
-    /* 86% deixa um pedaço do próximo card aparecendo na borda,
-       para a pessoa perceber que dá para deslizar. */
-    flex: 0 0 86%;
+    /* 92% = card bem largo, texto menos comprido, e ainda aparece
+       uma pontinha do próximo card convidando a deslizar. */
+    flex: 0 0 92%;
     scroll-snap-align: start;
-    margin-bottom: 0;
   }
 
   .dica-deslize-resultado {

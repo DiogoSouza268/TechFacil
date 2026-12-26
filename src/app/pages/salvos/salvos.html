@@ -94,7 +94,6 @@
         </a>
       </section>
     } @else {
-      <p class="dica-deslize-salvos" aria-hidden="true">Deslize para o lado para ver suas comparações &rarr;</p>
       <div class="lista-salvos">
 
         @for (item of comparacoesSalvas; track item.id) {
@@ -187,6 +186,7 @@
                 </div>
               </div>
             }
+            <p class="dica-deslize-salvos" aria-hidden="true">Deslize para o lado para ver os celulares de cada comparação &rarr;</p>
 
             <!-- Resumo limpo da análise (sem mascote estático) -->
             @if (item.resultadoFacilito) {
