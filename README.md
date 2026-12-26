@@ -1,293 +1,158 @@
-﻿# TechFácil 📱
+# TechFácil
 
 **Celular certo, sem complicação!**
 
-O TechFácil é uma aplicação desenvolvida para ajudar pessoas a escolherem o celular ideal de acordo com suas necessidades. A plataforma permite comparar aparelhos, consultar especificações técnicas e receber uma análise em linguagem simples realizada pelo **Facilito.AI**.
+O TechFácil ajuda a comparar smartphones e tablets de acordo com as necessidades de cada pessoa. O usuário escolhe de dois a três aparelhos, pode indicar o que é mais importante no uso diário e recebe uma análise em linguagem simples do **Facilito.AI**.
 
-O objetivo é tornar a escolha de um smartphone mais fácil e acessível, inclusive para pessoas que não possuem conhecimentos sobre hardware.
+## Funcionalidades
 
-## ✨ Funcionalidades
+- Busca de aparelhos no catálogo mantido no PostgreSQL, com consulta por nome.
+- Comparação de dois ou três aparelhos, com edição das especificações e seleção da versão de RAM e armazenamento.
+- Análise do Facilito.AI com classificação, justificativas, observações e fontes.
+- Filtros de uso: jogos, fotos e vídeos, espaço, bateria, tela ou uma análise equilibrada de todas as opções.
+- Dicionário de termos técnicos e informações detalhadas dos aparelhos.
+- Links para pesquisar aparelhos em lojas como Mercado Livre, Shopee, Amazon e Magazine Luiza. O TechFácil não vende produtos.
+- Cadastro, login e gerenciamento de perfil com Supabase Auth.
+- Comparações salvas na conta do usuário e links para compartilhar uma análise concluída.
+- Página com informações de privacidade e LGPD.
 
-- **Comparação de celulares:** permite selecionar de 2 a 3 aparelhos para comparação.
-- **Facilito.AI:** realiza análises das especificações e apresenta uma classificação dos aparelhos.
-- **Classificação inteligente:** apresenta os celulares em primeiro, segundo e terceiro lugar, permitindo empates quando necessário.
-- **Informações em linguagem simples:** explica as diferenças entre os aparelhos sem exigir conhecimentos técnicos.
-- **Edição de especificações:** permite corrigir informações dos celulares, como memória RAM, armazenamento, bateria e outros componentes.
-- **Busca de celulares:** permite pesquisar aparelhos adicionais utilizando a MobileAPI.
-- **Catálogo próprio:** disponibiliza celulares cadastrados localmente em um arquivo JSON.
-- **Busca em lojas:** oferece links de pesquisa de produtos no Mercado Livre, Shopee, Amazon e Magazine Luiza.
-- **Comparações salvas:** permite que usuários autenticados salvem suas comparações para consultar posteriormente.
-- **Dicionário de termos:** apresenta explicações simples sobre componentes e características dos smartphones.
-- **Interface responsiva:** permite acessar a aplicação em diferentes tamanhos de tela.
+## Como funciona o Facilito.AI
 
-## 🤖 Facilito.AI
+O backend envia as especificações selecionadas ao OpenRouter, que consulta os modelos configurados em `OPENROUTER_MODELS`. A análise considera processador, GPU, RAM, armazenamento, tela, bateria, câmeras e recursos extras disponíveis. Os filtros de uso orientam as prioridades da recomendação.
 
-O Facilito.AI é o assistente responsável por analisar as características dos celulares selecionados.
+O Facilito não deve inventar dados que não foram fornecidos nem classificar por preço. Informações ausentes são tratadas como não informadas, não como uma característica negativa. A resposta é validada pelo backend antes de ser devolvida. Comparações recentes também podem ser atendidas pelo cache temporário em memória do backend.
 
-A análise considera sete aspectos:
+## Tecnologias e arquitetura
 
-1. Memória RAM;
-2. Armazenamento;
-3. Processador (CPU);
-4. Placa de vídeo (GPU);
-5. Qualidade da tela;
-6. Bateria;
-7. Câmeras.
+- **Frontend:** Angular 20, TypeScript, RxJS e CSS.
+- **Backend:** Node.js 20 ou superior, Express 4 e PostgreSQL (`pg`).
+- **Autenticação e dados de conta:** Supabase Auth e Supabase JS.
+- **Análises de IA:** OpenRouter.
+- **Hospedagem configurada no projeto:** Vercel para o frontend e Render para a API em produção.
 
-A classificação considera o conjunto das informações disponíveis, sem utilizar notas ou pesos fixos.
+O backend acessa o catálogo no PostgreSQL. O frontend usa o Supabase para autenticação e operações de conta e comparações salvas. As chaves privadas do OpenRouter e a URL de conexão do banco ficam somente no backend.
 
-### Regras da comparação
-
-- A análise não considera preço ou marca como critérios de classificação.
-- Informações ausentes não são automaticamente tratadas como pontos negativos.
-- O assistente não deve inventar especificações ou resultados de benchmarks.
-- A capacidade da bateria, medida em mAh, não garante sozinha a autonomia do aparelho.
-- A quantidade de megapixels não determina, isoladamente, a qualidade das câmeras.
-- A avaliação da tela considera painel, resolução e frequência quando essas informações estão disponíveis.
-- Empates são permitidos quando não existe uma vantagem suficientemente clara entre os aparelhos.
-
-O projeto utiliza modelos de inteligência artificial disponibilizados pelo **OpenRouter**, priorizando modelos gratuitos.
-
-## 🛠️ Tecnologias utilizadas
-
-### Frontend
-- Angular
-- TypeScript
-- HTML5
-- CSS3
-- RxJS
-
-### Backend
-- Node.js
-- Express
-- JavaScript
-- dotenv
-- CORS
-- express-rate-limit
-
-### Serviços externos
-- OpenRouter: acesso aos modelos de inteligência artificial.
-- MobileAPI: consulta de informações adicionais sobre dispositivos.
-
-### Armazenamento
-- Arquivo JSON para o catálogo local de celulares.
-- LocalStorage do navegador para armazenar comparações salvas.
-
-## 📂 Organização do projeto
-
-A estrutura principal do projeto está organizada da seguinte forma:
+## Estrutura do projeto
 
 ```text
 TechFacil/
-│
 ├── backend/
-│   ├── server.js
-│   ├── facilito.js
-│   ├── package.json
-│   └── .env
-│
+│   ├── facilito/       # Rotas, instruções e cache do Facilito.AI
+│   ├── routes/         # Rotas do catálogo de celulares
+│   ├── services/      # Formatação dos dados dos aparelhos
+│   ├── utils/          # Validações compartilhadas
+│   ├── config.js       # Variáveis de ambiente
+│   ├── db.js           # Pool PostgreSQL
+│   ├── server.js       # Aplicação Express
+│   └── .env.example    # Exemplo de configuração local
 ├── public/
-│   ├── data/
-│   │   └── celulares.json
-│   │
-│   └── img/
-│       ├── projeto/
-│       ├── motorola/
-│       ├── samsung/
-│       └── ...
-│
+│   └── img/projeto/    # Imagens e ícones da interface
 ├── src/
-│   └── app/
-│       ├── componentes/
-│       ├── pages/
-│       │   └── home/
-│       │       ├── home.ts
-│       │       ├── home.html
-│       │       └── home.css
-│       │
-│       └── services/
-│           ├── auth.ts
-│           ├── celulares-api.service.ts
-│           └── facilito.service.ts
-│
+│   ├── app/
+│   │   ├── componentes/
+│   │   ├── guards/
+│   │   ├── pages/
+│   │   └── services/
+│   └── environments/   # URLs da API e configuração pública do Supabase
 ├── angular.json
 ├── package.json
-└── README.md
+└── vercel.json
 ```
 
-*Essa árvore apresenta os principais arquivos e pastas conhecidos do projeto. Outros arquivos e componentes podem existir na aplicação.*
+## Dados e serviços necessários
 
-## 📱 Catálogo de celulares
+### Catálogo de celulares
 
-Os celulares cadastrados localmente ficam no arquivo:
+O catálogo é consultado pelo backend na tabela `celulares` do PostgreSQL; não há um arquivo `public/data/celulares.json` sendo usado pela aplicação. A API lê os campos `id`, `nome`, `imagem`, `versoes`, `processador`, `gpu`, `tela`, `bateria`, `camera`, `recursos_extras` e `faixa_preco`. `versoes` contém as opções de RAM e armazenamento; os detalhes técnicos são formatados pelo backend para o frontend.
 
-```text
-public/data/celulares.json
-```
+O repositório não contém migrações nem a definição completa do schema do banco. Antes de usar a API, configure o banco e cadastre os dados esperados pelas rotas. O arquivo `public/data/data.txt` contém anotações de SQL, não um catálogo carregado automaticamente pelo site.
 
-Cada aparelho é representado por um objeto JSON.
+### Supabase
 
-Exemplo de estrutura:
+O frontend usa o Supabase para autenticação, perfil e comparações salvas. O projeto Supabase precisa ter configuradas as tabelas e funções usadas pelo aplicativo, incluindo `perfis`, `comparacoes_salvas`, `obter_comparacao_compartilhada` e `excluir_minha_conta`, com as permissões adequadas. O schema e as políticas do Supabase não são provisionados automaticamente por este repositório.
 
-```json
-{
-  "id": 15,
-  "nome": "Nome do celular",
-  "imagem": "/img/marca/modelo.png",
-  "specs": {
-    "armazenamento": "128GB",
-    "ram": "8GB",
-    "bateria": "5000 mAh",
-    "processador": "Nome do processador",
-    "gpu": "Nome da GPU",
-    "qualidadeImagem": "6.7 pol AMOLED FHD+ 120Hz",
-    "camera": "50 MP OIS + 8 MP ultrawide"
-  }
-}
-```
+As configurações de URL e chave **publicável/anon** do Supabase ficam nos arquivos `src/environments/environment.ts` e `src/environments/environment.prod.ts`. Essas configurações são enviadas ao navegador e não devem conter chaves administrativas ou `service_role`.
 
-Para adicionar novos aparelhos, é necessário:
+## Executar localmente
 
-- Utilizar um ID exclusivo.
-- Informar o nome completo do aparelho.
-- Adicionar a imagem correspondente.
-- Preencher as especificações disponíveis.
-- Utilizar "Não informado" quando uma informação não estiver disponível.
+### Pré-requisitos
 
-As imagens devem ser adicionadas à pasta pública correspondente, respeitando o caminho informado no JSON.
+- Node.js 20 ou superior e npm.
+- Um banco PostgreSQL configurado com o catálogo necessário.
+- Um projeto Supabase configurado para autenticação, perfil e comparações.
+- Uma chave da OpenRouter e pelo menos um modelo gratuito aceito pelo serviço.
 
-## 🚀 Como executar o projeto localmente
+### 1. Instalar as dependências do frontend
 
-### Requisitos
-
-Antes de executar o projeto, instale:
-
-- Node.js;
-- npm;
-- Angular CLI (pode ser utilizado pelo `npx`).
-
-### 1. Clonar o repositório
-
-```bash
-git clone URL_DO_REPOSITORIO
-```
-
-Entre na pasta do projeto:
-
-```bash
-cd TechFacil
-```
-
-### 2. Instalar as dependências do Angular
-
-Na pasta principal do projeto, execute:
+Na raiz do repositório:
 
 ```bash
 npm install
 ```
 
-### 3. Executar o frontend
+### 2. Configurar e iniciar o backend
 
-Ainda na pasta principal:
-
-```bash
-npx ng serve
-```
-
-A aplicação ficará disponível em:
-
-```text
-http://localhost:4200
-```
-
-### 4. Configurar o backend
-
-Abra outro terminal e acesse a pasta:
+Em um segundo terminal:
 
 ```bash
 cd backend
-```
-
-Instale as dependências:
-
-```bash
 npm install
 ```
 
-Crie um arquivo `.env` dentro da pasta `backend`:
+Copie `backend/.env.example` para `backend/.env` e preencha as configurações:
 
 ```env
 PORT=3000
-
-MOBILEAPI_API_KEY=sua_chave_mobileapi
-
+FRONTEND_ORIGIN=http://localhost:4200
+DATABASE_URL=sua_url_de_conexao_postgresql
 OPENROUTER_API_KEY=sua_chave_openrouter
-
-OPENROUTER_MODELS=nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free
+OPENROUTER_MODELS=modelo-1:free,modelo-2:free
 ```
 
-Substitua os valores das chaves pelas suas credenciais.
+`OPENROUTER_MODELS` aceita nomes separados por vírgula, limitados a três modelos gratuitos (`:free` ou `openrouter/free`). O backend usa `DATABASE_URL` para acessar o catálogo e `FRONTEND_ORIGIN` para configurar o CORS; múltiplas origens podem ser separadas por vírgula. Opcionalmente, `DB_SSL=false` desativa SSL para um banco local.
 
-**Importante:** o arquivo `.env` contém informações secretas e não deve ser enviado ao GitHub.
-
-### 5. Executar o backend
-
-Dentro da pasta `backend`, execute:
+Inicie o backend:
 
 ```bash
-node server.js
+npm start
 ```
 
-O backend estará disponível em:
+A API ficará disponível em `http://localhost:3000`. A rota `http://localhost:3000/health` verifica se o servidor está ativo.
 
-```text
-http://localhost:3000
+### 3. Iniciar o frontend
+
+Na raiz do repositório, execute:
+
+```bash
+npm start
 ```
 
-A rota de verificação de funcionamento é:
+A aplicação ficará disponível em `http://localhost:4200`. O ambiente de desenvolvimento aponta para a API em `http://localhost:3000/api`. Confirme também que os ambientes Angular apontam para o projeto Supabase correto.
 
-```text
-http://localhost:3000/health
+## Endpoints principais
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/health` | Verifica o estado do backend. |
+| `GET` | `/api/celulares` | Lista o catálogo. Aceita `busca`, `resumo=1` e `limite` (máximo de 50). |
+| `GET` | `/api/celulares/:id` | Busca os detalhes de um aparelho pelo ID. |
+| `POST` | `/api/facilito/comparar` | Analisa os aparelhos e os filtros de uso enviados no corpo JSON. |
+
+As rotas da API têm limitação de requisições e o backend aplica CORS com as origens definidas em `FRONTEND_ORIGIN`.
+
+## Build e testes
+
+Na raiz do projeto:
+
+```bash
+npm run build
+npm test
 ```
 
-A rota utilizada pelo Facilito.AI é:
+O build de produção usa a configuração Angular padrão. Os testes são executados com Karma e Jasmine.
 
-```text
-POST /api/facilito/comparar
-```
+## Publicação
 
-## 🔐 Segurança e configurações
+O projeto contém `vercel.json` para direcionar rotas do frontend ao `index.html`. O ambiente Angular de produção aponta para `https://techfacil.onrender.com/api`; o backend também precisa estar publicado e configurado com acesso ao PostgreSQL, a chave/modelos da OpenRouter e a origem pública do frontend em `FRONTEND_ORIGIN`.
 
-- As chaves da OpenRouter e da MobileAPI devem permanecer exclusivamente no backend.
-- O arquivo `.env` não deve ser publicado no repositório.
-- O backend utiliza CORS para controlar quais origens podem acessar a API.
-- O Express possui limitação de requisições para reduzir solicitações excessivas.
-- As configurações de produção devem utilizar os endereços públicos dos serviços.
-
-## ☁️ Publicação
-
-O projeto está preparado conceitualmente para ser publicado utilizando serviços de hospedagem como a Vercel.
-
-A arquitetura de publicação prevista utiliza:
-
-- Um projeto para hospedar o frontend Angular.
-- Um projeto para hospedar o backend Node.js/Express.
-- Comunicação entre os dois projetos por meio de requisições HTTPS.
-
-A publicação exige configurar os endereços públicos da API, o CORS e as variáveis de ambiente no painel de hospedagem.
-
-**A implantação em produção ainda precisa ser configurada e validada.**
-
-## 💾 Comparações salvas
-
-As comparações concluídas podem ser salvas pelos usuários autenticados.
-
-Atualmente, o projeto utiliza o LocalStorage do navegador para armazenar essas informações. Isso significa que os dados ficam associados ao navegador utilizado e não são sincronizados automaticamente entre dispositivos.
-
-## 🎯 Objetivo do projeto
-
-O TechFácil busca simplificar a escolha de smartphones, transformando informações técnicas em explicações acessíveis.
-
-Com o auxílio do Facilito.AI, a plataforma procura ajudar o usuário a entender as diferenças entre os aparelhos e tomar uma decisão mais consciente, sem precisar dominar os termos técnicos do mercado de tecnologia.
-
-**TechFácil — Celular certo, sem complicação!**
+Configure as variáveis privadas no serviço que hospeda o backend, não no frontend. A publicação também depende da configuração externa do Supabase descrita acima. A presença dessas configurações no código não garante, por si só, que os serviços externos estejam ativos ou que o banco esteja provisionado.
