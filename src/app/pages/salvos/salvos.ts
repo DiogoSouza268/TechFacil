@@ -227,6 +227,10 @@ export class Salvos implements OnInit, OnDestroy {
   }
 
 async copiarLink(item: ComparacaoSalva): Promise<void> {
+    // Limpa qualquer aviso de erro anterior, para não parecer que
+    // este clique também falhou.
+    this.limparErroAcao();
+
     try {
       // Com resultado do Facilito, o link leva a comparação completa:
       // celulares, focos e o veredito pronto. O código mora na linha

@@ -1646,20 +1646,20 @@ main.main-content {
   }
 }
 
-/* ===== Resultado do Facilito: cards largos, lado a lado ===== */
-/* Computador: cards lado a lado, dividindo a largura toda.
-   Celular (até 899px): deslizam para o lado, bem largos (92%),
-   para o texto ficar menos comprido. */
+/* ===== Resultado do Facilito ===== */
+/* Computador: cards um embaixo do outro, ocupando a largura toda
+   da caixa do resultado (texto largo e curto).
+   Celular (até 899px): deslizam para o lado, bem largos (92%). */
 
 .lista-resultado-facilito {
-  display: flex;
-  gap: 14px;
-  align-items: stretch;
+  display: block;
 }
 
 .lista-resultado-facilito .resultado-celular {
-  flex: 1 1 0;
-  min-width: 0;
+  margin-bottom: 12px;
+}
+
+.lista-resultado-facilito .resultado-celular:last-child {
   margin-bottom: 0;
 }
 
@@ -1677,6 +1677,9 @@ main.main-content {
   }
 
   .lista-resultado-facilito {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     padding-bottom: 10px;
@@ -1693,6 +1696,7 @@ main.main-content {
        uma pontinha do próximo card convidando a deslizar. */
     flex: 0 0 92%;
     scroll-snap-align: start;
+    margin-bottom: 0;
   }
 
   .dica-deslize-resultado {
