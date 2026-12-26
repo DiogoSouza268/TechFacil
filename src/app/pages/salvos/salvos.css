@@ -758,3 +758,43 @@ footer {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ===== Comparações salvas deslizáveis no celular ===== */
+/* No computador os cards ficam um embaixo do outro, como sempre.
+   No celular (até 899px), deslizam para o lado, igual aos cards de specs. */
+
+.dica-deslize-salvos {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .dica-deslize-salvos {
+    display: block;
+    margin: 0 0 10px;
+    color: #00875a;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .lista-salvos {
+    flex-direction: row;
+    align-items: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lista-salvos::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card-salvo {
+    /* 88% deixa um pedaço do próximo card aparecendo na borda,
+       para a pessoa perceber que dá para deslizar. */
+    flex: 0 0 88%;
+    scroll-snap-align: start;
+  }
+}
