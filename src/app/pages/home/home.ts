@@ -1127,6 +1127,10 @@ export class Home implements OnInit, OnDestroy {
       this.erroFacilito = '';
       this.mensagemFacilitoAtual = 'Já fiz minha análise, aproveite!';
       this.reacaoFacilitoAtual = 'aceno';
+
+      // Leva a pessoa direto para a análise: ela abriu o link
+      // justamente para ver o resultado do Facilito.
+      this.rolarParaFacilito();
       // Não marca como "já salva": quem recebeu pode salvar uma cópia
       // na própria conta, se quiser.
     } catch (erro) {
@@ -1418,6 +1422,15 @@ export class Home implements OnInit, OnDestroy {
     const intentUrl = `intent://${semProtocolo}#Intent;scheme=https;package=${loja.pacoteAndroid};S.browser_fallback_url=${fallback};end`;
 
     window.location.href = intentUrl;
+  }
+
+  private rolarParaFacilito(): void {
+    // Espera a tela desenhar os celulares e o resultado antes de rolar.
+    setTimeout(() => {
+      document
+        .querySelector('.secao-facilito')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 400);
   }
 
   private limparAvisoBusca(): void {
