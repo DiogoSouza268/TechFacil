@@ -731,6 +731,9 @@
             }
           </h3>
 
+          <p class="dica-deslize-resultado" aria-hidden="true">Deslize para o lado &rarr;</p>
+
+          <div class="lista-resultado-facilito">
           @for (posicao of resultado.classificacao; track posicao.celularId) {
             <article class="resultado-celular">
               <span
@@ -760,6 +763,7 @@
               }
             </article>
           }
+          </div>
 
           @if (resultado.observacoes.length) {
             <div class="observacoes-facilito">
