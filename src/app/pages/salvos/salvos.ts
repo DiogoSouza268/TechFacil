@@ -4,7 +4,11 @@ import { Auth } from '../../services/auth';
 import { ComparacoesService } from '../../services/comparacoes.service';
 import { Menu } from '../../componentes/menu/menu';
 import { Celular } from '../home/home';
-import { FacilitoService, ResultadoFacilito } from '../../services/facilito.service';
+import {
+  FacilitoService,
+  ResultadoFacilito,
+  type FiltroUsoFacilito,
+} from '../../services/facilito.service';
 import {
   ChangeDetectorRef,
   Component,
@@ -27,6 +31,7 @@ export interface ComparacaoSalva {
   celulares: Celular[];
   filtros: string[];
   resultadoFacilito?: ResultadoFacilito;
+  tokenCompartilhamento?: string | null;
   vencedor?: VencedorSalvo | null;
   empatados?: VencedorSalvo[];
 }
@@ -159,14 +164,42 @@ export class Salvos implements OnInit, OnDestroy {
     });
   }
 
+  private filtrosUsoAPartirDosRotulos(filtros?: string[]): FiltroUsoFacilito[] {
+    // Ordem estável = ordem dos botões na Home, para a assinatura bater
+    // com a que a Home gera para o mesmo conjunto de focos.
+    const ordem: [string, FiltroUsoFacilito][] = [
+      ['Para jogos', 'jogos'],
+      ['Para fotos e vídeos', 'fotos'],
+      ['Muito espaço para guardar', 'espaco'],
+      ['Bateria que dura o dia todo', 'bateria'],
+      ['Tela grande e fácil de ler', 'tela'],
+      ['Quero todas as opções', 'todas'],
+    ];
+
+    if (!Array.isArray(filtros)) return [];
+
+    const conjunto = ordem
+      .filter(([rotulo]) => filtros.includes(rotulo))
+      .map(([, valor]) => valor);
+
+    // Salva antiga com "todas" junto de outra etiqueta: "todas" vence sozinha.
+    return conjunto.includes('todas') ? ['todas'] : conjunto;
+  }
+
   abrirNaHome(item: ComparacaoSalva): void {
     const concluida = item.resultadoFacilito?.status === 'concluida';
     const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
 
-    const assinatura = item.celulares
+    const filtrosUso = this.filtrosUsoAPartirDosRotulos(item.filtros);
+
+    const aparelhos = item.celulares
       .map((c) => `${c.id}:${normalizar(c.specs?.armazenamento)}:${normalizar(c.specs?.ram)}`)
       .sort()
       .join('|');
+
+    const parteFiltro =
+      filtrosUso.length > 0 ? filtrosUso.join('+') : 'sem-filtro';
+    const assinatura = `${aparelhos}|filtro:${parteFiltro}`;
 
     this.facilitoService.salvarEstado<Celular>({
       listaComparacao: structuredClone(item.celulares),
@@ -174,6 +207,7 @@ export class Salvos implements OnInit, OnDestroy {
       assinaturaUltimaComparacao: concluida ? assinatura : null,
       assinaturaUltimaSalva: assinatura,
       mensagemFacilitoAtual: concluida ? 'Já fiz minha análise, aproveite!' : '',
+      filtrosUso,
     });
 
     this.router.navigate(['/home']);
@@ -193,9 +227,26 @@ export class Salvos implements OnInit, OnDestroy {
   }
 
 async copiarLink(item: ComparacaoSalva): Promise<void> {
-    const link = this.montarLinkComparacao(item);
+    // Limpa qualquer aviso de erro anterior, para não parecer que
+    // este clique também falhou.
+    this.limparErroAcao();
 
     try {
+      // Com resultado do Facilito, o link leva a comparação completa:
+      // celulares, focos e o veredito pronto. O código mora na linha
+      // da comparação salva, então excluir a comparação mata o link.
+      // Sem resultado, mantém o link antigo, só com os celulares.
+      let link: string;
+
+      if (item.resultadoFacilito?.status === 'concluida') {
+        const token = await this.comparacoesService.gerarTokenCompartilhamento(item.id);
+        if (this.destruido) return;
+        item.tokenCompartilhamento = token;
+        link = `${window.location.origin}/home?resultado=${token}`;
+      } else {
+        link = this.montarLinkComparacao(item);
+      }
+
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(link);
       } else {

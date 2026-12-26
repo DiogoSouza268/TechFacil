@@ -83,12 +83,14 @@
       </section>
     } @else if (comparacoesSalvas.length === 0) {
       <section class="sem-salvos">
-        <div class="empty-icon" aria-hidden="true">&#128194;</div>
+        <div class="empty-icon" aria-hidden="true">
+          <img src="/img/projeto/pastel.svg" alt="" aria-hidden="true">
+        </div>
         <h3>Nenhuma comparação salva</h3>
         <p>Você ainda não possui comparações gravadas no seu perfil.</p>
 
         <a routerLink="/home" class="btn-home">
-          Criar uma comparação &#x2192;
+          Criar uma comparação
         </a>
       </section>
     } @else {
@@ -184,6 +186,7 @@
                 </div>
               </div>
             }
+            <p class="dica-deslize-salvos" aria-hidden="true">Deslize para o lado para ver os celulares de cada comparação &rarr;</p>
 
             <!-- Resumo limpo da análise (sem mascote estático) -->
             @if (item.resultadoFacilito) {

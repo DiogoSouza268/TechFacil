@@ -117,7 +117,6 @@ main.main-content {
   width: 100%;
 }
 
-
 .search-container {
   margin-bottom: 16px;
 }
@@ -178,7 +177,7 @@ main.main-content {
   max-height: 220px;
   overflow-y: auto;
   z-index: 50;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
 }
 
 .lista-sugestoes li {
@@ -215,23 +214,6 @@ main.main-content {
   color: #0f172a;
 }
 
-#infoFacil {
-  scroll-margin-top: 90px;
-  scroll-margin-bottom: 100px;
-  animation: destacar-dicionario 0.35s ease-out;
-}
-
-@keyframes destacar-dicionario {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .dica-toque {
   display: block;
   text-align: center;
@@ -246,7 +228,7 @@ main.main-content {
   line-height: 1.45;
 }
 
-.dica-toque img{
+.dica-toque img {
   width: 18px;
   height: 18px;
   vertical-align: text-bottom;
@@ -441,8 +423,8 @@ main.main-content {
   align-items: center;
   justify-content: center;
 
-  width: 23px;
-  height: 23px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 
   background-color: #e0f2fe;
@@ -500,7 +482,8 @@ main.main-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .dicionario-title {
@@ -534,6 +517,12 @@ main.main-content {
   font-weight: bold;
   font-size: 0.85rem;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+.btn-entendi:hover {
+  background-color: #006c48;
 }
 
 .modal-overlay {
@@ -543,7 +532,39 @@ main.main-content {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 2000;
+}
+
+.modal-dicionario {
+  width: min(560px, calc(100% - 2rem));
+  max-height: 85dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  animation: abrirModalDicionario 0.18s ease-out;
+}
+
+.dicionario-corpo {
+  font-size: 1rem;
+  line-height: 1.6;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  flex: 1 1 auto;
+}
+
+@keyframes abrirModalDicionario {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-card {
@@ -553,7 +574,7 @@ main.main-content {
   width: 88%;
   max-width: 400px;
   padding: 20px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
 }
 
 .btn-fechar {
@@ -575,6 +596,11 @@ main.main-content {
   width: 15px;
   height: 15px;
   display: block;
+}
+
+.botao-info-especificacao img {
+  width: 20px;
+  height: 20px;
 }
 
 .dicionario-title img {
@@ -627,8 +653,7 @@ main.main-content {
 
 .lista-lojas {
   display: grid;
-  grid-template-columns:
-    repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
@@ -859,7 +884,7 @@ main.main-content {
 
 .aviso-empate {
   display: inline-flex;
-  align-items: center; 
+  align-items: center;
   gap: 6px;
   margin-top: 10px;
   padding: 6px 10px;
@@ -931,7 +956,7 @@ main.main-content {
     padding: 16px;
   }
 
-  .header-actions{
+  .header-actions {
     display: none;
   }
 
@@ -1000,8 +1025,7 @@ main.main-content {
 }
 
 @media (min-width: 900px) {
-
-  .comparacao-status{
+  .comparacao-status {
     justify-content: center;
     text-align: center;
     padding: 10px 0px;
@@ -1014,7 +1038,7 @@ main.main-content {
     text-align: center;
   }
 
-  .indicadores-container{
+  .indicadores-container {
     display: none;
   }
 
@@ -1084,7 +1108,7 @@ main.main-content {
 
   border-bottom: 1px solid #e2e8f0;
 
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   line-height: 1.5;
 
   box-sizing: border-box;
@@ -1109,14 +1133,12 @@ main.main-content {
 }
 
 @media (max-width: 480px) {
-
   .linha-detalhe-tecnico {
     grid-template-columns: minmax(85px, 0.8fr) minmax(0, 1.2fr);
     gap: 8px;
     padding: 9px 6px;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
   }
- 
 }
 
 .badge-posicao.posicao-1 {
@@ -1125,13 +1147,11 @@ main.main-content {
   border: 1px solid #f0c343;
 }
 
-
 .badge-posicao.posicao-2 {
   background-color: #f1f4f8;
   color: #475569;
   border: 1px solid #cbd5e1;
 }
-
 
 .badge-posicao.posicao-3 {
   background-color: #fdf0e6;
@@ -1207,7 +1227,7 @@ main.main-content {
 }
 
 .dicionario-resumo {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   line-height: 1.5;
 }
 
@@ -1509,3 +1529,182 @@ main.main-content {
   border-color: #dc2626;
   color: #ffffff;
 } */
+
+/* ===== Filtro de uso do Facilito (botões de foco) ===== */
+
+.filtro-uso {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.btn-filtro-uso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px 14px;
+  background: #ffffff;
+  color: #1e293b;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-filtro-uso:hover:not(:disabled) {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+.btn-filtro-uso.ativo {
+  background: #dcfce7;
+  border-color: #059669;
+  border-width: 3px;
+  color: #065f46;
+  box-shadow: inset 0 0 0 1px #059669;
+}
+
+.btn-filtro-uso:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.btn-filtro-uso:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.icone-filtro-uso {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.check-filtro-uso {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #059669;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.filtro-uso-ajuda {
+  width: 100%;
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.filtro-uso-resultado {
+  margin-top: 18px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #dbe7e1;
+  border-radius: 12px;
+}
+
+.filtro-uso-resultado h4 {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.filtro-uso-resultado > p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 560px) {
+  .filtro-uso {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-filtro-uso {
+    min-height: 60px;
+    font-size: 1rem;
+  }
+}
+
+/* ===== Resultado do Facilito ===== */
+/* Computador: cards um embaixo do outro, ocupando a largura toda
+   da caixa do resultado (texto largo e curto).
+   Celular (até 899px): deslizam para o lado, bem largos (92%). */
+
+.lista-resultado-facilito {
+  display: block;
+}
+
+.lista-resultado-facilito .resultado-celular {
+  margin-bottom: 12px;
+}
+
+.lista-resultado-facilito .resultado-celular:last-child {
+  margin-bottom: 0;
+}
+
+.dica-deslize-resultado {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .secao-facilito {
+    padding: 12px;
+  }
+
+  .facilito-resultado {
+    padding: 14px 12px;
+  }
+
+  .lista-resultado-facilito {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lista-resultado-facilito::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lista-resultado-facilito .resultado-celular {
+    /* 92% = card bem largo, texto menos comprido, e ainda aparece
+       uma pontinha do próximo card convidando a deslizar. */
+    flex: 0 0 92%;
+    scroll-snap-align: start;
+    margin-bottom: 0;
+  }
+
+  .dica-deslize-resultado {
+    display: block;
+    margin: 0 0 10px;
+    color: #00875a;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: right;
+  }
+}

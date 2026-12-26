@@ -9,9 +9,13 @@ export class SupabaseService {
   readonly client: SupabaseClient;
 
   constructor() {
-    this.client = createClient(
-      environment.supabaseUrl,
-      environment.supabaseAnonKey
-    );
+    const url = environment.supabaseUrl?.trim();
+    const anonKey = environment.supabaseAnonKey?.trim();
+
+    if (!url || !anonKey) {
+      throw new Error('Configuração do Supabase ausente em environment.');
+    }
+
+    this.client = createClient(url, anonKey);
   }
 }

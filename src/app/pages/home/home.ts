@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, OnDestroy, HostListener, isDevMode } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { Menu } from '../../componentes/menu/menu';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,7 @@ import {
   type EspecificacaoFacilito,
   type OrigemEspecificacaoFacilito,
   type DadoEspecificacaoFacilito,
+  type FiltroUsoFacilito,
 } from '../../services/facilito.service';
 import {
   FacilitoMascote,
@@ -50,11 +52,18 @@ export interface DetalhesTecnicos {
 interface LinkLojaPesquisa {
   nome: string;
   url: string;
+  pacoteAndroid: string;
 }
 
 interface MensagemFacilito {
   texto: string;
   reacao: ReacaoFacilito;
+}
+
+interface OpcaoFiltroUso {
+  valor: FiltroUsoFacilito;
+  rotulo: string;
+  icone: string;
 }
 
 interface SpecDetalhe {
@@ -111,7 +120,7 @@ type CampoEspecificacao = EspecificacaoFacilito;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
+  imports: [CommonModule, RouterLink, Menu, Carrosel, FormsModule, FacilitoMascote],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -151,6 +160,15 @@ export class Home implements OnInit, OnDestroy {
 
   private readonly linksLojasCache = new Map<string, LinkLojaPesquisa[]>();
 
+  readonly ehAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+  readonly ehIos =
+    typeof navigator !== 'undefined' &&
+    (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+  readonly ehMobile = this.ehAndroid || this.ehIos;
+
   private readonly camposEspecificacao: CampoEspecificacao[] = [
     'ram',
     'armazenamento',
@@ -159,7 +177,6 @@ export class Home implements OnInit, OnDestroy {
     'bateria',
     'processador',
     'camera',
-    'faixaPreco',
     'recursosExtras',
   ];
 
@@ -219,6 +236,17 @@ export class Home implements OnInit, OnDestroy {
   private assinaturasSalvas = new Set<string>();
 
   reacaoFacilitoAtual: ReacaoFacilito = 'nenhuma';
+
+  filtrosUsoSelecionados: FiltroUsoFacilito[] = [];
+
+  readonly opcoesFiltroUso: OpcaoFiltroUso[] = [
+    { valor: 'jogos', rotulo: 'Para jogos', icone: '/img/projeto/filtro-jogos.svg' },
+    { valor: 'fotos', rotulo: 'Para fotos e vídeos', icone: '/img/projeto/filtro-fotos.svg' },
+    { valor: 'espaco', rotulo: 'Muito espaço para guardar', icone: '/img/projeto/filtro-espaco.svg' },
+    { valor: 'bateria', rotulo: 'Bateria que dura o dia todo', icone: '/img/projeto/filtro-bateria.svg' },
+    { valor: 'tela', rotulo: 'Tela grande e fácil de ler', icone: '/img/projeto/filtro-tela.svg' },
+    { valor: 'todas', rotulo: 'Quero todas as opções', icone: '/img/projeto/filtro-todas.svg' },
+  ];
 
   private filaMensagensFacilito: MensagemFacilito[] = [];
 
@@ -349,203 +377,351 @@ export class Home implements OnInit, OnDestroy {
     }, 2200);
   }
 
+  // Dicionário atualizado para a base v8 (celulares + tablets, 2010-2026),
+  // em linguagem simples para pessoas idosas e leigas em hardware mobile.
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
       resumo:
-        'Guarda os aplicativos abertos no momento para você alternar entre eles sem travar ou recarregar.',
+        'É a “mesa de trabalho” do celular: guarda os aplicativos abertos no momento. Mesa maior = mais coisas abertas ao mesmo tempo sem travar nem recarregar.',
       specs: [
         {
-          nome: 'Capacidade (4 GB a 16 GB)',
+          nome: 'Capacidade (de 512 MB a 24 GB)',
           explicacao:
-            '4 GB atende tarefas simples; 6 GB a 8 GB garante boa fluidez no dia a dia; 12 GB ou 16 GB entrega folga para jogos pesados, muitos apps abertos e recursos de IA.',
+            'Nos aparelhos de hoje: 4 GB dá conta do básico (ligações, WhatsApp, fotos); 6 GB a 8 GB é o ideal para o dia a dia sem engasgos; 12 GB ou mais é folga para jogos e muitos aplicativos abertos. Modelos antigos podem ter 1 GB, 2 GB ou até 512 MB — na época era normal, mas hoje eles sofrem para abrir os aplicativos atuais.',
+        },
+        {
+          nome: 'RAM virtual / RAM expansível',
+          explicacao:
+            'Alguns aparelhos “emprestam” um pedaço do armazenamento para ajudar a RAM (ex.: “4 GB + 4 GB virtual”). Ajuda um pouco, mas não substitui RAM de verdade: o que conta mesmo é o primeiro número.',
         },
         {
           nome: 'Versões do aparelho',
           explicacao:
-            'Muitos celulares são vendidos em mais de uma combinação de RAM e armazenamento. Trocar a opção no card atualiza a comparação para a versão exata que você pretende comprar.',
+            'Muitos celulares e tablets são vendidos em mais de uma combinação de RAM e armazenamento. Trocar a opção no card atualiza a comparação para a versão exata que você pretende comprar — confira antes de decidir, porque o preço muda junto.',
         },
       ],
     },
     armazenamento: {
       titulo: 'Armazenamento',
       resumo:
-        'Espaço interno onde ficam salvos o sistema, os aplicativos, as fotos, os vídeos e os arquivos.',
+        'É o “armário” do aparelho: o espaço onde ficam guardados o sistema, os aplicativos, as fotos, os vídeos e os arquivos. Armário maior = mais coisas guardadas sem precisar apagar.',
       specs: [
         {
-          nome: 'Capacidade (128 GB a 2 TB)',
+          nome: 'Capacidade (de 4 GB a 2 TB)',
           explicacao:
-            '128 GB atende uso básico e moderado; 256 GB é o mais equilibrado hoje; 512 GB, 1 TB ou 2 TB (1 TB = 1.024 GB) são ideais para quem grava muitos vídeos em 4K/8K ou baixa jogos grandes.',
+            'Nos aparelhos de hoje: 64 GB serve para uso leve; 128 GB atende bem a maioria das pessoas; 256 GB é o mais equilibrado; 512 GB, 1 TB ou 2 TB (1 TB = 1.024 GB) é para quem grava muitos vídeos e guarda tudo no aparelho. Modelos antigos podem ter 8 GB, 16 GB ou 32 GB — enchem rápido com fotos e aplicativos de hoje.',
         },
         {
           nome: 'Espaço livre real',
           explicacao:
-            'Parte dessa memória já vem ocupada pelo sistema (Android ou iOS) e pelos apps de fábrica. Em alguns modelos, dá para expandir com cartão microSD — confira em Recursos Extras.',
+            'Parte do armário já vem ocupada pelo sistema (Android ou iOS) e pelos aplicativos de fábrica. Por isso, um aparelho de 128 GB não tem os 128 GB livres para você — sobra um pouco menos.',
+        },
+        {
+          nome: 'Cartão microSD',
+          explicacao:
+            'É um cartãozinho de memória que aumenta o espaço, como uma gaveta extra. Se o aparelho aceita microSD (veja em Recursos Extras), dá para guardar fotos e vídeos nele. iPhones e iPads nunca aceitaram esse cartão.',
         },
       ],
     },
     processador: {
       titulo: 'Processador (CPU)',
       resumo:
-        'É o cérebro do celular: define a velocidade para abrir apps, rodar jogos e economizar bateria.',
+        'É o “cérebro” do aparelho: é ele que faz tudo funcionar — abrir aplicativos, carregar páginas, rodar jogos. Cérebro mais novo = aparelho mais rápido e que dura mais anos sem ficar lento.',
       specs: [
         {
-          nome: 'Chipset (Snapdragon, Dimensity, Exynos, Apple A)',
+          nome: 'Chipset (Snapdragon, Dimensity, Exynos, Helio, Apple A, Unisoc)',
           explicacao:
-            'É o conjunto principal do aparelho. O nome e a geração indicam se o celular é focado em uso básico, intermediário ou desempenho máximo.',
+            'É o nome do cérebro e da sua família. Não precisa decorar: em geral, números maiores e gerações mais novas são mais rápidos. Se dois aparelhos têm o mesmo chipset, o desempenho deles é parecido.',
         },
         {
-          nome: 'Litografia (2 nm, 3 nm, 4 nm, 6 nm)',
+          nome: 'Litografia (2 nm, 3 nm, 4 nm, 6 nm, 28 nm...)',
           explicacao:
-            'Indica o tamanho microscópico dos circuitos em nanômetros. Quanto menor o número (ex.: 2 nm ou 3 nm), mais moderno, rápido e econômico na bateria o chip tende a ser.',
+            'É o tamanho das pecinhas dentro do cérebro, medido em nanômetros (nm). Aqui, número MENOR é melhor: 3 nm ou 4 nm é tecnologia nova, rápida e que gasta pouca bateria. Modelos antigos têm 28 nm, 45 nm ou mais — gastam mais bateria e esquentam mais.',
         },
         {
-          nome: 'CPU — Núcleos e velocidade (GHz)',
+          nome: 'CPU — núcleos e velocidade (GHz)',
           explicacao:
-            'Hexa-core (6) ou Octa-core (8) dividem o trabalho em grupos (ex.: 2x rápidos para tarefas pesadas + 6x econômicos para o uso leve). O GHz mostra o ritmo de cada núcleo, mas a geração do chip conta mais.',
+            'Pense nos núcleos como ajudantes trabalhando juntos: 8 ajudantes (octa-core) dividem o serviço melhor que 4 (quad-core) ou 2 (dual-core, comum nos antigos). O GHz é a velocidade de cada ajudante. Mas atenção: um cérebro novo com GHz menor pode ser mais rápido que um antigo com GHz maior.',
         },
       ],
     },
     gpu: {
       titulo: 'Placa de Vídeo (GPU)',
       resumo:
-        'Parte do chip dedicada aos gráficos: cuida de jogos, animações da tela e edição de vídeo.',
+        'É a parte do cérebro que cuida das imagens: jogos, vídeos e as animações da tela. Para WhatsApp, fotos e vídeos, qualquer uma serve; ela pesa mesmo é nos jogos.',
       specs: [
         {
-          nome: 'Famílias (Adreno, Mali, Xclipse, Apple GPU)',
+          nome: 'Famílias (Adreno, Mali, PowerVR, Xclipse, Apple GPU)',
           explicacao:
-            'Cada fabricante usa sua própria linha gráfica. Dentro da mesma família, números mais altos costumam entregar jogos com melhores gráficos e taxa de quadros mais estável.',
+            'Cada fabricante dá um nome para a sua placa de vídeo. Dentro da mesma família, número maior costuma significar jogos mais bonitos e suaves. PowerVR aparece muito nos aparelhos antigos.',
         },
         {
           nome: 'Frequência (MHz / GHz) e núcleos (cores / MP / MC)',
           explicacao:
-            'Quando aparecem ao lado do nome (como "1,3 GHz", "7-core" ou "MP2"), indicam o ritmo e a quantidade de blocos gráficos trabalhando juntos.',
+            'Quando aparecem ao lado do nome (como “1,3 GHz”, “7-core” ou “MP2”), mostram a velocidade e quantos blocos de imagem trabalham juntos. É detalhe para quem joga — para o uso comum, pode ignorar.',
         },
       ],
     },
     tela: {
       titulo: 'Tela',
       resumo:
-        'Define o tamanho, a nitidez, a qualidade das cores, a suavidade dos movimentos e a resistência frontal.',
+        'É onde você lê, assiste e toca. O tamanho, a nitidez, o brilho e a resistência da tela fazem muita diferença no conforto — principalmente para quem enxerga com dificuldade.',
       specs: [
         {
           nome: 'Tamanho (polegadas)',
           explicacao:
-            'Medida da diagonal da tela. Por volta de 6,1" a 6,3" o aparelho é mais compacto; de 6,7" a 6,9" oferece tela grande para vídeos e leitura.',
+            'É a medida da diagonal da tela, de um canto ao outro. Celulares de hoje têm de 6,1" a 6,9" (tela grande, boa para ler, mas o aparelho fica maior na mão). Modelos antigos têm 3,5" a 5" — cabem melhor no bolso, mas as letras ficam pequenas. Tablets vão de 7" a 14,6": ótimos para leitura e vídeo em casa.',
         },
         {
-          nome: 'Tipo e fluidez (AMOLED, OLED, LCD, LTPO e Hz)',
+          nome: 'Tipo e fluidez (AMOLED, OLED, LCD, TFT, Hz)',
           explicacao:
-            'AMOLED/OLED entregam preto real e cores vivas; PLS LCD é mais simples. A taxa em Hz (90 Hz ou 120 Hz) deixa a rolagem mais suave, e telas LTPO reduzem os Hz sozinhas para poupar bateria.',
+            'AMOLED e OLED mostram cores mais vivas e o preto de verdade; LCD (IPS, PLS) é mais simples e comum nos aparelhos baratos e antigos; TFT é a mais básica de todas. Os Hz (90 Hz, 120 Hz) indicam a suavidade ao rolar a tela: quanto maior, mais “macio” o movimento parece. Telas LTPO ajustam os Hz sozinhas para economizar bateria.',
         },
         {
           nome: 'Resolução e brilho (pixels, ppi e nits)',
           explicacao:
-            'Mais pixels e maior densidade (ppi) deixam textos mais nítidos (ex.: 720p = HD+, 1080p = Full HD+, 1440p = Quad HD+). Já os nits medem o brilho: typ é o uso normal, HBM é o brilho forte sob o sol e peak é o pico em cenas HDR.',
+            'Resolução é a quantidade de pontinhos que formam a imagem: mais pontinhos = letras e fotos mais nítidas (HD é o básico, Full HD é o padrão de hoje, Quad HD é ainda mais nítido). O ppi mede essa nitidez. Já os nits medem o brilho: número maior ajuda a enxergar a tela na rua, sob o sol.',
         },
         {
           nome: 'Proteção e recursos (Gorilla Glass, Ceramic Shield, HDR)',
           explicacao:
-            'Vidros reforçados (Victus, Armor, Ceramic Shield) protegem contra riscos e quedas leves; revestimento antirreflexo ajuda na claridade; HDR10+ e Dolby Vision ampliam cores e contraste em filmes.',
+            'São vidros reforçados que protegem a tela contra riscos e quedas leves — ajudam, mas não fazem milagre: capinha e película continuam valendo a pena. HDR10+ e Dolby Vision deixam filmes e séries com cores e contraste melhores.',
         },
       ],
     },
     bateria: {
       titulo: 'Bateria',
       resumo:
-        'Mostra o tipo da bateria, quanto tempo o celular aguenta longe da tomada e a velocidade de recarga.',
+        'Mostra quanto tempo o aparelho aguenta longe da tomada e quanto tempo leva para recarregar. É um dos itens que mais pesam no dia a dia.',
       specs: [
         {
-          nome: 'Tipo (Li-Ion / Li-Po)',
+          nome: 'Tipo (Li-Ion / Li-Po, removível ou não)',
           explicacao:
-            'São os dois tipos padrão de bateria (íon de lítio e polímero de lítio). Ambos são seguros e comuns; na prática, a autonomia depende mais da capacidade e da eficiência do chip.',
+            'Li-Ion e Li-Po são os dois tipos padrão — ambos seguros e comuns. “Removível” significa que dá para tirar a bateria e trocar por outra (comum nos antigos); “não removível” é o padrão de hoje: a troca só é feita em assistência técnica.',
         },
         {
           nome: 'Capacidade (mAh)',
           explicacao:
-            'Reserva total de energia. 5.000 mAh ou 6.000 mAh costumam garantir um dia inteiro com folga (iPhones geralmente têm menos mAh, mas compensam com a otimização do iOS).',
+            'É o tamanho do “tanque de energia”. Celulares de hoje têm de 4.500 a 6.000 mAh, o que costuma durar o dia todo. Tablets têm tanques bem maiores (7.000 a 12.000 mAh ou mais). iPhones têm números menores, mas gastam com mais eficiência. Atenção: bateria de aparelho usado já não segura a carga como quando era nova.',
         },
         {
-          nome: 'Carregamento com fio (W e USB-PD)',
+          nome: 'Carregamento com fio (W)',
           explicacao:
-            'Potência em watts: quanto maior (25 W, 45 W, 60 W), menos tempo na tomada. USB-PD é o padrão rápido universal; carregamento reverso com fio permite usar o celular para carregar acessórios.',
+            'O W (watts) é a velocidade da recarga: quanto maior (25 W, 45 W, 65 W), menos tempo na tomada. Aparelhos antigos carregam devagar (5 W a 10 W). Use sempre carregador e cabo de boa qualidade — os muito baratos podem danificar a bateria.',
         },
         {
-          nome: 'Carregamento sem fio (W, MagSafe e Qi2)',
+          nome: 'Carregamento sem fio (MagSafe, Qi, Qi2) e reverso',
           explicacao:
-            'Recarga por indução, apenas encostando o celular na base. MagSafe e Qi2 usam ímãs para encaixar o carregador na posição ideal e desperdiçar menos energia.',
+            'Sem fio: basta encostar o aparelho numa base de recarga, sem plugar cabo — prático para quem tem dificuldade com conectores pequenos. MagSafe e Qi2 usam ímãs para encaixar na posição certa. Carregamento reverso é o contrário: o celular empresta energia para carregar fones ou outro aparelho.',
         },
       ],
     },
     camera: {
       titulo: 'Câmeras',
       resumo:
-        'Conjunto de lentes e recursos que definem a qualidade de fotos, zoom, retratos e vídeos.',
+        'São os “olhos” do aparelho. Não é só o número de megapixels que importa: o tamanho do sensor, a abertura e a estabilização pesam tanto quanto — ou mais.',
       specs: [
         {
-          nome: 'Tipos de lente (Wide, Ultrawide, Telephoto, Periscope, Macro)',
+          nome: 'Tipos de lente (Principal, Ultra-wide, Telefoto, Macro, Profundidade)',
           explicacao:
-            'Wide é a câmera principal; Ultrawide abre o ângulo para paisagens e grupos; Telephoto e Periscope aproximam objetos com zoom óptico (3x, 4x, 5x) sem perder qualidade; Macro foca bem de perto; Profundidade/Auxiliary ajudam no desfoque.',
+            'Principal (Wide) é a câmera do dia a dia. Ultra-wide “abre o olho”: cabe mais gente e paisagem na foto. Telefoto aproxima objetos distantes com zoom de verdade (2x, 3x, 5x) sem borrar — ótima para fotografar netos no palco, por exemplo. Macro fotografa bem de pertinho. Profundidade ajuda no efeito de fundo desfocado. Aparelhos antigos costumam ter uma câmera só — e tudo bem para fotos simples.',
         },
         {
-          nome: 'Megapixels (MP) e tamanho do sensor (ex.: 1/1.3")',
+          nome: 'Megapixels (MP) e tamanho do sensor',
           explicacao:
-            'MP indica o tamanho da imagem, mas o sensor pesa muito na qualidade: quanto menor o número após a barra (1/1.3 é bem maior que 1/2.76), mais luz a câmera capta.',
+            'MP é o tamanho da foto: mais MP permite ampliar e cortar a imagem sem perder qualidade, mas não garante foto bonita. O sensor é a parte que capta a luz: quanto maior ele for (ex.: 1/1,3" é bem maior que 1/2,76"), melhores as fotos, principalmente à noite.',
         },
         {
           nome: 'Abertura (f/)',
           explicacao:
-            'Controla a entrada de luz na lente. Quanto menor o número (ex.: f/1.4 ou f/1.8 entra mais luz que f/2.2), melhores ficam as fotos noturnas e o desfoque natural do fundo.',
+            'É o tamanho da “pupila” da câmera. Número menor = pupila mais aberta = entra mais luz = foto melhor no escuro e fundo mais desfocado. Exemplo: f/1,8 enxerga melhor à noite que f/2,4.',
         },
         {
-          nome: 'Foco e estabilização (AF, PDAF, OIS, Laser AF, LiDAR)',
+          nome: 'Foco e estabilização (autofoco, PDAF, OIS, EIS)',
           explicacao:
-            'AF, PDAF, Dual Pixel e Laser AF deixam o foco mais rápido e preciso; OIS (e sensor-shift OIS) compensa tremores da mão em fotos noturnas e vídeos; LiDAR mede distância em 3D para retratos e foco no escuro.',
+            'Autofoco é o aparelho focando sozinho no assunto; PDAF e Dual Pixel focam mais rápido. OIS é uma estabilização que compensa o tremor da mão — ajuda muito quem tem a mão trêmula e melhora fotos à noite e vídeos. EIS faz o mesmo por programa, com resultado um pouco inferior.',
         },
         {
-          nome: 'Aspectos e gravação de vídeo (Full HD, 4K, 8K e fps)',
+          nome: 'Selfie (câmera frontal)',
           explicacao:
-            'HDR e Dolby Vision equilibram áreas claras e escuras. Em vídeo, Full HD (1080p), 4K e 8K indicam nitidez, enquanto fps (30, 60 ou 120) indica fluidez — 60 fps deixa movimentos suaves e 120 fps permite câmera lenta detalhada.',
+            'É a câmera virada para você, usada em videochamadas e autorretratos. Alguns aparelhos bem antigos não têm câmera frontal — nesses casos, não dá para fazer videochamada vendo o próprio rosto.',
+        },
+        {
+          nome: 'Aspectos e gravação de vídeo (HDR, Full HD, 4K, fps)',
+          explicacao:
+            'HDR equilibra partes claras e escuras da foto (céu e sombra ao mesmo tempo). Em vídeo: Full HD já é nítido o bastante para a TV; 4K é ainda mais detalhado, mas ocupa muito espaço. Os fps indicam a fluidez: 30 fps é o normal, 60 fps deixa o movimento bem suave.',
         },
       ],
     },
     recursosExtras: {
       titulo: 'Recursos Extras',
       resumo:
-        'Detalhes do dia a dia que afetam durabilidade, conexões, som, segurança e tempo de vida útil do aparelho.',
+        'Detalhes do dia a dia: conexões, resistência a água e poeira, som, segurança e por quanto tempo o aparelho continua recebendo atualizações.',
       specs: [
         {
-          nome: 'Sistema e atualizações',
+          nome: 'Tipo (celular ou tablet)',
           explicacao:
-            'Mostra a versão do Android ou iOS e por quantos anos o modelo recebe novidades e correções de segurança — mais anos garantem o aparelho atualizado por mais tempo.',
+            'Tablet é o aparelho de tela grande, feito para ler, assistir e navegar em casa; nem todos fazem ligações ou aceitam chip de operadora — confira a conectividade. Celular é o aparelho de bolso, feito para levar para todo lugar.',
         },
         {
-          nome: 'Conectividade (5G, Wi-Fi, Bluetooth, NFC, eSIM, UWB)',
+          nome: 'Ano de lançamento',
           explicacao:
-            '5G é a rede móvel rápida; Wi-Fi 6 e 7 entregam internet mais veloz que Wi-Fi 5; NFC permite pagar por aproximação; eSIM é o chip virtual; UWB localiza acessórios compatíveis com alta precisão.',
+            'Mostra a idade do modelo. Aparelho muito antigo pode não rodar os aplicativos de hoje (banco, WhatsApp) e não receber mais correções de segurança — para uso principal, prefira modelos mais novos. Os antigos servem bem como aparelho reserva ou para tarefas simples.',
         },
         {
-          nome: 'Resistência e corpo (IP54 / IP68 e materiais)',
+          nome: 'Sistema e atualizações (Android, iOS)',
           explicacao:
-            'Na sigla IP, o primeiro número mede proteção contra poeira e o segundo contra água: IP54 protege contra respingos, enquanto IP68 aguenta submersão em água doce. Titânio, alumínio e vidro reforçam o acabamento.',
+            'É o “programa principal” do aparelho. Quanto mais anos de atualizações o fabricante promete, mais tempo ele fica seguro e compatível com os aplicativos novos. É um dos itens mais importantes para quem quer ficar muitos anos com o mesmo aparelho.',
         },
         {
-          nome: 'Áudio e entradas (Estéreo/Mono, USB-C, P2, microSD)',
+          nome: 'Conectividade (5G, 4G, 3G, Wi-Fi, Bluetooth, NFC, eSIM)',
           explicacao:
-            'Som estéreo usa dois alto-falantes (melhor que mono); USB-C 3.2 transfere arquivos muito mais rápido que 2.0 e suporta saída de vídeo (DisplayPort); P2 (3,5 mm) é a entrada de fone com fio; microSD expande a memória.',
+            '5G e 4G são a internet do chip da operadora (5G é a mais rápida; 3G e 2G são antigas e estão sendo desligadas no Brasil — evite aparelho só com 3G). Wi-Fi é a internet de casa. Bluetooth liga fones e caixinhas sem fio. NFC permite pagar encostando o celular na maquininha. eSIM é o chip virtual, sem precisar do cartãozinho de plástico.',
         },
         {
-          nome: 'Segurança e sensores',
+          nome: 'Resistência e corpo (IP54, IP67, IP68, materiais)',
           explicacao:
-            'Face ID faz reconhecimento facial 3D; leitores de digitais na tela podem ser ultrassônicos (mais rápidos e precisos, inclusive com o dedo úmido) ou ópticos, além da opção na lateral.',
+            'A sigla IP mede a proteção: o primeiro número é contra poeira e o segundo, contra água. IP54 aguenta respingos; IP67/IP68 aguenta cair na água por alguns minutos. Sem sigla IP, qualquer água é risco. O material (plástico, alumínio, vidro, titânio) muda o peso e a sensação na mão — plástico é mais leve e não quebra como vidro.',
         },
         {
-          nome: 'Diferenciais (UFS, carregamento reverso e extras)',
+          nome: 'Áudio e entradas (estéreo/mono, USB-C, microUSB, P2, microSD)',
           explicacao:
-            'UFS 3.1 e 4.0 medem a velocidade da memória interna (quanto maior, mais rápido o aparelho abre apps). Carregamento reverso recarrega fones ou outro celular usando a bateria do aparelho.',
+            'Som estéreo usa dois alto-falantes e soa melhor que o mono (um só) para vídeos e chamadas no viva-voz. USB-C é o conector atual, que encaixa dos dois lados — bem mais fácil que o microUSB antigo, que só encaixa de um jeito. P2 (3,5 mm) é a entradinha do fone com fio. microSD é o cartão que expande a memória.',
+        },
+        {
+          nome: 'Segurança e sensores (digital, Face ID, reconhecimento facial)',
+          explicacao:
+            'São as formas de desbloquear sem digitar senha: leitor de digitais (no botão, na lateral ou sob a tela) e reconhecimento do rosto. Face ID, do iPhone, é o mais seguro dos faciais. Para quem esquece senhas, a digital costuma ser a forma mais prática.',
+        },
+        {
+          nome: 'Diferenciais (UFS, caneta, teclado, extras)',
+          explicacao:
+            'UFS mede a velocidade da memória interna: número maior (3.1, 4.0) = aplicativos abrem mais rápido. Alguns tablets acompanham caneta para escrever e desenhar na tela, e outros aceitam teclado — úteis para quem prefere escrever à mão ou digitar com teclas de verdade.',
         },
       ],
     },
+    preco: {
+      titulo: 'Faixa de Preço',
+      resumo:
+        'Mostra quanto o aparelho custa ou custava, já com o símbolo da moeda depois do número, por exemplo: 1.499R$ - 1.899R$.',
+      specs: [
+        {
+          nome: 'Como ler a faixa',
+          explicacao:
+            'O primeiro valor é o menor preço encontrado e o segundo, o maior — a diferença geralmente vem das versões (mais memória custa mais) ou de lojas diferentes. Quando os dois valores são iguais, só foi encontrado um preço.',
+        },
+        {
+          nome: 'Símbolos das moedas',
+          explicacao:
+            'R$ é real (Brasil), $ é dólar americano, € é euro e ¥ pode ser iene (Japão) ou yuan (China). Preço em outra moeda significa que o aparelho não é vendido oficialmente no Brasil ou que o valor é o do lançamento lá fora.',
+        },
+        {
+          nome: 'Preço de lançamento x preço de hoje',
+          explicacao:
+            'Em modelos antigos, o valor mostrado é o preço da época do lançamento, não o de hoje — serve como referência de quanto ele valia quando era novo. Antes de comprar, confira sempre o preço atual na loja.',
+        },
+      ],
+    },
+  };
+
+  // ---------------------------------------------------------------------------
+  // Explicações dos rótulos que aparecem dentro de cada ficha.
+  // Chave = rótulo exatamente como está na base v8.
+  // Texto curto e simples, para mostrar ao tocar/clicar no rótulo.
+  // ---------------------------------------------------------------------------
+
+  dicionarioRotulos: Record<string, string> = {
+    // Processador
+    Chipset:
+      'É o nome do “cérebro” do aparelho. Gerações mais novas são mais rápidas e gastam menos bateria.',
+    CPU: 'É a parte do cérebro que faz as contas e abre os aplicativos. Mais núcleos = mais ajudantes trabalhando juntos.',
+    'Chipset/CPU':
+      'Nome do cérebro do aparelho e dos seus ajudantes (núcleos). Cérebro mais novo = aparelho mais rápido.',
+
+    // Tela
+    Tamanho:
+      'Medida da tela de um canto ao outro, na diagonal. Número maior = tela maior e letras maiores, mas o aparelho fica maior na mão.',
+    'Tipo e fluidez':
+      'Tipo da tela e suavidade do movimento. AMOLED/OLED têm cores mais vivas; LCD é mais simples. Mais Hz = rolagem mais macia.',
+    Resolução:
+      'Quantidade de pontinhos que formam a imagem. Mais pontinhos = letras e fotos mais nítidas.',
+    'Resolução e brilho':
+      'Nitidez da imagem e força da luz da tela. Brilho maior ajuda a enxergar na rua, sob o sol.',
+    'Proteção e recursos':
+      'Vidro reforçado contra riscos e quedas leves, e recursos de imagem para filmes. Capinha e película continuam ajudando.',
+
+    // Bateria
+    Tipo: 'Tipo da peça ou da bateria. Na bateria, “removível” quer dizer que dá para tirar e trocar; “não removível” só troca na assistência.',
+    Capacidade:
+      'Tamanho do “tanque de energia” (mAh). Número maior costuma durar mais tempo longe da tomada.',
+    Carregamento:
+      'Velocidade para recarregar. Número maior em W (watts) = menos tempo na tomada.',
+    'Carregamento com fio':
+      'Recarga pelo cabo. Quanto maior o número em W, mais rápido carrega.',
+    'Carregamento sem fio':
+      'Recarga só encostando o aparelho numa base, sem plugar cabo. Prático para quem tem dificuldade com conectores pequenos.',
+    'Carregamento reverso':
+      'O aparelho empresta a própria bateria para carregar fones ou outro celular.',
+
+    // Câmeras
+    'Principal (Wide)':
+      'É a câmera principal, a do dia a dia: fotos de pessoas, paisagens e documentos.',
+    Principal: 'É a câmera principal, a do dia a dia.',
+    'Ultra-wide':
+      'Câmera que “abre o olho”: cabe mais gente e mais paisagem na mesma foto.',
+    Telefoto:
+      'Câmera que aproxima objetos distantes com zoom de verdade, sem borrar a foto.',
+    'Telefoto periscópio':
+      'Zoom bem forte, para fotografar de longe — palco, jogo, passarinho — mantendo a qualidade.',
+    Teleobjetiva: 'Câmera de zoom: aproxima objetos distantes sem borrar.',
+    Macro: 'Câmera para fotografar bem de pertinho: flor, inseto, texto pequeno.',
+    Profundidade:
+      'Câmera ajudante que desfoca o fundo da foto, destacando a pessoa.',
+    'Lente auxiliar':
+      'Câmera ajudante, usada para efeitos como fundo desfocado.',
+    Monocromática:
+      'Câmera que enxerga em preto e branco para melhorar fotos à noite.',
+    'Câmera 2': 'Segunda câmera traseira, com função própria (zoom, macro ou desfoque).',
+    'Câmera 3': 'Terceira câmera traseira, com função própria.',
+    'Câmera 4': 'Quarta câmera traseira, com função própria.',
+    Traseira: 'Câmera de trás, a principal para fotografar.',
+    Frontal: 'Câmera da frente, para videochamadas e autorretratos (selfies).',
+    Selfie: 'Câmera da frente, para videochamadas e autorretratos.',
+    'Selfie dupla': 'Duas câmeras na frente, para selfies com mais ângulo ou desfoque.',
+    Aspectos:
+      'Recursos extras da câmera, como HDR (equilibra claro e escuro) e flash.',
+    'Gravação de vídeo':
+      'Qualidade máxima do vídeo. Full HD já é nítido; 4K é ainda mais detalhado, mas ocupa mais espaço.',
+    Vídeo: 'Qualidade máxima de gravação de vídeo.',
+
+    // Recursos extras
+    Sistema:
+      'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
+    'Sistema e atualizações':
+      'Programa principal do aparelho e por quantos anos ele recebe novidades e correções de segurança. Mais anos = aparelho seguro por mais tempo.',
+    'Sistema e recursos': 'Programa principal do aparelho e recursos que vêm com ele.',
+    'Sistema operacional': 'É o “programa principal” do aparelho: Android, iOS ou outro.',
+    Lançamento: 'Data em que o modelo foi lançado. Modelo muito antigo pode não rodar os aplicativos de hoje.',
+    'Ano de lançamento':
+      'Ano em que o modelo saiu. Quanto mais antigo, maior a chance de aplicativos novos não funcionarem nele.',
+    Conectividade:
+      'Conexões do aparelho: internet do chip (5G, 4G), Wi-Fi de casa, Bluetooth para fones sem fio e NFC para pagar por aproximação.',
+    'Construção e peso':
+      'Material do aparelho e quanto ele pesa. Plástico é mais leve; vidro é bonito, mas quebra mais fácil.',
+    'Resistência e corpo':
+      'Proteção contra água e poeira (sigla IP) e material do aparelho. IP68 aguenta cair na água; sem IP, qualquer água é risco.',
+    'Áudio e entradas':
+      'Som (um ou dois alto-falantes) e entradas: USB-C para carregar, P2 para fone com fio e microSD para cartão de memória.',
+    Sensores:
+      'Peças que percebem movimento e ambiente: virar a tela ao deitar o aparelho, contar passos, ajustar o brilho sozinho.',
+    Segurança:
+      'Formas de desbloquear sem senha: impressão digital ou reconhecimento do rosto.',
+    Diferenciais:
+      'Extras que só alguns modelos têm, como caneta para escrever na tela ou memória interna mais rápida.',
+    Observação: 'Informação adicional sobre este modelo.',
+    Recurso: 'Recurso extra deste modelo.',
+    Detalhes: 'Detalhes adicionais deste modelo.',
   };
 
   termoExibido: TermoDicionario | null = null;
@@ -568,13 +744,6 @@ export class Home implements OnInit, OnDestroy {
       title: 'Te ajudamos a encontrar o celular para compra',
     },
   ];
-  /*
-O facilito compara os celulares
-Te amostramos links de onde comprar o celular ideal
-Você pode salvar as suas comparações e compartilha-las com outras pessoas
-Te explicamos o que cada parte fisica do celular faz
-O facilito te fala curiosidades sobre celulares
-*/
 
   opcoesArmazenamento(celular: Celular): string[] {
     return [
@@ -700,7 +869,10 @@ O facilito te fala curiosidades sobre celulares
 
   get podeSolicitarComparacaoFacilito(): boolean {
     return (
-      !this.facilitoCarregando && this.quantidadeCelularesValida && !this.comparacaoJaAnalisada
+      !this.facilitoCarregando &&
+      this.quantidadeCelularesValida &&
+      this.filtrosUsoSelecionados.length > 0 &&
+      !this.comparacaoJaAnalisada
     );
   }
 
@@ -711,16 +883,131 @@ O facilito te fala curiosidades sobre celulares
     );
   }
 
-  private gerarAssinatura(celulares: Celular[]): string {
+  get mostrarPerguntaFiltro(): boolean {
+    return (
+      this.quantidadeCelularesValida &&
+      !this.resultadoFacilito &&
+      !this.facilitoCarregando
+    );
+  }
+
+  get mensagemFacilitoExibida(): string {
+    if (!this.mostrarPerguntaFiltro) {
+      return this.mensagemFacilitoAtual;
+    }
+
+    if (this.filtrosUsoSelecionados.length === 0) {
+      return 'Antes de eu analisar, você queria um celular voltado para alguma coisa? Toque em uma ou mais opções nos botões para liberar a análise. Se quiser que eu olhe tudo, toque em "Quero todas as opções".';
+    }
+
+    if (this.filtrosUsoSelecionados.includes('todas')) {
+      return 'Combinado! Vou olhar tudo com o mesmo peso, sem dar mais importância para nada. Quando estiver pronto, toque em "Analisar com Facilito.AI".';
+    }
+
+    const focos: Record<string, string> = {
+      jogos: 'o desempenho nos jogos',
+      fotos: 'as fotos e os vídeos, olhando todas as câmeras',
+      espaco: 'o espaço para guardar suas coisas sem apagar',
+      bateria: 'a bateria durar o dia todo longe da tomada',
+      tela: 'a tela grande e fácil de ler',
+    };
+
+    const lista = this.filtrosUsoSelecionados.map((filtro) => focos[filtro]);
+    const textoFocos =
+      lista.length === 1
+        ? lista[0]
+        : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
+
+    return `Entendi! Vou dar mais importância para ${textoFocos}. Quando estiver pronto, toque em "Analisar com Facilito.AI".`;
+  }
+
+  get reacaoFacilitoExibida(): ReacaoFacilito {
+    if (!this.mostrarPerguntaFiltro) {
+      return this.reacaoFacilitoAtual;
+    }
+
+    return this.filtrosUsoSelecionados.length > 0 ? 'dica' : 'pergunta';
+  }
+
+  get rotulosFiltrosUsoSelecionados(): string[] {
+    return this.opcoesFiltroUso
+      .filter((opcao) => this.filtrosUsoSelecionados.includes(opcao.valor))
+      .map((opcao) => opcao.rotulo);
+  }
+
+  // A cada nova comparação (adicionar, remover ou trocar a versão de um
+  // aparelho), o Facilito pergunta de novo: os focos anteriores são desmarcados.
+  private reiniciarFiltroUso(): void {
+    this.filtrosUsoSelecionados = [];
+  }
+
+  selecionarFiltroUso(valor: FiltroUsoFacilito): void {
+    if (this.facilitoCarregando) return;
+
+    if (valor === 'todas') {
+      // "Todas" é exclusiva: marcar desmarca as específicas; tocar de novo desmarca.
+      this.filtrosUsoSelecionados = this.filtrosUsoSelecionados.includes('todas')
+        ? []
+        : ['todas'];
+    } else {
+      // Específicas marcam/desmarcam independentemente; marcar uma desmarca "todas".
+      const semTodas: FiltroUsoFacilito[] = this.filtrosUsoSelecionados.filter(
+        (filtro) => filtro !== 'todas',
+      );
+      const conjunto = semTodas.includes(valor)
+        ? semTodas.filter((filtro) => filtro !== valor)
+        : [...semTodas, valor];
+
+      // Ordem estável = ordem dos botões, para assinatura/cache não mudarem
+      // conforme a ordem em que a pessoa tocou.
+      this.filtrosUsoSelecionados = this.opcoesFiltroUso
+        .map((opcao) => opcao.valor)
+        .filter((opcaoValor) => conjunto.includes(opcaoValor));
+    }
+
+    // Trocar os focos depois de um resultado apaga o veredito anterior,
+    // para a pessoa analisar de novo já com os novos focos. Depois de um
+    // erro, trocar os focos limpa o aviso para tentar de outro jeito.
+    if (this.resultadoFacilito || this.assinaturaUltimaComparacao || this.erroFacilito) {
+      this.invalidarResultadoFacilito();
+    }
+  }
+
+  private filtrosUsoAPartirDosRotulos(filtros?: string[]): FiltroUsoFacilito[] {
+    if (!Array.isArray(filtros)) return [];
+
+    const conjunto = this.opcoesFiltroUso
+      .filter((opcao) => filtros.includes(opcao.rotulo))
+      .map((opcao) => opcao.valor);
+
+    // Salva antiga com "todas" junto de outra etiqueta: "todas" vence sozinha.
+    return conjunto.includes('todas') ? ['todas'] : conjunto;
+  }
+
+  private gerarAssinatura(
+    celulares: Celular[],
+    filtrosUso: FiltroUsoFacilito[] = this.filtrosUsoSelecionados,
+  ): string {
     const normalizar = (valor?: string): string => (valor ?? '').trim().toLowerCase();
 
-    return celulares
+    const aparelhos = celulares
       .map(
         (celular) =>
           `${celular.id}:${normalizar(celular.specs?.armazenamento)}:${normalizar(celular.specs?.ram)}`,
       )
       .sort()
       .join('|');
+
+    const conjunto = this.opcoesFiltroUso
+      .map((opcao) => opcao.valor)
+      .filter((valor) => filtrosUso.includes(valor));
+    const parteFiltro = conjunto.includes('todas')
+      ? 'todas'
+      : conjunto.length > 0
+        ? conjunto.join('+')
+        : 'sem-filtro';
+
+    return `${aparelhos}|filtro:${parteFiltro}`;
   }
 
   private obterAssinaturaComparacao(): string {
@@ -755,6 +1042,7 @@ O facilito te fala curiosidades sobre celulares
   }
 
   ngOnDestroy(): void {
+    this.travarScrollPagina(false);
     this.versaoComparacao++;
     this.pararMensagensFacilito(false);
     if (this.timerBusca) clearTimeout(this.timerBusca);
@@ -768,13 +1056,18 @@ O facilito te fala curiosidades sobre celulares
       assinaturaUltimaSalva: this.comparacaoJaSalva ? this.obterAssinaturaComparacao() : null,
       mensagemFacilitoAtual:
         this.resultadoFacilito?.status === 'concluida' ? 'Já fiz minha análise, aproveite!' : '',
+      filtrosUso: this.filtrosUsoSelecionados,
     });
   }
 
   ngOnInit(): void {
+    const tokenResultado = this.route.snapshot.queryParamMap.get('resultado');
     const compartilhados = this.route.snapshot.queryParamMap.getAll('c');
 
-    if (compartilhados.length > 0) {
+    if (tokenResultado) {
+      // Link com o resultado pronto tem prioridade sobre o link antigo.
+      this.carregarResultadoCompartilhado(tokenResultado);
+    } else if (compartilhados.length > 0) {
       this.carregarComparacaoCompartilhada(compartilhados);
     } else {
       const estado = this.facilitoService.obterEstado<Celular>();
@@ -788,6 +1081,7 @@ O facilito te fala curiosidades sobre celulares
           this.assinaturasSalvas.add(estado.assinaturaUltimaSalva);
         }
         this.mensagemFacilitoAtual = estado.mensagemFacilitoAtual;
+        this.filtrosUsoSelecionados = Array.isArray(estado.filtrosUso) ? estado.filtrosUso : [];
         this.reacaoFacilitoAtual =
           estado.resultadoFacilito?.status === 'concluida' ? 'aceno' : 'nenhuma';
       }
@@ -795,6 +1089,65 @@ O facilito te fala curiosidades sobre celulares
 
     this.carregarCatalogoLeve();
     this.carregarAssinaturasSalvas();
+  }
+
+  // Abre um link compartilhado com o resultado do Facilito já pronto
+  // (gerado no "Copiar link" da página de Salvos). Quem recebe não
+  // precisa de conta nem analisar de novo. Se a comparação tiver sido
+  // excluída, o link não encontra nada e a Home abre normal, com aviso.
+  private async carregarResultadoCompartilhado(token: string): Promise<void> {
+    const versaoInicial = this.versaoComparacao;
+
+    try {
+      const compartilhada = await this.comparacoesService.buscarCompartilhada(token);
+
+      if (versaoInicial !== this.versaoComparacao) return;
+
+      if (
+        !compartilhada ||
+        compartilhada.resultadoFacilito?.status !== 'concluida' ||
+        !Array.isArray(compartilhada.celulares) ||
+        compartilhada.celulares.length < 2
+      ) {
+        this.exibirAvisoBusca(
+          'Este link não está mais disponível. A comparação pode ter sido excluída.',
+          'erro',
+        );
+        return;
+      }
+
+      this.listaComparacao = (compartilhada.celulares as Celular[])
+        .slice(0, 3)
+        .map((celular) => this.prepararCelular(structuredClone(celular)));
+      this.filtrosUsoSelecionados = this.filtrosUsoAPartirDosRotulos(
+        compartilhada.filtros,
+      );
+      this.resultadoFacilito = compartilhada.resultadoFacilito;
+      this.assinaturaUltimaComparacao = this.obterAssinaturaComparacao();
+      this.erroFacilito = '';
+      this.mensagemFacilitoAtual = 'Já fiz minha análise, aproveite!';
+      this.reacaoFacilitoAtual = 'aceno';
+
+      // Leva a pessoa direto para a análise: ela abriu o link
+      // justamente para ver o resultado do Facilito.
+      this.rolarParaFacilito();
+      // Não marca como "já salva": quem recebeu pode salvar uma cópia
+      // na própria conta, se quiser.
+    } catch (erro) {
+      console.error('Erro ao abrir link compartilhado:', erro);
+      if (versaoInicial === this.versaoComparacao) {
+        this.exibirAvisoBusca(
+          'Este link não está mais disponível. A comparação pode ter sido excluída.',
+          'erro',
+        );
+      }
+    } finally {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+    }
   }
 
   private async carregarComparacaoCompartilhada(itensParam: string[]): Promise<void> {
@@ -869,6 +1222,7 @@ O facilito te fala curiosidades sobre celulares
 
     if (carregados.length > 0) {
       this.listaComparacao = carregados;
+      this.reiniciarFiltroUso();
       this.invalidarResultadoFacilito();
       this.exibirAvisoBusca(
         'Comparação compartilhada carregada! Clique em Analisar com Facilito.AI para ver o veredito.',
@@ -899,7 +1253,9 @@ O facilito te fala curiosidades sobre celulares
       this.assinaturasSalvas = new Set(
         lista
           .filter((item) => Array.isArray(item.celulares) && item.celulares.length >= 2)
-          .map((item) => this.gerarAssinatura(item.celulares)),
+          .map((item) =>
+            this.gerarAssinatura(item.celulares, this.filtrosUsoAPartirDosRotulos(item.filtros)),
+          ),
       );
     } catch (erro) {
       console.error('Erro ao sincronizar comparações salvas:', erro);
@@ -1026,23 +1382,55 @@ O facilito te fala curiosidades sobre celulares
       {
         nome: 'Mercado Livre',
         url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
+        pacoteAndroid: 'com.mercadolibre',
       },
       {
         nome: 'Shopee',
         url: `https://shopee.com.br/search?keyword=${pesquisaCodificada}`,
+        pacoteAndroid: 'com.shopee.br',
       },
       {
         nome: 'Amazon',
         url: `https://www.amazon.com.br/s?k=${pesquisaCodificada}`,
+        pacoteAndroid: 'com.amazon.mShop.android.shopping',
       },
       {
         nome: 'Magazine Luiza',
         url: `https://www.magazineluiza.com.br/busca/${pesquisaCodificada.replace(/%20/g, '+')}/`,
+        pacoteAndroid: 'com.luizalabs.mlapp',
       },
     ];
 
     this.linksLojasCache.set(chaveCache, links);
     return links;
+  }
+
+  aoClicarLoja(event: MouseEvent, loja: LinkLojaPesquisa): void {
+    if (!this.ehAndroid) {
+      return;
+    }
+
+    // Mantém o comportamento padrão se o usuário usar botão do meio ou Ctrl/Shift+clique
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const semProtocolo = loja.url.replace(/^https?:\/\//i, '');
+    const fallback = encodeURIComponent(loja.url);
+    const intentUrl = `intent://${semProtocolo}#Intent;scheme=https;package=${loja.pacoteAndroid};S.browser_fallback_url=${fallback};end`;
+
+    window.location.href = intentUrl;
+  }
+
+  private rolarParaFacilito(): void {
+    // Espera a tela desenhar os celulares e o resultado antes de rolar.
+    setTimeout(() => {
+      document
+        .querySelector('.secao-facilito')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 400);
   }
 
   private limparAvisoBusca(): void {
@@ -1067,7 +1455,7 @@ O facilito te fala curiosidades sobre celulares
       this.mensagemBusca = '';
       this.tipoAvisoBusca = 'info';
       this.timerBusca = null;
-    }, 4000);
+    }, 8000);
   }
 
   private exibirMensagemSalvar(texto: string, tipo: 'sucesso' | 'erro'): void {
@@ -1205,6 +1593,7 @@ O facilito te fala curiosidades sobre celulares
 
   limparComparacao(): void {
     this.listaComparacao = [];
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
   }
 
@@ -1283,6 +1672,7 @@ O facilito te fala curiosidades sobre celulares
     const novoCelular = this.prepararCelular(structuredClone(this.celularSelecionado));
 
     this.listaComparacao.push(novoCelular);
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
 
     this.termoBusca = '';
@@ -1296,6 +1686,7 @@ O facilito te fala curiosidades sobre celulares
     }
 
     this.listaComparacao.splice(index, 1);
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
   }
 
@@ -1352,6 +1743,7 @@ O facilito te fala curiosidades sobre celulares
   }
 
   atualizarSpec(celular: Celular, chave: keyof Specs, novoValor: string | number): void {
+    this.reiniciarFiltroUso();
     this.invalidarResultadoFacilito();
 
     celular.specs[chave] = String(novoValor);
@@ -1422,6 +1814,7 @@ O facilito te fala curiosidades sobre celulares
         id: celular.id,
         especificacoes: this.montarEspecificacoesFacilito(celular),
       })),
+      filtrosUso: this.filtrosUsoSelecionados,
     };
   }
 
@@ -1440,11 +1833,17 @@ O facilito te fala curiosidades sobre celulares
       return;
     }
 
+    if (this.filtrosUsoSelecionados.length === 0) {
+      this.erroFacilito =
+        'Escolha pelo menos uma opção nos botões para o Facilito saber o que é mais importante para você. Se quiser olhar tudo, toque em "Quero todas as opções".';
+      return;
+    }
+
     const assinaturaSolicitacao = this.obterAssinaturaComparacao();
 
     if (assinaturaSolicitacao === this.assinaturaUltimaComparacao) {
       this.erroFacilito =
-        'Você já analisou esses aparelhos. Adicione ou remova um celular para fazer uma nova comparação.';
+        'Você já analisou esses aparelhos com esses focos. Troque as opções de uso ou adicione/remova um celular para fazer uma nova comparação.';
       return;
     }
 
@@ -1515,13 +1914,18 @@ O facilito te fala curiosidades sobre celulares
       this.pararMensagensFacilito(true);
 
       const erroHttp = erro as {
+        name?: string;
         status?: number;
         error?: { error?: unknown; message?: unknown };
         message?: unknown;
       };
 
+      const ehTimeout = erroHttp.name === 'TimeoutError';
+
       const mensagemInterna =
-        typeof erroHttp.message === 'string' && !/^Http failure response/i.test(erroHttp.message)
+        !ehTimeout &&
+        typeof erroHttp.message === 'string' &&
+        !/^Http failure response/i.test(erroHttp.message)
           ? erroHttp.message
           : '';
 
@@ -1533,8 +1937,9 @@ O facilito te fala curiosidades sobre celulares
             : mensagemInterna;
 
       const status = erroHttp.status;
-      const textoBase =
-        status === 0
+      const textoBase = ehTimeout
+        ? 'A análise demorou mais do que o esperado.'
+        : status === 0
           ? 'Sem conexão com o servidor. Confira sua internet e tente novamente.'
           : mensagemServidor || 'Não consegui concluir a comparação.';
 
@@ -1597,7 +2002,11 @@ O facilito te fala curiosidades sobre celulares
         return;
       }
 
-      await this.comparacoesService.salvar(this.listaComparacao, this.resultadoFacilito);
+      await this.comparacoesService.salvar(
+        this.listaComparacao,
+        this.resultadoFacilito,
+        this.rotulosFiltrosUsoSelecionados,
+      );
       this.assinaturasSalvas.add(assinaturaAtual);
       this.exibirMensagemSalvar('Comparação salva com sucesso!', 'sucesso');
     } catch (erro) {
@@ -1612,8 +2021,14 @@ O facilito te fala curiosidades sobre celulares
     this.exibirAvisoModal = false;
   }
 
+  private travarScrollPagina(travar: boolean): void {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = travar ? 'hidden' : '';
+  }
+
   fecharDicionario(): void {
     this.termoExibido = null;
+    this.travarScrollPagina(false);
   }
 
   abrirDicionario(termoKey: string): void {
@@ -1622,15 +2037,12 @@ O facilito te fala curiosidades sobre celulares
     }
 
     this.termoExibido = this.dicionarioTermos[termoKey];
-
-    setTimeout(() => {
-      document.getElementById('infoFacil')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    }, 50);
+    this.travarScrollPagina(true);
   }
 
+  obterExplicacaoRotulo(rotulo: string): string {
+    return this.dicionarioRotulos[rotulo?.trim()] ?? '';
+  }
   /* ativar modo dev para ver animaçoes do facilito
 
   readonly modoDev = isDevMode();

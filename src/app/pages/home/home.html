@@ -42,7 +42,7 @@
     <section class="section-block">
       <div class="search-container">
 
-        <h2 class="titulo-busca">Digite o celular abaixo!</h2>
+        <h2 class="titulo-busca">Digite o modelo do celular que você deseja comparar abaixo!</h2>
 
        @let dropdownAberto = mostrarSugestoes && termoBusca.trim().length > 0 && termoBusca !== celularSelecionado?.nome;
 
@@ -131,7 +131,7 @@
       </div>
 
       <div class="comparacao-status">
-        
+
         <div class="status-info">
           <h3>
             @if (listaComparacao.length === 0) {
@@ -151,7 +151,7 @@
         </div>
 
         <div class="indicadores-container">
-          
+
           @for (slot of [0, 1, 2]; track slot) {
             <button
               type="button"
@@ -224,7 +224,7 @@
                 [alt]="celular.nome"
                 referrerpolicy="no-referrer"
                 loading="lazy">
-                
+
               <h2 class="celular-nome">
                 {{ celular.nome }}
               </h2>
@@ -358,7 +358,7 @@
                     @if (detalhesProcessador.length) {
                       @for (detalhe of detalhesProcessador; track $index) {
                         <div class="linha-detalhe-tecnico">
-                          <span>{{ detalhe.rotulo }}</span>
+                          <span [title]="obterExplicacaoRotulo(detalhe.rotulo)">{{ detalhe.rotulo }}</span>
                           <strong>{{ detalhe.valor }}</strong>
                         </div>
                       }
@@ -416,7 +416,7 @@
                       @if (itensSecao.length) {
                         @for (detalhe of itensSecao; track $index) {
                           <div class="linha-detalhe-tecnico">
-                            <span>{{ detalhe.rotulo }}</span>
+                            <span [title]="obterExplicacaoRotulo(detalhe.rotulo)">{{ detalhe.rotulo }}</span>
                             <strong>{{ detalhe.valor }}</strong>
                           </div>
                         }
@@ -435,6 +435,14 @@
                 <section class="grupo-detalhes-tecnicos">
                   <div class="cabecalho-detalhes-tecnicos">
                     <strong>Preço</strong>
+
+                    <button
+                      type="button"
+                      class="botao-info-especificacao"
+                      aria-label="Entenda a faixa de preço"
+                      (click)="abrirDicionario('preco')">
+                      <img src="/img/projeto/help.svg" alt="" aria-hidden="true">
+                    </button>
                   </div>
 
                   <div class="lista-detalhes-tecnicos">
@@ -467,8 +475,9 @@
                   @for (loja of montarLinksLojas(celular); track loja.nome) {
                     <a
                       [href]="loja.url"
-                      target="_blank"
+                      [attr.target]="ehMobile ? null : '_blank'"
                       rel="noopener noreferrer"
+                      (click)="aoClicarLoja($event, loja)"
                       class="link-loja">
                       <span>{{ loja.nome }}</span>
                       <span class="icone-link" aria-hidden="true">↗</span>
@@ -490,44 +499,50 @@
     </section>
 
     @if (termoExibido) {
-      <section
-        id="infoFacil"
-        class="card-dicionario"
-        role="region"
-        aria-labelledby="titulo-dicionario">
-        <div class="dicionario-header">
-          <div class="dicionario-title">
-            <img src="/img/projeto/help.svg" alt="" aria-hidden="true">
-            <h4 id="titulo-dicionario">{{ termoExibido.titulo }}</h4>
+      <div class="modal-overlay" (click)="fecharDicionario()">
+        <section
+          id="infoFacil"
+          class="card-dicionario modal-dicionario"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-dicionario"
+          (click)="$event.stopPropagation()">
+          <div class="dicionario-header">
+            <div class="dicionario-title">
+              <img src="/img/projeto/help.svg" alt="" aria-hidden="true">
+              <h4 id="titulo-dicionario">{{ termoExibido.titulo }}</h4>
+            </div>
+
+            <button
+              type="button"
+              class="btn-fechar-dic"
+              aria-label="Fechar dicionário"
+              (click)="fecharDicionario()">
+              <img src="/img/projeto/close.svg" alt="" aria-hidden="true">
+            </button>
+          </div>
+
+          <div class="dicionario-corpo">
+            <p class="dicionario-resumo">{{ termoExibido.resumo }}</p>
+
+            <ul class="lista-specs">
+              @for (spec of termoExibido.specs; track spec.nome) {
+                <li>
+                  <strong>{{ spec.nome }}:</strong> {{ spec.explicacao }}
+                </li>
+              }
+            </ul>
           </div>
 
           <button
             type="button"
-            class="btn-fechar-dic"
-            aria-label="Fechar dicionário"
+            class="btn-entendi"
             (click)="fecharDicionario()">
-            <img src="/img/projeto/close.svg" alt="" aria-hidden="true">
+            Entendi!
           </button>
-        </div>
-
-        <p class="dicionario-resumo">{{ termoExibido.resumo }}</p>
-
-        <ul class="lista-specs">
-          @for (spec of termoExibido.specs; track spec.nome) {
-            <li>
-              <strong>{{ spec.nome }}:</strong> {{ spec.explicacao }}
-            </li>
-          }
-        </ul>
-
-        <button
-          type="button"
-          class="btn-entendi"
-          (click)="fecharDicionario()">
-          Entendi!
-        </button>
-      </section>
-    }   
+        </section>
+      </div>
+    }
 
     <section id="melhorOpcao" class="secao-facilito">
 
@@ -535,15 +550,15 @@
 
         <app-facilito-mascote
           class="facilito-home"
-          [fala]="erroFacilito ? 'Ops! Não consegui concluir a análise. Veja o aviso logo abaixo!' : mensagemFacilitoAtual"
+          [fala]="erroFacilito ? 'Ops! Não consegui concluir a análise. Veja o aviso logo abaixo!' : mensagemFacilitoExibida"
           [pensando]="facilitoCarregando"
-          [reacao]="erroFacilito ? 'erro' : reacaoFacilitoAtual"
+          [reacao]="erroFacilito ? 'erro' : reacaoFacilitoExibida"
           [velocidadeDigitacao]="35"
           textoPensando="Facilito analisando os celulares"
           [tom]="erroFacilito ? 'erro' : (resultadoFacilito?.status === 'concluida' ? 'sucesso' : 'padrao')"
           (terminouFala)="aoTerminarFalaFacilito()"
         />
-        
+
         <h2>Oi! Eu sou o Facilito!</h2>
 
         <p>
@@ -563,13 +578,26 @@
           }
         </button>
 
-        @if (listaComparacao.length < 2) {
+        @if (facilitoCarregando) {
           <small class="orientacao-facilito">
-            Adicione pelo menos dois celulares para começar.
+            O Facilito está analisando os celulares. Só um instante!
+          </small>
+        } @else if (listaComparacao.length < 2) {
+          <small class="orientacao-facilito">
+            Adicione pelo menos dois celulares para liberar a análise.
           </small>
         } @else if (listaComparacao.length > 3) {
           <small class="orientacao-facilito">
             Você pode comparar até três celulares por vez.
+          </small>
+        } @else if (filtrosUsoSelecionados.length === 0) {
+          <small class="orientacao-facilito">
+            Escolha pelo menos uma opção nos botões de uso para liberar a análise.
+          </small>
+        } @else if (comparacaoJaAnalisada) {
+          <small class="orientacao-facilito">
+            Análise pronta! Para analisar de novo, troque os focos nos botões
+            abaixo do resultado ou troque um celular.
           </small>
         }
 
@@ -642,9 +670,35 @@
         } -->
 
       </div>
-      
+
 
       <div class="facilito-resultado">
+
+        <ng-template #botoesFiltroUso>
+          <div class="filtro-uso" role="group" aria-label="Para o que você quer o celular?">
+            @for (opcao of opcoesFiltroUso; track opcao.valor) {
+              <button
+                type="button"
+                class="btn-filtro-uso"
+                [class.ativo]="filtrosUsoSelecionados.includes(opcao.valor)"
+                [attr.aria-pressed]="filtrosUsoSelecionados.includes(opcao.valor)"
+                [disabled]="facilitoCarregando"
+                (click)="selecionarFiltroUso(opcao.valor)">
+                <img class="icone-filtro-uso" [src]="opcao.icone" alt="" aria-hidden="true" width="24" height="24">
+                <span>{{ opcao.rotulo }}</span>
+                @if (filtrosUsoSelecionados.includes(opcao.valor)) {
+                  <span class="check-filtro-uso" aria-hidden="true">✓</span>
+                }
+              </button>
+            }
+          </div>
+
+          <p class="filtro-uso-ajuda">
+            Toque em uma ou mais opções para liberar a análise e para o
+            Facilito dar mais importância para aquilo. Se quiser olhar tudo,
+            toque em "Quero todas as opções".
+          </p>
+        </ng-template>
 
         @if (!resultadoFacilito && !facilitoCarregando) {
           <div class="resultado-inicial">
@@ -654,6 +708,10 @@
               Adicione pelo menos dois celulares e deixe o Facilito
               analisar as características de cada aparelho.
             </p>
+
+            @if (mostrarPerguntaFiltro) {
+              <ng-container [ngTemplateOutlet]="botoesFiltroUso"></ng-container>
+            }
           </div>
         }
 
@@ -667,8 +725,15 @@
         }
 
         @if (resultadoFacilito; as resultado) {
-          <h3>Resultado da comparação</h3>
+          <h3>
+            Resultado da comparação@if (rotulosFiltrosUsoSelecionados.length) {
+              — {{ rotulosFiltrosUsoSelecionados.join(' + ') }}
+            }
+          </h3>
 
+          <p class="dica-deslize-resultado" aria-hidden="true">Deslize para o lado &rarr;</p>
+
+          <div class="lista-resultado-facilito">
           @for (posicao of resultado.classificacao; track posicao.celularId) {
             <article class="resultado-celular">
               <span
@@ -698,6 +763,7 @@
               }
             </article>
           }
+          </div>
 
           @if (resultado.observacoes.length) {
             <div class="observacoes-facilito">
@@ -708,6 +774,21 @@
               }
             </div>
           }
+
+          <div class="filtro-uso-resultado">
+            <h4>Quer analisar com outros focos?</h4>
+            <p>
+              @if (filtrosUsoSelecionados.includes('todas')) {
+                Esta análise olhou tudo com o mesmo peso, como você pediu.
+              } @else if (rotulosFiltrosUsoSelecionados.length) {
+                Esta análise deu mais importância para: <strong>{{ rotulosFiltrosUsoSelecionados.join(' + ') }}</strong>.
+              } @else {
+                Esta análise olhou o conjunto todo, sem foco específico.
+              }
+              Toque em outras opções para analisar de novo.
+            </p>
+            <ng-container [ngTemplateOutlet]="botoesFiltroUso"></ng-container>
+          </div>
         }
 
       </div>
@@ -725,8 +806,8 @@
      <button
         type="button"
         class="salvarCompa"
-        [disabled]="salvandoComparacao || comparacaoJaSalva"
-        [title]="comparacaoJaSalva ? 'Altere o armazenamento ou a RAM de algum aparelho para salvar uma nova versão' : 'Salvar comparação'"
+        [disabled]="salvandoComparacao || comparacaoJaSalva || resultadoFacilito?.status !== 'concluida'"
+        [title]="comparacaoJaSalva ? 'Altere o armazenamento, a RAM ou o foco da análise para salvar uma nova versão' : (resultadoFacilito?.status !== 'concluida' ? 'Faça a análise com o Facilito.AI antes de salvar' : 'Salvar comparação')"
         (click)="salvarComparacao()">
         @if (comparacaoJaSalva) {
           Já salva

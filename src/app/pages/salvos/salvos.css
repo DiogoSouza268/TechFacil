@@ -758,3 +758,44 @@ footer {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ===== Salvos: comparações na vertical, celulares deslizando ===== */
+/* Cada comparação fica uma embaixo da outra (rolagem para baixo).
+   Dentro dela, os celulares deslizam para o lado no celular,
+   com o mesmo tamanho dos cards do resultado da Home. */
+
+.dica-deslize-salvos {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .dica-deslize-salvos {
+    display: block;
+    margin: 0 0 10px;
+    color: #00875a;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .celulares-grid {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .celulares-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .celulares-grid .item-celular {
+    /* Mesmo tamanho do card do resultado na Home: 92% da largura. */
+    flex: 0 0 92%;
+    scroll-snap-align: start;
+  }
+}
