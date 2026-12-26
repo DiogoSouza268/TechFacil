@@ -242,16 +242,8 @@ export class Home implements OnInit, OnDestroy {
   readonly opcoesFiltroUso: OpcaoFiltroUso[] = [
     { valor: 'jogos', rotulo: 'Para jogos', icone: '/img/projeto/filtro-jogos.svg' },
     { valor: 'fotos', rotulo: 'Para fotos e vídeos', icone: '/img/projeto/filtro-fotos.svg' },
-    {
-      valor: 'espaco',
-      rotulo: 'Muito espaço para guardar',
-      icone: '/img/projeto/filtro-espaco.svg',
-    },
-    {
-      valor: 'bateria',
-      rotulo: 'Bateria que dura o dia todo',
-      icone: '/img/projeto/filtro-bateria.svg',
-    },
+    { valor: 'espaco', rotulo: 'Muito espaço para guardar', icone: '/img/projeto/filtro-espaco.svg' },
+    { valor: 'bateria', rotulo: 'Bateria que dura o dia todo', icone: '/img/projeto/filtro-bateria.svg' },
     { valor: 'tela', rotulo: 'Tela grande e fácil de ler', icone: '/img/projeto/filtro-tela.svg' },
     { valor: 'todas', rotulo: 'Quero todas as opções', icone: '/img/projeto/filtro-todas.svg' },
   ];
@@ -663,8 +655,10 @@ export class Home implements OnInit, OnDestroy {
     Tipo: 'Tipo da peça ou da bateria. Na bateria, “removível” quer dizer que dá para tirar e trocar; “não removível” só troca na assistência.',
     Capacidade:
       'Tamanho do “tanque de energia” (mAh). Número maior costuma durar mais tempo longe da tomada.',
-    Carregamento: 'Velocidade para recarregar. Número maior em W (watts) = menos tempo na tomada.',
-    'Carregamento com fio': 'Recarga pelo cabo. Quanto maior o número em W, mais rápido carrega.',
+    Carregamento:
+      'Velocidade para recarregar. Número maior em W (watts) = menos tempo na tomada.',
+    'Carregamento com fio':
+      'Recarga pelo cabo. Quanto maior o número em W, mais rápido carrega.',
     'Carregamento sem fio':
       'Recarga só encostando o aparelho numa base, sem plugar cabo. Prático para quem tem dificuldade com conectores pequenos.',
     'Carregamento reverso':
@@ -674,15 +668,20 @@ export class Home implements OnInit, OnDestroy {
     'Principal (Wide)':
       'É a câmera principal, a do dia a dia: fotos de pessoas, paisagens e documentos.',
     Principal: 'É a câmera principal, a do dia a dia.',
-    'Ultra-wide': 'Câmera que “abre o olho”: cabe mais gente e mais paisagem na mesma foto.',
-    Telefoto: 'Câmera que aproxima objetos distantes com zoom de verdade, sem borrar a foto.',
+    'Ultra-wide':
+      'Câmera que “abre o olho”: cabe mais gente e mais paisagem na mesma foto.',
+    Telefoto:
+      'Câmera que aproxima objetos distantes com zoom de verdade, sem borrar a foto.',
     'Telefoto periscópio':
       'Zoom bem forte, para fotografar de longe — palco, jogo, passarinho — mantendo a qualidade.',
     Teleobjetiva: 'Câmera de zoom: aproxima objetos distantes sem borrar.',
     Macro: 'Câmera para fotografar bem de pertinho: flor, inseto, texto pequeno.',
-    Profundidade: 'Câmera ajudante que desfoca o fundo da foto, destacando a pessoa.',
-    'Lente auxiliar': 'Câmera ajudante, usada para efeitos como fundo desfocado.',
-    Monocromática: 'Câmera que enxerga em preto e branco para melhorar fotos à noite.',
+    Profundidade:
+      'Câmera ajudante que desfoca o fundo da foto, destacando a pessoa.',
+    'Lente auxiliar':
+      'Câmera ajudante, usada para efeitos como fundo desfocado.',
+    Monocromática:
+      'Câmera que enxerga em preto e branco para melhorar fotos à noite.',
     'Câmera 2': 'Segunda câmera traseira, com função própria (zoom, macro ou desfoque).',
     'Câmera 3': 'Terceira câmera traseira, com função própria.',
     'Câmera 4': 'Quarta câmera traseira, com função própria.',
@@ -690,19 +689,20 @@ export class Home implements OnInit, OnDestroy {
     Frontal: 'Câmera da frente, para videochamadas e autorretratos (selfies).',
     Selfie: 'Câmera da frente, para videochamadas e autorretratos.',
     'Selfie dupla': 'Duas câmeras na frente, para selfies com mais ângulo ou desfoque.',
-    Aspectos: 'Recursos extras da câmera, como HDR (equilibra claro e escuro) e flash.',
+    Aspectos:
+      'Recursos extras da câmera, como HDR (equilibra claro e escuro) e flash.',
     'Gravação de vídeo':
       'Qualidade máxima do vídeo. Full HD já é nítido; 4K é ainda mais detalhado, mas ocupa mais espaço.',
     Vídeo: 'Qualidade máxima de gravação de vídeo.',
 
     // Recursos extras
-    Sistema: 'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
+    Sistema:
+      'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
     'Sistema e atualizações':
       'Programa principal do aparelho e por quantos anos ele recebe novidades e correções de segurança. Mais anos = aparelho seguro por mais tempo.',
     'Sistema e recursos': 'Programa principal do aparelho e recursos que vêm com ele.',
     'Sistema operacional': 'É o “programa principal” do aparelho: Android, iOS ou outro.',
-    Lançamento:
-      'Data em que o modelo foi lançado. Modelo muito antigo pode não rodar os aplicativos de hoje.',
+    Lançamento: 'Data em que o modelo foi lançado. Modelo muito antigo pode não rodar os aplicativos de hoje.',
     'Ano de lançamento':
       'Ano em que o modelo saiu. Quanto mais antigo, maior a chance de aplicativos novos não funcionarem nele.',
     Conectividade:
@@ -715,7 +715,8 @@ export class Home implements OnInit, OnDestroy {
       'Som (um ou dois alto-falantes) e entradas: USB-C para carregar, P2 para fone com fio e microSD para cartão de memória.',
     Sensores:
       'Peças que percebem movimento e ambiente: virar a tela ao deitar o aparelho, contar passos, ajustar o brilho sozinho.',
-    Segurança: 'Formas de desbloquear sem senha: impressão digital ou reconhecimento do rosto.',
+    Segurança:
+      'Formas de desbloquear sem senha: impressão digital ou reconhecimento do rosto.',
     Diferenciais:
       'Extras que só alguns modelos têm, como caneta para escrever na tela ou memória interna mais rápida.',
     Observação: 'Informação adicional sobre este modelo.',
@@ -883,7 +884,11 @@ export class Home implements OnInit, OnDestroy {
   }
 
   get mostrarPerguntaFiltro(): boolean {
-    return this.quantidadeCelularesValida && !this.resultadoFacilito && !this.facilitoCarregando;
+    return (
+      this.quantidadeCelularesValida &&
+      !this.resultadoFacilito &&
+      !this.facilitoCarregando
+    );
   }
 
   get mensagemFacilitoExibida(): string {
@@ -941,7 +946,9 @@ export class Home implements OnInit, OnDestroy {
 
     if (valor === 'todas') {
       // "Todas" é exclusiva: marcar desmarca as específicas; tocar de novo desmarca.
-      this.filtrosUsoSelecionados = this.filtrosUsoSelecionados.includes('todas') ? [] : ['todas'];
+      this.filtrosUsoSelecionados = this.filtrosUsoSelecionados.includes('todas')
+        ? []
+        : ['todas'];
     } else {
       // Específicas marcam/desmarcam independentemente; marcar uma desmarca "todas".
       const semTodas: FiltroUsoFacilito[] = this.filtrosUsoSelecionados.filter(
@@ -1054,9 +1061,13 @@ export class Home implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    const tokenResultado = this.route.snapshot.queryParamMap.get('resultado');
     const compartilhados = this.route.snapshot.queryParamMap.getAll('c');
 
-    if (compartilhados.length > 0) {
+    if (tokenResultado) {
+      // Link com o resultado pronto tem prioridade sobre o link antigo.
+      this.carregarResultadoCompartilhado(tokenResultado);
+    } else if (compartilhados.length > 0) {
       this.carregarComparacaoCompartilhada(compartilhados);
     } else {
       const estado = this.facilitoService.obterEstado<Celular>();
@@ -1078,6 +1089,61 @@ export class Home implements OnInit, OnDestroy {
 
     this.carregarCatalogoLeve();
     this.carregarAssinaturasSalvas();
+  }
+
+  // Abre um link compartilhado com o resultado do Facilito já pronto
+  // (gerado no "Copiar link" da página de Salvos). Quem recebe não
+  // precisa de conta nem analisar de novo. Se a comparação tiver sido
+  // excluída, o link não encontra nada e a Home abre normal, com aviso.
+  private async carregarResultadoCompartilhado(token: string): Promise<void> {
+    const versaoInicial = this.versaoComparacao;
+
+    try {
+      const compartilhada = await this.comparacoesService.buscarCompartilhada(token);
+
+      if (versaoInicial !== this.versaoComparacao) return;
+
+      if (
+        !compartilhada ||
+        compartilhada.resultadoFacilito?.status !== 'concluida' ||
+        !Array.isArray(compartilhada.celulares) ||
+        compartilhada.celulares.length < 2
+      ) {
+        this.exibirAvisoBusca(
+          'Este link não está mais disponível. A comparação pode ter sido excluída.',
+          'erro',
+        );
+        return;
+      }
+
+      this.listaComparacao = (compartilhada.celulares as Celular[])
+        .slice(0, 3)
+        .map((celular) => this.prepararCelular(structuredClone(celular)));
+      this.filtrosUsoSelecionados = this.filtrosUsoAPartirDosRotulos(
+        compartilhada.filtros,
+      );
+      this.resultadoFacilito = compartilhada.resultadoFacilito;
+      this.assinaturaUltimaComparacao = this.obterAssinaturaComparacao();
+      this.erroFacilito = '';
+      this.mensagemFacilitoAtual = 'Já fiz minha análise, aproveite!';
+      this.reacaoFacilitoAtual = 'aceno';
+      // Não marca como "já salva": quem recebeu pode salvar uma cópia
+      // na própria conta, se quiser.
+    } catch (erro) {
+      console.error('Erro ao abrir link compartilhado:', erro);
+      if (versaoInicial === this.versaoComparacao) {
+        this.exibirAvisoBusca(
+          'Este link não está mais disponível. A comparação pode ter sido excluída.',
+          'erro',
+        );
+      }
+    } finally {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+    }
   }
 
   private async carregarComparacaoCompartilhada(itensParam: string[]): Promise<void> {

@@ -31,6 +31,7 @@ export interface ComparacaoSalva {
   celulares: Celular[];
   filtros: string[];
   resultadoFacilito?: ResultadoFacilito;
+  tokenCompartilhamento?: string | null;
   vencedor?: VencedorSalvo | null;
   empatados?: VencedorSalvo[];
 }
@@ -226,9 +227,22 @@ export class Salvos implements OnInit, OnDestroy {
   }
 
 async copiarLink(item: ComparacaoSalva): Promise<void> {
-    const link = this.montarLinkComparacao(item);
-
     try {
+      // Com resultado do Facilito, o link leva a comparação completa:
+      // celulares, focos e o veredito pronto. O código mora na linha
+      // da comparação salva, então excluir a comparação mata o link.
+      // Sem resultado, mantém o link antigo, só com os celulares.
+      let link: string;
+
+      if (item.resultadoFacilito?.status === 'concluida') {
+        const token = await this.comparacoesService.gerarTokenCompartilhamento(item.id);
+        if (this.destruido) return;
+        item.tokenCompartilhamento = token;
+        link = `${window.location.origin}/home?resultado=${token}`;
+      } else {
+        link = this.montarLinkComparacao(item);
+      }
+
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(link);
       } else {
