@@ -2,28 +2,28 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background-color: #f0f2f5;
+  background-color: #f8fafc;
   font-family: Arial, Helvetica, sans-serif;
-  color: #333333;
+  color: #1e293b;
   box-sizing: border-box;
 }
 
-/* HEADER DA PÁGINA */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* HEADER DA PÁGINA (idêntico ao da Home no desktop) */
 
 header.header-home {
   width: 100%;
-  box-sizing: border-box;
-
   background-color: #ffffff;
-
   display: none;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-
   padding: 12px 20px;
   border-bottom: 1px solid #e2e8f0;
-
   position: sticky;
   top: 0;
   z-index: 100;
@@ -56,7 +56,6 @@ header.header-home {
 
 .logo-subtitle {
   display: block;
-  margin-top: 2px;
   font-size: 0.72rem;
   color: #64748b;
 }
@@ -68,10 +67,25 @@ header.header-home {
   flex-shrink: 0;
 }
 
-@media (max-width:900px){
-  .header-actions{
-    display: none;
-  }
+.btn-salvos-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-salvos-header:hover {
+  background-color: #e2e8f0;
 }
 
 .saudacao-usuario {
@@ -101,7 +115,6 @@ header.header-home {
   border-color: #059669;
 }
 
-/* Opcional: destaque extra quando aparecer "Entrar" (deslogado) */
 .saudacao-usuario.entrar {
   background-color: #00875a;
   border-color: #00875a;
@@ -114,92 +127,7 @@ header.header-home {
   border-color: #006c48;
 }
 
-
-.btn-salvos-header {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-
-  padding: 9px 15px;
-  border: 1px solid #e2e8f0;
-  border-radius: 22px;
-
-  background-color: #f1f5f9;
-  color: #0f172a;
-
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.btn-salvos-header:hover {
-  background-color: #e2e8f0;
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background-color: var(--verde-secundario);
-  border-radius: 50%;
-  overflow: hidden;
-}
-
-.user-avatar img {
-  width: 23px;
-  height: 23px;
-  object-fit: contain;
-}
-
-.user-avatar:hover {
-  background-color: var(--verde-primario);
-}
-
-/* AJUSTES PARA CELULARES ESTREITOS */
-
-@media (max-width: 480px) {
-  header.header-home {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-
-  #logo-techfacil {
-    gap: 8px;
-  }
-
-  .logo-img {
-    width: 34px;
-    height: 34px;
-  }
-
-  .logo-title {
-    font-size: 1rem;
-  }
-
-  .logo-subtitle {
-    font-size: 0.65rem;
-  }
-
-  .header-actions {
-    gap: 8px;
-  }
-
-  .btn-salvos-header {
-    padding: 8px 11px;
-    font-size: 0.78rem;
-  }
-
-  .user-avatar {
-    width: 36px;
-    height: 36px;
-  }
-}
+/* ESTRUTURA PRINCIPAL */
 
 .salvos-container {
   flex: 1;
@@ -210,91 +138,21 @@ header.header-home {
   margin: 0 auto;
 }
 
+.main-content {
+  flex: 1;
+  padding: 20px 20px 90px 20px;
+  width: 100%;
+}
+
 .header-salvos {
   background-color: transparent;
-  padding: 20px;
+  padding: 0 0 20px 0;
 }
 
 .header-content {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-
-
-/* Destaque dos celulares empatados */
-.item-celular.is-empatado {
-  border: 2px solid #059669;
-  background-color: #d1fae5;
-}
-
-/* Selo de empate */
-.badge-empate {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background-color: #059669;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-/* Selo do vencedor */
-.badge-campeao {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background-color: #059669;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.observacoes-salvas {
-  margin: 16px 0;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--verde-menta);
-  color: black;
-  font-size: 15px;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-@media (max-width:900px){
-  .header-actions{
-    display: none;
-  }
-}
-
-#obs{
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 20px;
-}
-
-.observacoes-salvas ul {
-  margin: 8px 0 0;
-  padding-left: 20px;
-}
-
-.observacoes-salvas li {
-  margin-bottom: 6px;
-}
-
-.item-celular .motivos {
-  margin-top: 10px;
-  font-size: 0.9rem;
-  line-height: 1.5;
 }
 
 .badge-icon {
@@ -306,7 +164,13 @@ header.header-home {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.badge-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 
 .header-salvos h2 {
@@ -317,15 +181,35 @@ header.header-home {
 
 .header-salvos p {
   margin: 2px 0 0 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: #6b7280;
 }
 
-.main-content {
-  flex: 1;
-  padding: 20px 20px 90px 20px;
-  width: 100%;
-  box-sizing: border-box;
+/* ALERTAS E ESTADOS VAZIOS */
+
+.alerta-acao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-fechar-alerta {
+  background: transparent;
+  border: none;
+  color: #991b1b;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
 }
 
 .sem-salvos {
@@ -355,16 +239,21 @@ header.header-home {
   color: #6b7280;
 }
 
+.sem-salvos .sem-salvos-texto {
+  margin: 0;
+}
+
 .btn-home {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  text-decoration: none;
   padding: 12px 24px;
   background-color: #00875a;
   color: #ffffff;
   border: none;
   border-radius: 10px;
-  font-weight: bold;
+  font-weight: 700;
   font-size: 0.95rem;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -373,6 +262,8 @@ header.header-home {
 .btn-home:hover {
   background-color: #006c48;
 }
+
+/* CARDS DE COMPARAÇÕES SALVAS */
 
 .lista-salvos {
   display: flex;
@@ -384,33 +275,87 @@ header.header-home {
   background-color: #ffffff;
   border-radius: 16px;
   padding: 18px;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  transition: opacity 0.2s ease;
+}
+
+.card-salvo.removendo {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .topo-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #f3f4f6;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.meta-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .data {
   font-size: 0.8rem;
-  color: #6b7280;
+  color: #64748b;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selo-ia {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.acoes-topo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-abrir-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-abrir-home:hover:not(:disabled) {
+  background-color: #047857;
+  transform: translateY(-1px);
 }
 
 .btn-excluir {
   background: #fef2f2;
   border: 1px solid #fee2e2;
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   cursor: pointer;
   font-size: 0.8rem;
   color: #dc2626;
@@ -421,49 +366,64 @@ header.header-home {
   transition: background-color 0.2s;
 }
 
-.badge-podio {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1;
+.btn-excluir:hover:not(:disabled) {
+  background-color: #fee2e2;
 }
 
-.icone-podio {
-  width: 18px;
-  height: 18px;
+.btn-abrir-home:disabled,
+.btn-excluir:disabled,
+.btn-confirmar-exclusao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-excluir img,
+.data img {
+  width: 16px;
+  height: 16px;
+  display: block;
   flex-shrink: 0;
 }
 
-/* 1º lugar - Amarelo / Ouro */
-.badge-podio.ouro {
-  background-color: #fef3c7;
-  color: #b45309;
-  border: 1px solid #f59e0b;
+.texto-confirmacao {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #991b1b;
 }
 
-/* 2º lugar - Prata */
-.badge-podio.prata {
+.btn-confirmar-exclusao {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-confirmar-exclusao:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.btn-cancelar-exclusao {
   background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #94a3b8;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-/* 3º lugar - Bronze */
-.badge-podio.bronze {
-  background-color: #ffedd5;
-  color: #9a3412;
-  border: 1px solid #ea580c;
+.btn-cancelar-exclusao:hover {
+  background-color: #e2e8f0;
 }
 
-.btn-excluir:hover {
-  background-color: #fee2e2;
-}
+/* FILTROS, RESUMO E EMPATE ANTIGO */
 
 .filtros-usados {
   margin-bottom: 14px;
@@ -493,9 +453,35 @@ header.header-home {
   font-weight: 500;
 }
 
-.bloco-vencedor {
-  background: var(--verde-menta);
-  border: 1px solid var(--verde-primario);
+.resumo-analise {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #059669;
+  border-radius: 10px;
+}
+
+.rotulo-resumo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #047857;
+}
+
+.resumo-analise p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.bloco-empate {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   border-radius: 12px;
   padding: 14px;
   margin-bottom: 16px;
@@ -507,111 +493,309 @@ header.header-home {
   gap: 10px;
 }
 
-.trofeu {
-  font-size: 1.4rem;
-}
-
 .vencedor-header h4 {
   margin: 0;
   font-size: 0.95rem;
-  color: var(--verde-secundario);
+  color: #047857;
   font-weight: 700;
 }
 
-.motivos {
-  margin: 8px 0 0 0;
-  font-size: 0.8rem;
-  color: black;
-  line-height: 1.4;
+.icone-empate-header {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
+/* GRID DE CELULARES */
+
 .celulares-grid {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scrollbar-width: thin;
 }
 
 .item-celular {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 110px;
-  padding: 10px;
+  min-width: 0;
+  padding: 14px 12px;
   border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background-color: #fafafa;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
   transition: border-color 0.2s, background-color 0.2s;
 }
 
 .item-celular.is-vencedor {
-  border-color: var(--verde-secundario);
-  background-color: var(--verde-menta);
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.15);
+  border: 2px solid #00875a;
+  background-color: #fafdfb;
+  box-shadow: 0 4px 12px rgba(0, 135, 90, 0.08);
 }
 
-.item-celular img {
+.item-celular.is-empatado {
+  border: 2px solid #059669;
+  background-color: #f0fdf4;
+}
+
+.item-celular .foto-celular {
   height: 75px;
   width: auto;
+  max-width: 100%;
   object-fit: contain;
   margin-bottom: 8px;
 }
 
 .nome-celular {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 700;
   text-align: center;
-  margin: 0 0 4px 0;
-  color: #1f2937;
+  margin: 0 0 6px 0;
+  color: #0f172a;
 }
 
-.preco {
-  font-size: 0.8rem;
+.versao-celular {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+  background-color: #eef2f6;
+  padding: 3px 8px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.motivos {
+  margin: 8px 0 0 0;
+  font-size: 0.82rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.item-celular .motivos {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #475569;
+  text-align: left;
+  width: 100%;
+}
+
+/* BADGES DE PÓDIO E EMPATE */
+
+.badge-podio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: black;
+  line-height: 1;
+}
+
+.icone-podio {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.badge-podio.ouro {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #f59e0b;
+}
+
+.badge-podio.prata {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #94a3b8;
+}
+
+.badge-podio.bronze {
+  background-color: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #ea580c;
+}
+
+.badge-empate,
+.badge-campeao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background-color: #059669;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.badge-empate img,
+.badge-campeao img {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* OBSERVAÇÕES */
+
+.observacoes-salvas {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  color: #78350f;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.titulo-observacoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.titulo-observacoes img {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.observacoes-salvas ul {
   margin: 0;
+  padding-left: 18px;
+}
+
+.observacoes-salvas li {
+  margin-bottom: 4px;
+}
+
+.observacoes-salvas li:last-child {
+  margin-bottom: 0;
 }
 
 footer {
   margin-top: auto;
 }
 
-@media (min-width: 900px) {
+/* RESPONSIVIDADE */
 
-  header.header-home{
+@media (max-width: 899px) {
+  .header-actions {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  header.header-home {
     display: flex;
   }
-  
+
   .salvos-container {
     padding-top: 30px;
   }
 
-  .header-salvos {
-    background-color: transparent;
-    border-bottom: none;
-    padding: 0 0 20px 0;
-  }
-
   .header-salvos h2 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
   }
 
   .main-content {
-    padding: 0 0 40px 0;
+    padding: 0 20px 40px 20px;
   }
 
   .card-salvo {
     padding: 22px;
   }
+}
 
-  .celulares-grid {
-    flex-wrap: wrap;
-    overflow-x: visible;
+.btn-compartilhar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-compartilhar svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-compartilhar:hover:not(:disabled) {
+  background-color: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-compartilhar.copiado {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.btn-compartilhar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ===== Salvos: comparações na vertical, celulares deslizando ===== */
+/* Cada comparação fica uma embaixo da outra (rolagem para baixo).
+   Dentro dela, os celulares deslizam para o lado no celular,
+   com o mesmo tamanho dos cards do resultado da Home. */
+
+.dica-deslize-salvos {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .dica-deslize-salvos {
+    display: block;
+    margin: 0 0 10px;
+    color: #00875a;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: right;
   }
 
-  .item-celular {
-    flex: 1;
-    min-width: 120px;
+  .celulares-grid {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .celulares-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .celulares-grid .item-celular {
+    /* Mesmo tamanho do card do resultado na Home: 92% da largura. */
+    flex: 0 0 92%;
+    scroll-snap-align: start;
   }
 }

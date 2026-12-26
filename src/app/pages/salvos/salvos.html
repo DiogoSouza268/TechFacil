@@ -16,21 +16,20 @@
   </div>
 
   <div class="header-actions">
-      <a routerLink="/salvos" class="btn-salvos-header">
-        Comparações Salvas
-      </a>
+    <a routerLink="/home" class="btn-salvos-header">
+      Comparar Celulares
+    </a>
 
-      @if (apelidoUsuario) {
-        <a routerLink="/perfil" class="saudacao-usuario" title="Ir para o perfil">
-          Olá, <strong>{{ apelidoUsuario }}</strong>
-        </a>
-      } @else {
-        <a routerLink="/login" class="saudacao-usuario">
-          Entrar
-        </a>
-        
-      }
-    </div>
+    @if (apelidoUsuario) {
+      <a routerLink="/perfil" class="saudacao-usuario" title="Ir para o perfil">
+        Olá, <strong>{{ apelidoUsuario }}</strong>
+      </a>
+    } @else {
+      <a routerLink="/login" class="saudacao-usuario entrar">
+        Entrar
+      </a>
+    }
+  </div>
 </header>
 
 <div class="salvos-container">
@@ -39,52 +38,147 @@
     <div class="header-salvos">
       <div class="header-content">
         <span class="badge-icon">
-          <img src="/img/projeto/salvos.svg" alt="favorito">
+          <img src="/img/projeto/salvos.svg" alt="" aria-hidden="true">
         </span>
 
         <div>
           <h2>Comparações Salvas</h2>
-          <p>Consulte suas comparações e recomendações</p>
+          <p>
+            @if (!carregando && !erroCarregamento && comparacoesSalvas.length > 0) {
+              {{ comparacoesSalvas.length }}
+              {{ comparacoesSalvas.length === 1 ? 'comparação salva' : 'comparações salvas' }}
+            } @else {
+              Consulte suas comparações e recomendações
+            }
+          </p>
         </div>
       </div>
     </div>
 
-    @if (comparacoesSalvas.length === 0) {
+    @if (erroAcao) {
+      <div class="alerta-acao" role="alert">
+        <span>{{ erroAcao }}</span>
+        <button
+          type="button"
+          class="btn-fechar-alerta"
+          aria-label="Fechar aviso"
+          (click)="limparErroAcao()">
+          &times;
+        </button>
+      </div>
+    }
+
+    @if (carregando) {
+      <section class="sem-salvos" role="status" aria-live="polite">
+        <p class="sem-salvos-texto">Carregando suas comparações...</p>
+      </section>
+    } @else if (erroCarregamento) {
+      <section class="sem-salvos" role="alert">
+        <h3>Ops! Algo deu errado</h3>
+        <p>{{ erroCarregamento }}</p>
+
+        <button type="button" class="btn-home" (click)="carregarComparacoes()">
+          Tentar novamente
+        </button>
+      </section>
+    } @else if (comparacoesSalvas.length === 0) {
       <section class="sem-salvos">
-        <div class="empty-icon">&#128194;</div>
+        <div class="empty-icon" aria-hidden="true">
+          <img src="/img/projeto/pastel.svg" alt="" aria-hidden="true">
+        </div>
         <h3>Nenhuma comparação salva</h3>
         <p>Você ainda não possui comparações gravadas no seu perfil.</p>
 
-        <button type="button" class="btn-home" (click)="irParaHome()">
-          Criar uma comparação &#x2192;
-        </button>
+        <a routerLink="/home" class="btn-home">
+          Criar uma comparação
+        </a>
       </section>
     } @else {
       <div class="lista-salvos">
 
         @for (item of comparacoesSalvas; track item.id) {
-          <article class="card-salvo">
+          
+          <article class="card-salvo" [class.removendo]="removendoId === item.id">
 
             <div class="topo-card">
-              <span class="data">
-                <img src="/img/projeto/calendario.svg" alt="calendario"> 
-                Salvo em:
-                {{ item.data | date:'dd/MM/yyyy HH:mm' }}
-              </span>
+              <div class="meta-card">
+                <span class="data">
+                  <img src="/img/projeto/calendario.svg" alt="" aria-hidden="true">
+                  {{ item.data | date:'dd/MM/yyyy • HH:mm' }}
+                </span>
 
-              <button
-                type="button"
-                class="btn-excluir"
-                (click)="removerComparacao(item.id)"
-              >
-                <img src="/img/projeto/delete.svg" alt="deletar">
-              </button>
+                @if (item.resultadoFacilito?.status === 'concluida') {
+                  <span class="selo-ia">Análise Facilito.AI</span>
+                }
+              </div>
+
+              <div class="acoes-topo">
+                @if (confirmandoExclusaoId === item.id) {
+                  <span class="texto-confirmacao">Excluir?</span>
+                  <button
+                    type="button"
+                    class="btn-confirmar-exclusao"
+                    [disabled]="removendoId !== null"
+                    (click)="removerComparacao(item.id)">
+                    Sim
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-cancelar-exclusao"
+                    (click)="cancelarExclusao()">
+                    Não
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-abrir-home"
+                    [disabled]="removendoId !== null"
+                    (click)="abrirNaHome(item)">
+                    Abrir na Home
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-compartilhar"
+                    [class.copiado]="copiadoId === item.id"
+                    [disabled]="removendoId !== null"
+                    (click)="copiarLink(item)"
+                    title="Copiar link da comparação"
+                    aria-label="Copiar link da comparação">
+                    @if (copiadoId === item.id) {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span>Link copiado!</span>
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                      </svg>
+                      <span>Copiar link</span>
+                    }
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-excluir"
+                    [disabled]="removendoId !== null"
+                    [attr.aria-label]="'Excluir comparação salva em ' + (item.data | date:'dd/MM/yyyy')"
+                    title="Excluir comparação"
+                    (click)="solicitarConfirmacaoExclusao(item.id)">
+                    @if (removendoId === item.id) {
+                      Removendo...
+                    } @else {
+                      <img src="/img/projeto/delete.svg" alt="" aria-hidden="true">
+                    }
+                  </button>
+                }
+              </div>
             </div>
 
             @if (item.filtros && item.filtros.length > 0) {
               <div class="filtros-usados">
                 <small>Filtros aplicados</small>
-
                 <div class="tags-filtros">
                   @for (filtro of item.filtros; track filtro) {
                     <span class="tag">{{ filtro }}</span>
@@ -92,96 +186,57 @@
                 </div>
               </div>
             }
+            <p class="dica-deslize-salvos" aria-hidden="true">Deslize para o lado para ver os celulares de cada comparação &rarr;</p>
 
-            <!-- Resultado do Facilito.AI -->
+            <!-- Resumo limpo da análise (sem mascote estático) -->
             @if (item.resultadoFacilito) {
-
-              <section class="bloco-vencedor">
-
-                <div class="vencedor-header">
-                  <img src="/img/projeto/facilito.svg" alt="facilito" style="width: 50px;">
-
-                  <div>
-                    <h4>Recomendação do Facilito.AI</h4>
-                  </div>
-                </div>
-
-                <p class="motivos">
-                  {{ item.resultadoFacilito.resumo }}
-                </p>
-
-              </section>
-              @if (
-                item.resultadoFacilito.observacoes &&
-                item.resultadoFacilito.observacoes.length > 0
-              ) {
-                <div class="observacoes-salvas">
-                  <strong id="obs"> <img src="/img/projeto/warning.svg" alt="alerta">Observações:</strong>
-
-                  <ul>
-                    @for (
-                      observacao of item.resultadoFacilito.observacoes;
-                      track $index
-                    ) {
-                      <li>{{ observacao }}</li>
-                    }
-                  </ul>
-                </div>
+              @if (item.resultadoFacilito.resumo) {
+                <section class="resumo-analise">
+                  <span class="rotulo-resumo">Resumo da comparação</span>
+                  <p>{{ item.resultadoFacilito.resumo }}</p>
+                </section>
               }
-
             } @else {
-
               <!-- Compatibilidade com comparações antigas -->
               @if (item.empatados && item.empatados.length > 1) {
                 <div class="bloco-empate">
                   <div class="vencedor-header">
-                    <span class="trofeu"><img src="/img/projeto/empate.svg" alt="">empate</span>
-
-                    <div>
-                      <h4>Empate técnico!</h4>
-                    </div>
+                    <img src="/img/projeto/empate.svg" alt="" aria-hidden="true" class="icone-empate-header">
+                    <h4>Empate técnico</h4>
                   </div>
                 </div>
               } @else if (item.vencedor) {
-                <div class="bloco-vencedor">
-                  <div class="vencedor-header">
-
-                    <div>
-                      <h4>Vencedor: {{ item.vencedor.nome }}</h4>
-                    </div>
-                  </div>
-
-                  @if (
-                    item.vencedor.motivos &&
-                    item.vencedor.motivos.length > 0
-                  ) {
-                    <p class="motivos">
-                      <strong>Motivos:</strong>
-                      {{ item.vencedor.motivos.join(', ') }}
-                    </p>
+                <div class="resumo-analise">
+                  <span class="rotulo-resumo">Vencedor: {{ item.vencedor.nome }}</span>
+                  @if (item.vencedor.motivos && item.vencedor.motivos.length > 0) {
+                    <p>{{ item.vencedor.motivos.join(', ') }}</p>
                   }
                 </div>
               }
             }
 
-            <!-- Aparelhos da comparação -->
+            <!-- Aparelhos da comparação (protagonistas do card) -->
             <div class="celulares-grid">
 
-              @for (celular of item.celulares; track celular.id) {
+              @for (celular of obterCelularesOrdenados(item); track celular.id) {
+                @let posicao = obterPosicao(item, celular.id);
+                @let empatado = celularEstaEmpatado(item, celular);
+                @let justificativa = obterJustificativa(item, celular.id);
+                @let versao = obterVersaoCelular(celular);
 
                 <div
                   class="item-celular"
                   [class.is-vencedor]="
                     item.resultadoFacilito?.status === 'concluida'
-                      ? obterPosicao(item, celular.id) === 1
+                      ? posicao === 1
                       : item.vencedor?.nome === celular.nome
                   "
-                  [class.is-empatado]="celularEstaEmpatado(item, celular.nome)"
+                  [class.is-empatado]="empatado"
                 >
-
                   <img
-                    [src]="celular.imagem || '/img/projeto/celular-padrao.svg'"
-                    (error)="$any($event.target).src = '/img/projeto/celular-padrao.svg'"
+                    class="foto-celular"
+                    [src]="celular.imagem || imagemPadrao"
+                    (error)="aoErrarImagem($event)"
                     [alt]="celular.nome"
                     referrerpolicy="no-referrer"
                     loading="lazy"
@@ -191,14 +246,23 @@
                     {{ celular.nome }}
                   </p>
 
+                  @if (versao) {
+                    <span class="versao-celular">{{ versao }}</span>
+                  }
+
                   @if (item.resultadoFacilito?.status === 'concluida') {
 
-                    @if (celularEstaEmpatado(item, celular.nome)) {
+                    @if (empatado) {
                       <span class="badge-empate">
-                        <img src="/img/projeto/empate.svg" alt="empate"> Empate
+                        <img src="/img/projeto/empate.svg" alt="" aria-hidden="true">
+                        @if (posicao) {
+                          {{ posicao }}º lugar • Empate
+                        } @else {
+                          Empate
+                        }
                       </span>
                     } @else {
-                      @switch (obterPosicao(item, celular.id)) {
+                      @switch (posicao) {
                         @case (1) {
                           <span class="badge-podio ouro">
                             <svg class="icone-podio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -224,28 +288,26 @@
                           </span>
                         }
                       }
-                      
                     }
 
-                    @if (obterJustificativa(item, celular.id)) {
+                    @if (justificativa) {
                       <p class="motivos">
-                        {{ obterJustificativa(item, celular.id) }}
+                        {{ justificativa }}
                       </p>
                     }
 
                   } @else {
 
                     <!-- Resultado de comparações antigas -->
-                    @if (
-                      item.empatados &&
-                      celularEstaEmpatado(item, celular.nome)
-                    ) {
+                    @if (item.empatados && empatado) {
                       <span class="badge-empate">
-                        <img src="/img/projeto/empate.svg" alt="empate"> Empate técnico
+                        <img src="/img/projeto/empate.svg" alt="" aria-hidden="true">
+                        Empate técnico
                       </span>
                     } @else if (item.vencedor?.nome === celular.nome) {
                       <span class="badge-campeao">
-                        <img src="/img/projeto/lugar-1.svg" alt="vencedor"> Vencedor
+                        <img src="/img/projeto/lugar-1.svg" alt="" aria-hidden="true">
+                        Vencedor
                       </span>
                     }
 
@@ -255,7 +317,24 @@
               }
 
             </div>
-          </article>
+
+            <!-- Observações abaixo dos celulares (igual à Home) -->
+            @if (item.resultadoFacilito?.observacoes?.length) {
+              <div class="observacoes-salvas">
+                <strong class="titulo-observacoes">
+                  <img src="/img/projeto/warning.svg" alt="" aria-hidden="true">
+                  Observações importantes
+                </strong>
+
+                <ul>
+                  @for (observacao of item.resultadoFacilito!.observacoes; track $index) {
+                    <li>{{ observacao }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+          </article>          
         }
 
       </div>
