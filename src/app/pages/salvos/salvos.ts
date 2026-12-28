@@ -165,6 +165,8 @@ export class Salvos implements OnInit, OnDestroy {
   }
 
   private filtrosUsoAPartirDosRotulos(filtros?: string[]): FiltroUsoFacilito[] {
+    // Ordem estável = ordem dos botões na Home, para a assinatura bater
+    // com a que a Home gera para o mesmo conjunto de focos.
     const ordem: [string, FiltroUsoFacilito][] = [
       ['Para jogos', 'jogos'],
       ['Para fotos e vídeos', 'fotos'],
@@ -180,6 +182,7 @@ export class Salvos implements OnInit, OnDestroy {
       .filter(([rotulo]) => filtros.includes(rotulo))
       .map(([, valor]) => valor);
 
+    // Salva antiga com "todas" junto de outra etiqueta: "todas" vence sozinha.
     return conjunto.includes('todas') ? ['todas'] : conjunto;
   }
 

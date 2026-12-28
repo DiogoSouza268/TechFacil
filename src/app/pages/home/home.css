@@ -796,6 +796,8 @@ main.main-content {
   box-sizing: border-box;
 }
 
+/* LADO DIREITO: RESULTADO */
+
 .facilito-resultado {
   min-width: 0;
   padding: 24px;
@@ -837,6 +839,8 @@ main.main-content {
   font-size: 0.9rem;
   line-height: 1.6;
 }
+
+/* CADA CELULAR CLASSIFICADO */
 
 .resultado-celular {
   position: relative;
@@ -1433,6 +1437,7 @@ main.main-content {
   background: #fee2e2;
 }
 
+/* 1. No bloco de transform-origin: center */
 .boca-facilito,
 .icone-dica,
 .icone-alerta,
@@ -1446,6 +1451,7 @@ main.main-content {
   transform-origin: center;
 }
 
+/* 2. No bloco de expressões escondidas por padrão */
 .olho-piscando,
 .sobrancelhas-alerta,
 .sobrancelhas-curioso {
@@ -1454,6 +1460,7 @@ main.main-content {
   transition: opacity 0.2s ease;
 }
 
+/* 3. No bloco de ícones escondidos por padrão */
 .icone-dica,
 .icone-alerta,
 .notas-divertido,
@@ -1465,6 +1472,65 @@ main.main-content {
     opacity 0.25s ease,
     transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* Ativar css do modo dev para ver as animacoes do facilito
+
+.preview-mascote-dev {
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.preview-mascote-dev small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.preview-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.preview-botoes button {
+  padding: 8px 9px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-botoes button:hover {
+  background: #e2e8f0;
+}
+
+.preview-botoes button.ativo {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.preview-botoes button.btn-dev-erro.ativo {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+} */
+
+/* ===== Filtro de uso do Facilito (botões de foco) ===== */
 
 .filtro-uso {
   display: grid;
@@ -1580,6 +1646,11 @@ main.main-content {
   }
 }
 
+/* ===== Resultado do Facilito ===== */
+/* Computador: cards um embaixo do outro, ocupando a largura toda
+   da caixa do resultado (texto largo e curto).
+   Celular (até 899px): deslizam para o lado, bem largos (92%). */
+
 .lista-resultado-facilito {
   display: block;
 }
@@ -1621,6 +1692,8 @@ main.main-content {
   }
 
   .lista-resultado-facilito .resultado-celular {
+    /* 92% = card bem largo, texto menos comprido, e ainda aparece
+       uma pontinha do próximo card convidando a deslizar. */
     flex: 0 0 92%;
     scroll-snap-align: start;
     margin-bottom: 0;

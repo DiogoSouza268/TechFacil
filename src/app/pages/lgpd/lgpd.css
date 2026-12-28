@@ -46,6 +46,8 @@
   padding-bottom: 4px;
 }
 
+/* Texto alinhado à esquerda e um pouco maior: mais fácil de ler
+   para pessoas idosas do que texto justificado. */
 .lgpd-secao p {
   font-size: 1.05rem;
   margin: 0 0 10px 0;

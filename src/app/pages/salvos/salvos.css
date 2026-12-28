@@ -14,6 +14,8 @@
   box-sizing: border-box;
 }
 
+/* HEADER DA PÁGINA (idêntico ao da Home no desktop) */
+
 header.header-home {
   width: 100%;
   background-color: #ffffff;
@@ -125,6 +127,8 @@ header.header-home {
   border-color: #006c48;
 }
 
+/* ESTRUTURA PRINCIPAL */
+
 .salvos-container {
   flex: 1;
   display: flex;
@@ -180,6 +184,8 @@ header.header-home {
   font-size: 0.82rem;
   color: #6b7280;
 }
+
+/* ALERTAS E ESTADOS VAZIOS */
 
 .alerta-acao {
   display: flex;
@@ -256,6 +262,8 @@ header.header-home {
 .btn-home:hover {
   background-color: #006c48;
 }
+
+/* CARDS DE COMPARAÇÕES SALVAS */
 
 .lista-salvos {
   display: flex;
@@ -415,6 +423,8 @@ header.header-home {
   background-color: #e2e8f0;
 }
 
+/* FILTROS, RESUMO E EMPATE ANTIGO */
+
 .filtros-usados {
   margin-bottom: 14px;
 }
@@ -497,6 +507,8 @@ header.header-home {
   flex-shrink: 0;
 }
 
+/* GRID DE CELULARES */
+
 .celulares-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -569,6 +581,8 @@ header.header-home {
   width: 100%;
 }
 
+/* BADGES DE PÓDIO E EMPATE */
+
 .badge-podio {
   display: inline-flex;
   align-items: center;
@@ -631,6 +645,8 @@ header.header-home {
   display: block;
 }
 
+/* OBSERVAÇÕES */
+
 .observacoes-salvas {
   margin: 16px 0 0;
   padding: 14px 16px;
@@ -674,6 +690,8 @@ header.header-home {
 footer {
   margin-top: auto;
 }
+
+/* RESPONSIVIDADE */
 
 @media (max-width: 899px) {
   .header-actions {
@@ -741,6 +759,11 @@ footer {
   cursor: not-allowed;
 }
 
+/* ===== Salvos: comparações na vertical, celulares deslizando ===== */
+/* Cada comparação fica uma embaixo da outra (rolagem para baixo).
+   Dentro dela, os celulares deslizam para o lado no celular,
+   com o mesmo tamanho dos cards do resultado da Home. */
+
 .dica-deslize-salvos {
   display: none;
 }
@@ -771,6 +794,7 @@ footer {
   }
 
   .celulares-grid .item-celular {
+    /* Mesmo tamanho do card do resultado na Home: 92% da largura. */
     flex: 0 0 92%;
     scroll-snap-align: start;
   }
