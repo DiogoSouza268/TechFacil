@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-// Folga para cobrir o "acordar" do Render gratuito + limite de 45s do OpenRouter
 const TIMEOUT_COMPARACAO_MS = 90000;
 
 export type EspecificacaoFacilito =
@@ -18,10 +17,6 @@ export type EspecificacaoFacilito =
 
 export type OrigemEspecificacaoFacilito = 'catalogo' | 'usuario';
 
-// Filtros de uso escolhidos nos botões da Home ("Para jogos", "Para fotos
-// e vídeos" etc.). Pode marcar mais de um; "todas" ("Quero todas as
-// opções") é exclusiva e vai sozinha na lista. Lista vazia/ausente =
-// análise equilibrada, como antes.
 export type FiltroUsoFacilito =
   | 'jogos'
   | 'fotos'

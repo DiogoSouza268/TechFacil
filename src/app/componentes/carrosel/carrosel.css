@@ -4,7 +4,6 @@
   min-width: 0;
 }
 
-/* Card principal */
 #main {
   display: flex;
   flex-direction: column; 
@@ -15,8 +14,6 @@
   overflow: hidden;
 }
 
-/* Área da imagem */
-/* Área da imagem */
 #carousel-container {
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -25,7 +22,6 @@
   flex-shrink: 0;
 }
 
-/* Imagem */
 #carousel-container > img {
   display: block;
   width: 100%;
@@ -36,7 +32,6 @@
   object-position: center;
 }
 
-/* Área do texto */
 #carousel-title {
   flex: 1;
   min-width: 0;
@@ -58,7 +53,6 @@
   overflow-wrap: break-word;
 }
 
-/* Mobile e tablet */
 @media (max-width: 799px) {
   #main {
     width: 100%;
@@ -67,7 +61,6 @@
   }
 }
 
-/* Desktop */
 @media (min-width: 800px) {
   #main {
     flex-direction: row-reverse;
@@ -100,7 +93,6 @@
   }
 }
 
-/* Telas mobile menores */
 @media (max-width: 480px) {
   
   #carousel-title {

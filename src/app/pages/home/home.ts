@@ -377,8 +377,6 @@ export class Home implements OnInit, OnDestroy {
     }, 2200);
   }
 
-  // Dicionário atualizado para a base v8 (celulares + tablets, 2010-2026),
-  // em linguagem simples para pessoas idosas e leigas em hardware mobile.
   dicionarioTermos: Record<string, TermoDicionario> = {
     ram: {
       titulo: 'Memória RAM',
@@ -625,21 +623,13 @@ export class Home implements OnInit, OnDestroy {
     },
   };
 
-  // ---------------------------------------------------------------------------
-  // Explicações dos rótulos que aparecem dentro de cada ficha.
-  // Chave = rótulo exatamente como está na base v8.
-  // Texto curto e simples, para mostrar ao tocar/clicar no rótulo.
-  // ---------------------------------------------------------------------------
-
   dicionarioRotulos: Record<string, string> = {
-    // Processador
     Chipset:
       'É o nome do “cérebro” do aparelho. Gerações mais novas são mais rápidas e gastam menos bateria.',
     CPU: 'É a parte do cérebro que faz as contas e abre os aplicativos. Mais núcleos = mais ajudantes trabalhando juntos.',
     'Chipset/CPU':
       'Nome do cérebro do aparelho e dos seus ajudantes (núcleos). Cérebro mais novo = aparelho mais rápido.',
 
-    // Tela
     Tamanho:
       'Medida da tela de um canto ao outro, na diagonal. Número maior = tela maior e letras maiores, mas o aparelho fica maior na mão.',
     'Tipo e fluidez':
@@ -651,7 +641,6 @@ export class Home implements OnInit, OnDestroy {
     'Proteção e recursos':
       'Vidro reforçado contra riscos e quedas leves, e recursos de imagem para filmes. Capinha e película continuam ajudando.',
 
-    // Bateria
     Tipo: 'Tipo da peça ou da bateria. Na bateria, “removível” quer dizer que dá para tirar e trocar; “não removível” só troca na assistência.',
     Capacidade:
       'Tamanho do “tanque de energia” (mAh). Número maior costuma durar mais tempo longe da tomada.',
@@ -664,7 +653,6 @@ export class Home implements OnInit, OnDestroy {
     'Carregamento reverso':
       'O aparelho empresta a própria bateria para carregar fones ou outro celular.',
 
-    // Câmeras
     'Principal (Wide)':
       'É a câmera principal, a do dia a dia: fotos de pessoas, paisagens e documentos.',
     Principal: 'É a câmera principal, a do dia a dia.',
@@ -695,7 +683,6 @@ export class Home implements OnInit, OnDestroy {
       'Qualidade máxima do vídeo. Full HD já é nítido; 4K é ainda mais detalhado, mas ocupa mais espaço.',
     Vídeo: 'Qualidade máxima de gravação de vídeo.',
 
-    // Recursos extras
     Sistema:
       'É o “programa principal” do aparelho (Android ou iOS) e a versão dele.',
     'Sistema e atualizações':
@@ -1381,7 +1368,7 @@ export class Home implements OnInit, OnDestroy {
     const links: LinkLojaPesquisa[] = [
       {
         nome: 'Mercado Livre',
-        url: `https://lista.mercadolivre.com.br/${pesquisaSlug}`,
+        url: `https:
         pacoteAndroid: 'com.mercadolibre',
       },
       {
@@ -1391,7 +1378,7 @@ export class Home implements OnInit, OnDestroy {
       },
       {
         nome: 'Amazon',
-        url: `https://www.amazon.com.br/s?k=${pesquisaCodificada}`,
+        url: `https:
         pacoteAndroid: 'com.amazon.mShop.android.shopping',
       },
       {
@@ -1419,13 +1406,12 @@ export class Home implements OnInit, OnDestroy {
 
     const semProtocolo = loja.url.replace(/^https?:\/\//i, '');
     const fallback = encodeURIComponent(loja.url);
-    const intentUrl = `intent://${semProtocolo}#Intent;scheme=https;package=${loja.pacoteAndroid};S.browser_fallback_url=${fallback};end`;
+    const intentUrl = `intent:
 
     window.location.href = intentUrl;
   }
 
   private rolarParaFacilito(): void {
-    // Espera a tela desenhar os celulares e o resultado antes de rolar.
     setTimeout(() => {
       document
         .querySelector('.secao-facilito')

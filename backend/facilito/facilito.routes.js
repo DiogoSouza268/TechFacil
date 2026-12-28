@@ -22,10 +22,6 @@ const CARACTERISTICAS = {
 const CAMPOS_CARACTERISTICAS = Object.keys(CARACTERISTICAS);
 const MINIMO_ESPECIFICACOES = 3;
 
-// Filtros de uso escolhidos nos botões da Home (pode marcar mais de um).
-// Cada filtro leva a frase do usuário e a regra de prioridade em palavras
-// (sem pontos nem pesos numéricos). "todas" é exclusiva e é o único caso
-// de peso igual. A ordem das chaves é a ordem estável dos conjuntos.
 const FILTROS_USO = {
   jogos: {
     rotulo: 'Para jogos',
@@ -73,10 +69,6 @@ const FILTROS_USO = {
   },
 };
 
-// Aceita a lista nova (filtrosUso: ['fotos', 'bateria']) e também o
-// formato antigo de string única (filtroUso: 'fotos'), que vira lista de 1.
-// Só valores conhecidos, sem duplicados, em ordem estável; se "todas"
-// vier junto de específicas, "todas" vence e vai sozinha.
 function validarFiltrosUso(valor) {
   const listaBruta = Array.isArray(valor) ? valor : typeof valor === 'string' ? [valor] : [];
   const conjunto = new Set(

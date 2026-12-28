@@ -219,8 +219,6 @@ header {
   text-decoration: underline;
 }
 
-/* Section esquerda*/
-
 #colunaEsquerda{
   display: none;
   background-color: var(--verde-suave);

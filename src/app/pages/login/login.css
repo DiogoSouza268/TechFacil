@@ -16,8 +16,6 @@ header{
   padding: 18px 20px 22px;
 }
 
-/*FORMULARIO EM SI*/
-
 #formulario{
   display: flex;
   flex-direction: column;
@@ -120,8 +118,6 @@ button:disabled {
 #botoes > p > a{
   color: var(--verde-primario);
 }
-
-/*COLUNA DA ESQUEDA*/
 
 #colunaEsquerda{
   display: none;

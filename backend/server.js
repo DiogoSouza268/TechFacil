@@ -14,7 +14,6 @@ app.set('trust proxy', 1);
 app.use(cors({ origin: config.frontendOrigins }));
 app.use(express.json({ limit: '100kb' }));
 
-// Limita as chamadas gerais ao backend.
 app.use(
   '/api',
   rateLimit({
@@ -38,7 +37,6 @@ app.get('/health', (_req, res) => {
 app.use('/api/celulares', celularesRoutes);
 app.use('/api/facilito', facilitoRoutes);
 
-// Tratamento geral de erros.
 app.use((error, _req, res, next) => {
   if (res.headersSent) {
     return next(error);

@@ -114,13 +114,6 @@ export class ComparacoesService {
     }
   }
 
-  /**
-   * Devolve o código do link compartilhado desta comparação.
-   * Se ela já foi compartilhada antes, retorna o MESMO código
-   * (o link antigo continua valendo). Senão, gera um código novo,
-   * longo e aleatório, e grava na linha da comparação salva —
-   * assim, se a comparação for excluída, o link morre junto.
-   */
   async gerarTokenCompartilhamento(id: number): Promise<string> {
     const usuario = await this.exigirUsuario();
 
@@ -140,16 +133,12 @@ export class ComparacoesService {
     const existente = await lerTokenAtual();
     if (existente) return existente;
 
-    // 32 bytes aleatórios = 64 caracteres hexadecimais.
-    // Impossível de adivinhar chutando códigos.
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
     const token = [...bytes]
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');
 
-    // Grava só se ainda estiver vazio: se outra aba gerou um código
-    // ao mesmo tempo, o dela vence e a gente relê o que ficou gravado.
     const { data, error } = await this.supabase.client
       .from('comparacoes_salvas')
       .update({ token_compartilhamento: token })
@@ -170,12 +159,6 @@ export class ComparacoesService {
     return gravado;
   }
 
-  /**
-   * Busca uma comparação pelo código do link compartilhado.
-   * Não exige login: quem recebe o link abre direto.
-   * Retorna null se o código for inválido ou se a comparação
-   * tiver sido excluída (o link morre junto com ela).
-   */
   async buscarCompartilhada(
     token: string,
   ): Promise<ComparacaoCompartilhada | null> {

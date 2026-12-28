@@ -188,7 +188,6 @@
             }
             <p class="dica-deslize-salvos" aria-hidden="true">Deslize para o lado para ver os celulares de cada comparação &rarr;</p>
 
-            <!-- Resumo limpo da análise (sem mascote estático) -->
             @if (item.resultadoFacilito) {
               @if (item.resultadoFacilito.resumo) {
                 <section class="resumo-analise">
@@ -197,7 +196,6 @@
                 </section>
               }
             } @else {
-              <!-- Compatibilidade com comparações antigas -->
               @if (item.empatados && item.empatados.length > 1) {
                 <div class="bloco-empate">
                   <div class="vencedor-header">
@@ -215,7 +213,6 @@
               }
             }
 
-            <!-- Aparelhos da comparação (protagonistas do card) -->
             <div class="celulares-grid">
 
               @for (celular of obterCelularesOrdenados(item); track celular.id) {
@@ -298,7 +295,6 @@
 
                   } @else {
 
-                    <!-- Resultado de comparações antigas -->
                     @if (item.empatados && empatado) {
                       <span class="badge-empate">
                         <img src="/img/projeto/empate.svg" alt="" aria-hidden="true">
@@ -318,7 +314,6 @@
 
             </div>
 
-            <!-- Observações abaixo dos celulares (igual à Home) -->
             @if (item.resultadoFacilito?.observacoes?.length) {
               <div class="observacoes-salvas">
                 <strong class="titulo-observacoes">

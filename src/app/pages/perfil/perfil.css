@@ -14,8 +14,6 @@ header {
   font-size: 14px;
 }
 
-/*Section formilario*/
-
 #formulario{
   display: flex;
   flex-direction: column;
@@ -150,9 +148,6 @@ label {
   background-color: #b91c1c;
 }
 
-
-/* Section esquerda*/
-
 #colunaEsquerda{
   display: none;
   background-color: var(--verde-suave);
@@ -259,8 +254,6 @@ label {
   border-color: var(--verde-primario);
   filter: brightness(0.96);
 }
-
-/* Modais */
 
 .modal-overlay {
   position: fixed;

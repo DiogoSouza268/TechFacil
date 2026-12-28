@@ -9,13 +9,13 @@ import {
 } from '@angular/core';
 
 export type ReacaoFacilito =
-  | 'nenhuma'   // Apenas pisca os olhos
-  | 'aceno'     // Fica feliz e acena com 2 estrelas no canto
-  | 'dica'      // Lâmpada no canto superior direito
-  | 'alerta'    // Sobrancelhas atentas com triângulo de alerta
-  | 'divertido' // Piscadinha no olho direito com estrela
-  | 'curioso'   // Lupa no canto superior direito
-  | 'pergunta'  // Ponto de interrogação no canto, esperando a escolha da pessoa
+  | 'nenhuma'
+  | 'aceno'
+  | 'dica'
+  | 'alerta'
+  | 'divertido'
+  | 'curioso'
+  | 'pergunta'
   | 'erro';
 
 export type TomBalaoFacilito = 'padrao' | 'erro' | 'sucesso';
@@ -34,7 +34,6 @@ export class FacilitoMascote implements OnChanges, OnDestroy {
   @Input() pensando = false;
   @Input() reacao: ReacaoFacilito = 'nenhuma';
 
-  // Inputs opcionais (usados na Home, Cadastro, Login, etc.)
   @Input() fala = '';
   @Input() tom: TomBalaoFacilito = 'padrao';
   @Input() textoPensando = 'Facilito pensando';
